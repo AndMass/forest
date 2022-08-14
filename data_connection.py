@@ -62,3 +62,42 @@ class DataConnection:
     def save_daily_data(self, df, datafile):
         df.to_csv(datafile, header=True, index=False)
         print(f"DATA SAVED TO: {datafile}")
+        
+    
+    def symbol_search(self, symbol, apikey):
+        if isinstance(symbol, str):
+            url = f'https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords={symbol}&apikey={apikey}'
+            r = requests.get(url)
+            data = r.json()
+            res =  pd.DataFrame(data['bestMatches'])
+            
+        elif isinstance(symbol, list):
+            
+            cols = [
+                'symbol',
+                'name',
+                'type',
+                'region',
+                'marketOpen',
+                'marketClose', 
+                'timezone',
+                'currency',
+                'matchScore'
+            ]
+            res = pd.DataFrame(columns=cols)
+            k = 0
+            for s in symbol:
+                if k==5:
+                    time.sleep(60)
+                    k = 0
+                else:
+                    url = f'https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords={s}&apikey={apikey}'
+                    r = requests.get(url)
+                    data = r.json()
+                    bm = pd.DataFrame(data['bestMatches'])
+                    bm.columns = cols
+                    res = pd.concat([res, bm.iloc[0]], axis=0)
+        return res
+    
+    
+        
