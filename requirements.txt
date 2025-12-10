@@ -6,3 +6,16 @@ pandas
 scikit-learn
 scipy
 seaborn
+financedatabase
+financetoolkit
+investiny
+yfinance
+fredapi
+pandas-datareader
+findatapy
+googlefinance
+ticks
+pystlouisfed
+exchange_calendars
+bizdays
+pandas_market_calendars
