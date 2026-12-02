@@ -3,6 +3,7 @@
 Usage:
     python scripts/run_model.py --model lstm                    # every window, horizon, year
     python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 1
+    python scripts/run_model.py --model tft --years 2012 --windows expanding   # trial year
     python scripts/run_model.py --model deepar --years 2012 --windows expanding  # trial year
 
 Predictions of each fold are cached in artifacts/models/<model>/<settings>/, so an
@@ -30,7 +31,7 @@ from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
 from forest.reports.backtest import plot_equity
 
 RECURRENT = ("lstm", "gru")  # same network and training, only the cell changes
-MODELS = (*RECURRENT, "deepar")
+MODELS = (*RECURRENT, "tft", "deepar")
 LABELS = {
     "ftse_mib": "FTSE MIB",
     "equal_weight": "Equipesato",
@@ -48,6 +49,13 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         device = select_device(device or params.device or cfg.compute.device)
         seed = cfg.compute.seed
         return params, device, lambda: RecurrentForecaster(params, model, device, seed, on_epoch)
+    if model == "tft":
+        from forest.models.tft import TFTFactory
+
+        params = cfg.models.tft
+        device = select_device(device or params.device or cfg.compute.device)
+        horizon = cfg.target.max_horizon  # one network predicts every horizon up to this
+        return params, device, TFTFactory(params, horizon, device, cfg.compute.seed, on_epoch)
     if model == "deepar":
         from forest.models.deepar import DeepARFactory
 
