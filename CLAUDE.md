@@ -59,6 +59,7 @@ uv run python scripts/run_model.py --model deepar    # DeepAR: una rete per fold
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
 uv run python scripts/live.py replay --start 2024-01-02 --end 2024-12-18  # pipeline di trading simulata
+uv run python scripts/live.py check-directa          # conto Directa da Darwin, sola lettura (solo sul Mac)
 uv run pytest                                        # test
 uv run ruff check . && uv run ruff format --check .  # lint, come nella CI
 ```

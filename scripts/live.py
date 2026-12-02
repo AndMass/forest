@@ -1,4 +1,4 @@
-"""Daily trading pipeline (increment 14): for now only the simulated broker.
+"""Daily trading pipeline (increments 14-15): simulated broker, Directa read-only check.
 
 Usage:
     python scripts/live.py plan --date 2024-06-03     # the evening: ranking and proposed orders
@@ -9,11 +9,15 @@ Usage:
     python scripts/live.py replay --start 2024-01-02 --end 2024-06-28  # many days, no questions
     python scripts/live.py status                     # cash, positions, open orders, last proposal
     python scripts/live.py stop --reason "..."        # kill switch: cancels open orders, blocks all
+    python scripts/live.py check-directa              # reads the Directa account, no orders
 
 The data are the development data (`live.data: replay`), so --date is a past session up
 to 2024-12-18: the holdout stays sealed. Journal, proposals, logs and the simulated
 account live in `live.state_dir` (default ~/forest-live), outside the repository. To start
 the simulation again from scratch, delete ~/forest-live/paper.
+
+check-directa (increment 15) needs Darwin open and logged in on this Mac, with the API
+enabled; it only reads, and saves what Darwin answered in ~/forest-live/directa/.
 """
 
 from __future__ import annotations
@@ -22,13 +26,15 @@ import argparse
 import json
 import logging
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
 
 from forest.config import load_config
+from forest.live.check import run_check
 from forest.live.config import load_live_config
+from forest.live.directa import client_factory
 from forest.live.market import load_replay_market
 from forest.live.orders import orders_table
 from forest.live.pipeline import (
@@ -40,7 +46,7 @@ from forest.live.pipeline import (
     auto_allowed,
 )
 from forest.live.replay import backtest_reference, replay
-from forest.paths import HOLDOUT_DIR, PROCESSED_DIR
+from forest.paths import HOLDOUT_DIR, PROCESSED_DIR, RAW_DIR
 
 STATUS_LABELS = {
     "da_confermare": "da confermare",
@@ -109,6 +115,25 @@ def latest_day(pipe: Pipeline, given: str | None) -> str:
     return day.date().isoformat()
 
 
+def check_directa(live, table: str | None) -> int:
+    """Read the real account through Darwin and save the conversation; sends no order."""
+    universe_file = RAW_DIR / "universe.csv"
+    universe = pd.read_csv(universe_file, dtype=str) if universe_file.exists() else None
+    print(f"Collegamento a Darwin su {live.directa.host}:{live.directa.trading_port}, sola lettura")
+    report = run_check(live, client_factory(live.directa), universe, table)
+    print("\n".join(report.lines))
+    out_dir = live.state_dir / "directa"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"check-{datetime.now():%Y%m%d-%H%M%S}.txt"
+    text = report.lines + ["", "== Trascrizione (codice conto mascherato)"] + report.transcript
+    out.write_text("\n".join(text) + "\n", encoding="utf-8")
+    print(f"\nRapporto e trascrizione in {out}")
+    if report.problems:
+        print(f"{len(report.problems)} problemi: vedi sopra.", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -130,10 +155,14 @@ def main() -> int:
     sub.add_parser("status", help="conto, posizioni, ordini aperti, ultima proposta")
     p = sub.add_parser("stop", help="kill switch: annulla gli ordini aperti e blocca tutto")
     p.add_argument("--reason", default="")
+    p = sub.add_parser("check-directa", help="legge il conto Directa da Darwin, senza ordini")
+    p.add_argument("--table", help="tabella dei titoli di Darwin per controllare i ticker")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
     live = load_live_config(args.config)
+    if args.command == "check-directa":
+        return check_directa(live, args.table)
     setup_logging(live.mode_dir / "logs")
     # The kill switch and the status must work even without data.
     needs_data = args.command not in ("stop", "status")

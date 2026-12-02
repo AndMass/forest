@@ -23,6 +23,7 @@ KNOWN_DATA = ("replay",)  # live data from Yahoo arrives with increment 18
 KNOWN_STRATEGIES = ("momentum",)
 KNOWN_ORDER_TYPES = ("limit",)
 KNOWN_VALIDITY = ("day",)
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")  # Darwin listens only on this computer
 _HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -50,6 +51,16 @@ class LimitsConfig:
 
 
 @dataclass(frozen=True)
+class DirectaConfig:
+    host: str
+    trading_port: int
+    timeout_seconds: float
+    idle_seconds: float  # a list is over when Darwin is silent this long
+    ticker_suffix: str  # Yahoo ticker = Directa code + suffix
+    ticker_overrides: dict[str, str]  # Yahoo ticker -> Directa code, for the exceptions
+
+
+@dataclass(frozen=True)
 class LiveConfig:
     mode: str
     data: str
@@ -60,6 +71,7 @@ class LiveConfig:
     orders: OrdersConfig
     schedule: ScheduleConfig
     limits: LimitsConfig
+    directa: DirectaConfig
 
     @property
     def mode_dir(self) -> Path:
@@ -73,7 +85,7 @@ class LiveConfig:
 
 
 def parse_live(raw: dict[str, Any]) -> LiveConfig:
-    o, s, lim = raw["orders"], raw["schedule"], raw["limits"]
+    o, s, lim, d = raw["orders"], raw["schedule"], raw["limits"], raw["directa"]
     return LiveConfig(
         mode=raw["mode"],
         data=raw["data"],
@@ -94,6 +106,14 @@ def parse_live(raw: dict[str, Any]) -> LiveConfig:
             max_daily_move=float(lim["max_daily_move"]),
             max_volume_share=float(lim["max_volume_share"]),
             volume_window_days=int(lim["volume_window_days"]),
+        ),
+        directa=DirectaConfig(
+            host=str(d["host"]),
+            trading_port=int(d["trading_port"]),
+            timeout_seconds=float(d["timeout_seconds"]),
+            idle_seconds=float(d["idle_seconds"]),
+            ticker_suffix=str(d["ticker_suffix"]),
+            ticker_overrides={str(k): str(v) for k, v in (d.get("ticker_overrides") or {}).items()},
         ),
     )
 
@@ -131,6 +151,16 @@ def validate_live(live: LiveConfig) -> None:
         errors.append("live.limits: max_daily_move in (0, 1), max_volume_share in (0, 1]")
     if lim.volume_window_days < 1:
         errors.append("live.limits.volume_window_days must be >= 1")
+    d = live.directa
+    if d.host not in LOOPBACK_HOSTS:
+        errors.append(f"live.directa.host must be this computer: one of {list(LOOPBACK_HOSTS)}")
+    if not 0 < d.trading_port < 65536:
+        errors.append("live.directa.trading_port must be a TCP port")
+    if not 0 < d.idle_seconds < d.timeout_seconds:
+        errors.append("live.directa: 0 < idle_seconds < timeout_seconds")
+    codes = list(d.ticker_overrides.values())
+    if len(set(codes)) != len(codes):
+        errors.append("live.directa.ticker_overrides: two tickers map to the same Directa code")
     if errors:
         raise ConfigError("; ".join(errors))
 
