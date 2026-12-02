@@ -1,0 +1,49 @@
+# Configurazione unica del progetto: ogni decisione presa con l'utente vive qui.
+# Le voci marcate "DA CONFERMARE" sono proposte in attesa di approvazione.
+
+data:
+  source: yahoo                 # Yahoo Finance via yfinance
+  market: euronext_milan        # Euronext Milan, segmento STAR incluso; Growth Milan escluso
+  listed_only: true             # solo titoli quotati oggi (survivorship bias accettato)
+  start: "2006-12-01"           # circa 20 anni di storia giornaliera
+  end: null                     # null = fino all'ultimo giorno disponibile
+  min_median_turnover_eur: 100000   # filtro di liquidità (controvalore mediano giornaliero)
+  price_column: adj_close       # i modelli usano solo la chiusura aggiustata; OHLCV salvato comunque
+
+holdout:
+  start: "2025-01-01"           # tutto da qui in poi è sigillato fino all'ok finale dell'utente
+  gap_days: 5                   # separazione pari all'orizzonte di previsione
+
+target:
+  kind: close_price             # i modelli prevedono il prezzo di chiusura futuro
+  horizon_days: 5               # DA CONFERMARE (alternativa: 1)
+
+models:
+  global: true                  # un modello unico addestrato su tutti i titoli
+  enabled: [lstm, gru, tft, deepar, neuralprophet]
+  regime_filter: bocpd          # BOCPD usato solo come filtro sugli altri modelli
+
+combinations: [mean, stacking, bocpd_filter]
+
+backtest:
+  side: long_only
+  top_n: 10
+  rebalance: weekly             # DA CONFERMARE insieme all'orizzonte
+  windows:
+    - kind: expanding
+    - kind: rolling
+      years: 5
+  retrain_every: yearly
+  initial_capital_eur: 10000    # DA CONFERMARE
+  costs:
+    commission_rate: 0.0019     # 1,9 per mille del controvalore dell'ordine
+    commission_min_eur: 1.5
+    commission_max_eur: 18.0
+    capital_gains_tax: 0.26     # sulle plusvalenze realizzate
+    loss_carryforward_years: 4  # zainetto fiscale
+    financial_transaction_tax: 0.0   # DA CONFERMARE (Tobin tax ~0,1% sugli acquisti)
+  metrics: [sharpe, cagr, max_drawdown, directional_accuracy, information_coefficient]
+
+compute:
+  device: auto                  # auto = mps (Apple Silicon) > cuda > cpu
+  seed: 42

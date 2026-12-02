@@ -1,1 +1,0 @@
-Questa cartella contiene il codice dalla tesi "APPLICATION OF MACHINE LEARNING TO QUANTITATIVE TRADING" di Phan Tien Dung
