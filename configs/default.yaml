@@ -36,6 +36,17 @@ models:
   global: true                  # un modello unico addestrato su tutti i titoli
   enabled: [lstm, gru, tft, deepar, neuralprophet]
   regime_filter: bocpd          # BOCPD usato solo come filtro sugli altri modelli
+  lstm:                         # incremento 5
+    lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.2
+    learning_rate: 0.001        # ottimizzatore Adam
+    batch_size: 1024
+    loss: huber                 # meno sensibile ai rendimenti estremi della media dei quadrati
+    max_epochs: 50
+    patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
+    device: null                # null = compute.device; misura con scripts/benchmark_device.py
 
 combinations: [mean, stacking, bocpd_filter]
 

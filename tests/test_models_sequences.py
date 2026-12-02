@@ -1,0 +1,69 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from forest.models.sequences import (
+    Scaler,
+    complete_inputs,
+    gather_windows,
+    log_returns,
+    log_targets,
+    sample_positions,
+)
+
+
+@pytest.fixture
+def adj():
+    dates = pd.bdate_range("2024-01-01", periods=8)
+    a = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0]
+    b = [1.0, 1.0, np.nan, 1.0, 1.0, 1.0, 1.0, 1.0]
+    return pd.DataFrame({"A": a, "B": b}, index=dates)
+
+
+def test_log_returns_and_targets(adj):
+    r = log_returns(adj)
+    assert np.isnan(r[0]).all()
+    np.testing.assert_allclose(r[1:, 0], np.log(2))
+    assert np.isnan(r[2, 1]) and np.isnan(r[3, 1])  # a gap breaks two returns
+    t = log_targets(adj, 2)
+    np.testing.assert_allclose(t[:-2, 0], np.log(4))
+    assert np.isnan(t[-2:]).all()
+
+
+def test_complete_inputs_needs_the_whole_window(adj):
+    ok = complete_inputs(log_returns(adj), 3)
+    assert ok[:, 0].tolist() == [False, False, False, True, True, True, True, True]
+    # B: returns missing on rows 0, 2, 3 -> first complete window ends on row 6
+    assert ok[:, 1].tolist() == [False] * 6 + [True, True]
+
+
+def test_sample_positions_respect_dates_and_targets(adj):
+    r, t = log_returns(adj), log_targets(adj, 1)
+    mask = np.array([True] * 8)
+    rows, cols = sample_positions(r, t, mask, 3)
+    # A: rows 3..6 (row 7 has no target); B: row 6 only
+    assert sorted(zip(rows.tolist(), cols.tolist(), strict=True)) == [
+        (3, 0),
+        (4, 0),
+        (5, 0),
+        (6, 0),
+        (6, 1),
+    ]
+    mask[:5] = False
+    rows, _ = sample_positions(r, None, mask, 3)
+    assert set(rows.tolist()) == {5, 6, 7}
+
+
+def test_windows_end_on_the_sample_date():
+    returns = np.arange(20, dtype=float).reshape(10, 2)  # value = 2 * row + col
+    x = gather_windows(returns, np.array([4, 9]), np.array([1, 0]), 3)
+    assert x.tolist() == [[5.0, 7.0, 9.0], [14.0, 16.0, 18.0]]
+    assert x.dtype == np.float32
+
+
+def test_scaler_round_trip():
+    rng = np.random.default_rng(0)
+    x, y = rng.normal(0.001, 0.02, (100, 5)), rng.normal(0.002, 0.03, 100)
+    s = Scaler.fit(x, y)
+    assert abs(s.inputs(x).mean()) < 1e-5 and abs(s.inputs(x).std() - 1) < 1e-5
+    np.testing.assert_allclose(s.to_log_return(s.targets(y).astype(float)), y, rtol=1e-5)
