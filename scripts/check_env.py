@@ -30,7 +30,7 @@ def main() -> int:
     cfg = load_config()
     print(
         f"Configurazione valida: holdout dal {cfg.holdout.start}, "
-        f"orizzonte {cfg.target.horizon_days} giorni"
+        f"orizzonti {list(cfg.target.horizons_days)} giorni"
     )
 
     missing = []
