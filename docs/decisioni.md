@@ -109,6 +109,17 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Codice | Stessa rete e stesso addestramento dell'LSTM (`forest.models.recurrent`), cambia solo la cella | da confermare |
 | Acceleratore | PyTorch ha un kernel MPS dedicato per l'LSTM ma non per il GRU. CPU o MPS si scelgono sul Mac con `scripts/benchmark_device.py`, che controlla anche che MPS dia gli stessi risultati della CPU; il valore va in `models.gru.device` | da confermare |
 
+## Combinazioni (incremento 11)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Punto di partenza | Le previsioni fuori campione già salvate da ogni modello in `artifacts/models/`, senza riaddestrare nulla. Si combinano solo previsioni della stessa finestra e dello stesso orizzonte | da confermare |
+| Modelli combinati | Tutti e cinque, sia nella media sia nello stacking. Nessuna ricerca del sottoinsieme migliore sul 2012-2024; un sottoinsieme si sceglie a mano con `--models` | da confermare |
+| Media | Pesi uguali sui rendimenti logaritmici previsti, riconvertiti in prezzo (media geometrica dei prezzi previsti). Un titolo ha la previsione combinata solo se tutti i modelli ne hanno una | da confermare |
+| Meta-modello dello stacking | Regressione lineare con un peso non negativo per modello, senza intercetta, stimata sui rendimenti meno la media del giorno dei titoli acquistabili (conta la classifica) | da confermare |
+| Dati dello stacking | Per l'anno di test Y, le previsioni fuori campione dal primo anno di test a Y-1, fino alla fine della validazione (5 giorni di borsa prima del test), solo titoli acquistabili. Riaddestramento annuale. Nel primo anno (2012) pesi uguali | da confermare |
+| Filtro BOCPD | Il filtro dell'incremento 10, con le sue regole, applicato a ogni modello singolo, alla media e allo stacking, per entrambe le finestre e i due orizzonti, accanto alle stesse strategie senza filtro | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
