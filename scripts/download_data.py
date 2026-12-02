@@ -2,7 +2,8 @@
 
 Usage:  python scripts/download_data.py [--out data/raw]
 Writes universe.csv, ohlcv.parquet, benchmark.parquet, quality.csv and
-download_report.json. The holdout is separated later (increment 3).
+download_report.json, then seals the holdout: the complete files move to
+data/holdout/ and data/raw/ keeps development dates only.
 """
 
 from __future__ import annotations
@@ -13,8 +14,9 @@ import logging
 from pathlib import Path
 
 from forest.config import load_config
+from forest.data.holdout import seal_holdout
 from forest.data.pipeline import run_download
-from forest.paths import RAW_DIR
+from forest.paths import HOLDOUT_DIR, RAW_DIR
 
 
 def main() -> None:
@@ -25,8 +27,11 @@ def main() -> None:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
-    summary = run_download(load_config(args.config), args.out)
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    cfg = load_config(args.config)
+    summary = run_download(cfg, args.out)
+    seal = seal_holdout(cfg, args.out, HOLDOUT_DIR)
+    print(json.dumps({"tickers": summary["with_data"], "missing": summary["missing"]}, indent=2))
+    print(f"Holdout sigillato in {HOLDOUT_DIR}; sviluppo fino al {seal['last_dev_date']}")
 
 
 if __name__ == "__main__":

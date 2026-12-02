@@ -37,6 +37,23 @@ class DataConfig:
 class HoldoutConfig:
     start: date
     gap_days: int
+    unseal_env: str
+
+
+@dataclass(frozen=True)
+class CleaningConfig:
+    jump_threshold: float
+    spike_revert_days: int
+    spike_revert_tolerance: float
+    split_ratio_min: float
+    suspension_min_days: int
+    review_top_jumps: int
+
+
+@dataclass(frozen=True)
+class EligibilityConfig:
+    liquidity_window_days: int
+    min_history_days: int
 
 
 @dataclass(frozen=True)
@@ -94,6 +111,8 @@ class ComputeConfig:
 class Config:
     data: DataConfig
     holdout: HoldoutConfig
+    cleaning: CleaningConfig
+    eligibility: EligibilityConfig
     target: TargetConfig
     models: ModelsConfig
     combinations: tuple[str, ...]
@@ -110,8 +129,9 @@ def _date(value: Any) -> date | None:
 
 
 def _parse(raw: dict[str, Any]) -> Config:
-    sections = ("data", "holdout", "target", "models", "backtest", "compute")
-    d, h, t, m, b, c = (raw[k] for k in sections)
+    sections = ("data", "holdout", "cleaning", "eligibility", "target", "models", "backtest")
+    d, h, cl, el, t, m, b = (raw[k] for k in sections)
+    c = raw["compute"]
     costs = b["costs"]
     return Config(
         data=DataConfig(
@@ -124,7 +144,21 @@ def _parse(raw: dict[str, Any]) -> Config:
             price_column=d["price_column"],
             benchmark=d["benchmark"],
         ),
-        holdout=HoldoutConfig(start=_date(h["start"]), gap_days=int(h["gap_days"])),
+        holdout=HoldoutConfig(
+            start=_date(h["start"]), gap_days=int(h["gap_days"]), unseal_env=h["unseal_env"]
+        ),
+        cleaning=CleaningConfig(
+            jump_threshold=float(cl["jump_threshold"]),
+            spike_revert_days=int(cl["spike_revert_days"]),
+            spike_revert_tolerance=float(cl["spike_revert_tolerance"]),
+            split_ratio_min=float(cl["split_ratio_min"]),
+            suspension_min_days=int(cl["suspension_min_days"]),
+            review_top_jumps=int(cl["review_top_jumps"]),
+        ),
+        eligibility=EligibilityConfig(
+            liquidity_window_days=int(el["liquidity_window_days"]),
+            min_history_days=int(el["min_history_days"]),
+        ),
         target=TargetConfig(
             kind=t["kind"], horizons_days=tuple(int(x) for x in t["horizons_days"])
         ),
@@ -171,6 +205,26 @@ def validate(cfg: Config) -> None:
     # The gap keeps the last training labels from peeking into the holdout.
     elif cfg.holdout.gap_days < cfg.target.max_horizon:
         errors.append("holdout.gap_days must be >= the longest horizon in target.horizons_days")
+
+    if cfg.holdout.gap_days < 0:
+        errors.append("holdout.gap_days must be >= 0")
+    if not cfg.holdout.unseal_env:
+        errors.append("holdout.unseal_env must name an environment variable")
+
+    cl = cfg.cleaning
+    if cl.jump_threshold <= 0:
+        errors.append("cleaning.jump_threshold must be > 0")
+    if cl.spike_revert_days < 1:
+        errors.append("cleaning.spike_revert_days must be >= 1")
+    if not 0 < cl.spike_revert_tolerance < cl.jump_threshold:
+        errors.append("cleaning.spike_revert_tolerance must be in (0, jump_threshold)")
+    if cl.split_ratio_min <= 1 + cl.jump_threshold:
+        errors.append("cleaning.split_ratio_min must exceed 1 + jump_threshold")
+    if cl.suspension_min_days < 1:
+        errors.append("cleaning.suspension_min_days must be >= 1")
+    el = cfg.eligibility
+    if el.liquidity_window_days < 1 or el.min_history_days < 1:
+        errors.append("eligibility windows must be >= 1 day")
 
     unknown_models = set(cfg.models.enabled) - KNOWN_MODELS
     if unknown_models:

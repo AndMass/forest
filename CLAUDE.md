@@ -23,7 +23,9 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 
 - **Holdout sigillato.** I dati dal 2025-01-01 in poi vanno in `data/holdout/`, separati dai dati
   di sviluppo da un gap di 5 giorni. Nessun codice di sviluppo, training o backtest li legge: si
-  aprono solo nell'incremento 13, dopo l'approvazione esplicita dell'utente.
+  aprono solo nell'incremento 13, dopo l'approvazione esplicita dell'utente. Il codice di
+  sviluppo legge i dati con `forest.data.prepare.load_development`, che rifiuta date oltre il
+  limite; `load_holdout` funziona solo con `FOREST_UNSEAL_HOLDOUT=1`.
 - `data/` e `artifacts/` non si versionano: si rigenerano con gli script.
 - Niente chiavi, password o token nel repository.
 
@@ -38,6 +40,8 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 
 ```bash
 python scripts/check_env.py                 # librerie e acceleratore
+python scripts/download_data.py             # download e sigillo dell'holdout
+python scripts/prepare_data.py --charts     # pulizia dello sviluppo e report
 pytest                                      # test
 ruff check . && ruff format --check .      # lint, come nella CI
 ```
