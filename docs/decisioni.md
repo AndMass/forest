@@ -109,6 +109,20 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Codice | Stessa rete e stesso addestramento dell'LSTM (`forest.models.recurrent`), cambia solo la cella | confermata |
 | Acceleratore | PyTorch ha un kernel MPS dedicato per l'LSTM ma non per il GRU. CPU o MPS si scelgono sul Mac con `scripts/benchmark_device.py`, che controlla anche che MPS dia gli stessi risultati della CPU; il valore va in `models.gru.device` | confermata |
 
+## TFT (incremento 7)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Libreria | Temporal Fusion Transformer di pytorch-forecasting | confermata |
+| Ingresso | Come l'LSTM: rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo e senza variabili di calendario. Tutti i titoli, anche non acquistabili | confermata |
+| Normalizzazione | Rendimenti standardizzati con media e deviazione del solo training | confermata |
+| Orizzonti | Una rete per fold per entrambi gli orizzonti: prevede i rendimenti giornalieri dei 5 giorni successivi; orizzonte 1 = il primo, orizzonte 5 = la somma dei cinque. Prezzo previsto = chiusura di oggi × exp(rendimento previsto) | confermata |
+| Perdita | A quantili (10%, 50%, 90%); la previsione è la mediana | confermata |
+| Architettura | Dimensione 32, 2 teste di attenzione, dropout 0,1, Adam con passo 0,001, gradient clipping 0,1, batch da 512 | confermata |
+| Epoche | 200 batch scelti a caso per epoca, massimo 30 epoche, stop dopo 5 senza miglioramenti in validazione; si tengono i pesi della miglior epoca | confermata |
+| Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | confermata |
+| Mac | MPS con ripiego sulla CPU per le operazioni non supportate, float32, 4 processi per preparare i batch; `scripts/benchmark_tft.py` misura CPU e MPS prima del run completo | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
