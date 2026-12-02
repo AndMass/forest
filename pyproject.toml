@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "forest"
+version = "0.1.0"
+description = "Strumento di trading azionario su Borsa Italiana basato su modelli predittivi"
+readme = "README.md"
+license = { file = "LICENSE" }
+# NeuralProphet 0.9 supporta Python fino alla 3.12.
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    # NeuralProphet 0.9 richiede numpy < 2.
+    "numpy>=1.26,<2",
+    # pandas 3 introduce cambi incompatibili non ancora supportati da NeuralProphet.
+    "pandas>=2.2,<3",
+    # pyarrow 26 richiede numpy 2: la 24 è l'ultima verificata con numpy 1.26.
+    "pyarrow>=15,<25",
+    "pyyaml>=6",
+    "yfinance>=0.2.50",
+]
+
+[project.optional-dependencies]
+models = [
+    "torch>=2.2",
+    "lightning>=2.2",
+    "pytorch-forecasting>=1.2",
+    "neuralprophet>=0.9,<1.0",
+    "scikit-learn>=1.4",
+]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/forest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

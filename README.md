@@ -1,4 +1,53 @@
 # forest
 
-Raccoglitore per progetti e idee di trading.
-Nome e contenuto temporanei
+Strumento di trading azionario su Borsa Italiana (Euronext Milan) basato su modelli predittivi.
+Il progetto è riscritto da zero a piccoli incrementi: ogni incremento è una PR approvata prima di
+passare al successivo. Le decisioni prese sono in [docs/decisioni.md](docs/decisioni.md), i
+parametri in [configs/default.yaml](configs/default.yaml).
+
+## Installazione
+
+Serve Python 3.11 o 3.12 (NeuralProphet non supporta ancora la 3.13).
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[models,dev]"   # solo ".[dev]" se non servono i modelli
+python scripts/check_env.py      # verifica librerie e acceleratore (MPS su Mac Apple Silicon)
+pytest
+```
+
+## Struttura
+
+```
+configs/default.yaml   tutte le decisioni in un unico file
+src/forest/            pacchetto Python
+  config.py            caricamento e validazione della configurazione
+  paths.py             cartelle di dati e risultati
+  device.py            scelta dell'acceleratore (mps, cuda, cpu)
+scripts/               comandi da lanciare a mano
+tests/                 test automatici (pytest)
+docs/                  decisioni e report
+data/                  dati scaricati, non versionati (holdout in data/holdout/)
+artifacts/             modelli addestrati e risultati, non versionati
+```
+
+## Roadmap
+
+| # | Incremento | Stato |
+|---|------------|-------|
+| 1 | Struttura del progetto | in revisione |
+| 2 | Universo dei titoli e download OHLCV da Yahoo Finance | |
+| 3 | Pulizia dei dati e separazione dell'holdout | |
+| 4 | Motore di backtest (expanding e rolling) con strategie di riferimento | |
+| 5 | LSTM | |
+| 6 | GRU | |
+| 7 | TFT (pytorch-forecasting) | |
+| 8 | DeepAR (pytorch-forecasting) | |
+| 9 | NeuralProphet | |
+| 10 | BOCPD come filtro di regime | |
+| 11 | Combinazioni: media, stacking, filtro BOCPD | |
+| 12 | Report dei risultati | |
+| 13 | Validazione sull'holdout, solo dopo approvazione esplicita | |
+
+La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
