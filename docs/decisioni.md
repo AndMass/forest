@@ -84,6 +84,18 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Titoli troppo cari | Se una sola azione costa più di 1/10 del portafoglio, si passa al titolo successivo in classifica | confermata |
 | Fine del backtest | Le posizioni aperte non si vendono: il valore finale è a prezzi di mercato e la tassa che si pagherebbe vendendo è riportata a parte | confermata |
 
+## Filtro di regime BOCPD (incremento 10)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Serie osservata | Rendimento logaritmico giornaliero del FTSE MIB: un solo regime per tutto il mercato | da confermare |
+| Modello di osservazione | Gaussiano con media e varianza ignote, prior Normale-Gamma inversa debole (media 0, volatilità a priori 1% al giorno) | da confermare |
+| Hazard | Costante, durata media attesa del regime 250 giorni di borsa | da confermare |
+| Cosa attiva il filtro | Volatilità del regime corrente oltre 1,5 volte la volatilità storica dell'indice fino a quel giorno. Le regole sul rendimento negativo e sul cambio recente restano per confronto | da confermare |
+| Cosa fa il filtro | Tutto in liquidità all'apertura successiva, nessun acquisto finché dura lo stress, rientro con la classifica del giorno. Controllo giornaliero anche per l'orizzonte a 5 giorni | da confermare |
+| Isteresi | Dopo un'uscita si resta fuori almeno 5 giorni di borsa | da confermare |
+| Dove si applica | Alla classifica di qualunque modello o combinazione, senza riaddestrare; prima prova sul momentum. Online dal 2007, senza parametri stimati sui dati | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

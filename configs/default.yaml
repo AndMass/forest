@@ -83,3 +83,29 @@ baselines:                      # strategie di riferimento (incremento 4)
 compute:
   device: auto                  # auto = mps (Apple Silicon) > cuda > cpu; macchina: M2 Pro 16 GB
   seed: 42
+
+regime_filter:                  # incremento 10: BOCPD solo come filtro sulle classifiche dei modelli
+  method: bocpd                 # Bayesian Online Changepoint Detection (Adams e MacKay, 2007)
+  series: ftse_mib              # osserva il rendimento logaritmico giornaliero del FTSE MIB
+                                # (alternativa: equal_weight, media dei titoli acquistabili)
+  bocpd:
+    expected_run_days: 250      # hazard costante 1/250: in media un cambio di regime all'anno
+    max_run_length: 1000        # regimi più lunghi di 1000 giorni accorpati (solo per la velocità)
+    recent_days: 20             # "regime appena iniziato" = iniziato da al massimo 20 giorni
+    prior:                      # Normale-Gamma inversa debole sul rendimento giornaliero
+      mean: 0.0                 # media a priori del rendimento
+      kappa: 1.0                # peso della media a priori, in giorni
+      alpha: 2.0                # forma della prior sulla varianza (> 1)
+      daily_vol: 0.01           # volatilità attesa a priori: 1% al giorno
+  warmup_days: 250              # rendimenti necessari prima di poter segnalare stress
+  trigger: volatility           # volatility | trend | changepoint
+  volatility:
+    multiplier: 1.5             # stress se la volatilità del regime > 1,5 × volatilità storica
+  trend:
+    threshold: 0.0              # stress se il rendimento medio del regime è sotto la soglia
+  changepoint:
+    min_prob: 0.5               # stress se P(regime iniziato da <= recent_days giorni) > 0,5
+  action: cash                  # cash: tutto in liquidità | freeze: tiene le posizioni |
+                                # reduce: tiene solo i primi reduced_top_n
+  reduced_top_n: 5
+  min_off_days: 5               # isteresi: dopo un'uscita si resta fuori almeno 5 giorni di borsa

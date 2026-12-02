@@ -37,6 +37,14 @@ python scripts/run_baselines.py           # strategie di riferimento sui dati di
 Scrive metriche, curve di valore, operazioni e grafico in `artifacts/backtests/baselines/`.
 Le regole del backtest e i risultati sono in [docs/incremento-4-note.md](docs/incremento-4-note.md).
 
+```bash
+python scripts/run_regime_filter.py       # regimi BOCPD e filtro sul momentum
+```
+
+Scrive regimi, periodi fuori mercato e confronto con e senza filtro in
+`artifacts/backtests/regime_filter/`. Come funziona il filtro è spiegato in
+[docs/incremento-10-note.md](docs/incremento-10-note.md).
+
 ## Struttura
 
 ```
@@ -47,6 +55,7 @@ src/forest/            pacchetto Python
   device.py            scelta dell'acceleratore (mps, cuda, cpu)
   data/                elenco titoli, download, controlli, holdout e pulizia
   backtest/            finestre walk-forward, portafoglio, tasse, metriche, strategie di riferimento
+  regime/              BOCPD e filtro di regime sulle classifiche
   reports/             grafici dai dati di sviluppo e dai backtest
 scripts/               comandi da lanciare a mano
 tests/                 test automatici (pytest)
@@ -68,7 +77,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 7 | TFT (pytorch-forecasting) | |
 | 8 | DeepAR (pytorch-forecasting) | |
 | 9 | NeuralProphet | |
-| 10 | BOCPD come filtro di regime | |
+| 10 | BOCPD come filtro di regime | in revisione |
 | 11 | Combinazioni: media, stacking, filtro BOCPD | |
 | 12 | Report dei risultati | |
 | 13 | Validazione sull'holdout, solo dopo approvazione esplicita | |
