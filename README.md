@@ -77,7 +77,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 2 | Universo dei titoli e download OHLCV da Yahoo Finance | completato |
 | 3 | Pulizia dei dati e separazione dell'holdout | completato |
 | 4 | Motore di backtest (expanding e rolling) con strategie di riferimento | completato |
-| 5 | LSTM | in revisione |
+| 5 | LSTM | completato |
 | 6 | GRU | in revisione |
 | 7 | TFT (pytorch-forecasting) | |
 | 8 | DeepAR (pytorch-forecasting) | |
