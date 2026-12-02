@@ -144,3 +144,25 @@ def test_bad_neuralprophet_settings_are_rejected(cfg, change, message):
     bad = replace(cfg, models=replace(cfg.models, neuralprophet=npc))
     with pytest.raises(ConfigError, match=message):
         validate(bad)
+
+
+def test_combination_settings(cfg):
+    cb = cfg.combinations
+    assert cb.methods == ("mean", "stacking", "bocpd_filter")
+    assert set(cb.models) == set(cfg.models.enabled)
+    assert cb.mean == "equal_log_returns"
+    st = cb.stacking
+    assert (st.meta_model, st.target, st.universe) == ("nnls", "cross_sectional", "tradable")
+    assert (st.history, st.fallback) == ("previous_test_years", "mean")
+
+
+def test_bad_combination_settings_are_rejected(cfg):
+    cb = cfg.combinations
+    for bad, match in (
+        (replace(cb, methods=("mean", "vote")), "vote"),
+        (replace(cb, models=("lstm",)), "at least 2"),
+        (replace(cb, models=("lstm", "xgboost")), "models.enabled"),
+        (replace(cb, stacking=replace(cb.stacking, meta_model="lightgbm")), "meta_model"),
+    ):
+        with pytest.raises(ConfigError, match=match):
+            validate(replace(cfg, combinations=bad))

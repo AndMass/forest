@@ -89,7 +89,17 @@ models:
     device: cpu                 # modello piccolo: il tempo va nella preparazione dei dati in
                                 # Python, non nei calcoli. Per provare la GPU: --device mps
 
-combinations: [mean, stacking, bocpd_filter]
+combinations:                   # incremento 11: combina le previsioni già salvate dai modelli
+  methods: [mean, stacking, bocpd_filter]
+  models: [lstm, gru, tft, deepar, neuralprophet]  # tutti; nessuna ricerca del sottoinsieme migliore
+  mean: equal_log_returns       # pesi uguali sui rendimenti logaritmici previsti, poi in prezzo
+  stacking:
+    meta_model: nnls            # un peso non negativo per modello, senza intercetta
+    target: cross_sectional     # pesi stimati sui rendimenti meno la media del giorno (classifica)
+    universe: tradable          # solo i titoli acquistabili
+    history: previous_test_years  # previsioni fuori campione degli anni di test precedenti, fino
+                                # alla fine della validazione (gap_days prima del test)
+    fallback: mean              # pesi uguali se non c'è nulla da cui imparare (primo anno di test)
 
 backtest:
   side: long_only

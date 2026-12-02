@@ -137,6 +137,17 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente.
 | Calcolo | CPU anche sul Mac: il modello è piccolo e il tempo va nella preparazione dei dati in Python. MPS si può provare con `--device mps` | da confermare |
 | Buchi nei dati | Stessa regola dell'LSTM: servono 60 rendimenti validi. Un titolo con una sospensione diventa due serie separate | da confermare |
 
+## Combinazioni (incremento 11)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Punto di partenza | Le previsioni fuori campione già salvate da ogni modello in `artifacts/models/`, senza riaddestrare nulla. Si combinano solo previsioni della stessa finestra e dello stesso orizzonte | confermata |
+| Modelli combinati | Tutti e cinque, sia nella media sia nello stacking. Nessuna ricerca del sottoinsieme migliore sul 2012-2024; un sottoinsieme si sceglie a mano con `--models` | confermata |
+| Media | Pesi uguali sui rendimenti logaritmici previsti, riconvertiti in prezzo (media geometrica dei prezzi previsti). Un titolo ha la previsione combinata solo se tutti i modelli ne hanno una | confermata |
+| Meta-modello dello stacking | Regressione lineare con un peso non negativo per modello, senza intercetta, stimata sui rendimenti meno la media del giorno dei titoli acquistabili (conta la classifica) | confermata |
+| Dati dello stacking | Per l'anno di test Y, le previsioni fuori campione dal primo anno di test a Y-1, fino alla fine della validazione (5 giorni di borsa prima del test), solo titoli acquistabili. Riaddestramento annuale. Nel primo anno (2012) pesi uguali | confermata |
+| Filtro BOCPD | Il filtro dell'incremento 10, con le sue regole, applicato a ogni modello singolo, alla media e allo stacking, per entrambe le finestre e i due orizzonti, accanto alle stesse strategie senza filtro | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
