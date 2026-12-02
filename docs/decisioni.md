@@ -99,6 +99,16 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Ripetibilità | Seme 42, una sola rete per fold | confermata |
 | Risultati | Errore contro il "prezzo invariato", accuratezza direzionale, information coefficient e backtest con costi e tasse accanto alle strategie di riferimento | confermata |
 
+## GRU (incremento 6)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Dati, obiettivo e validazione | Come l'LSTM: stessi ingressi, normalizzazione, obiettivo, una rete per orizzonte e per fold, stop in validazione, seme 42, stessi risultati | da confermare |
+| Architettura | 2 strati GRU da 64 unità, dropout 0,2, Adam 0,001, batch 1024, perdita Huber, massimo 50 epoche, stop dopo 5 senza miglioramenti: gli stessi valori dell'LSTM, così il confronto misura solo la cella | da confermare |
+| Configurazione | Sezione `models.gru` propria, con gli stessi valori dell'LSTM, per poterli cambiare senza toccare l'LSTM | da confermare |
+| Codice | Stessa rete e stesso addestramento dell'LSTM (`forest.models.recurrent`), cambia solo la cella | da confermare |
+| Acceleratore | PyTorch ha un kernel MPS dedicato per l'LSTM ma non per il GRU. CPU o MPS si scelgono sul Mac con `scripts/benchmark_device.py`, che controlla anche che MPS dia gli stessi risultati della CPU; il valore va in `models.gru.device` | da confermare |
+
 ## TFT (incremento 7)
 
 | Decisione | Valore | Stato |
