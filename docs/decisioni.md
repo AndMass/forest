@@ -137,6 +137,27 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Epoche | Tutto il training a ogni epoca, massimo 50 epoche, stop dopo 5 senza miglioramenti in validazione; si tengono i pesi della miglior epoca. `batches_per_epoch` permette di limitare le epoche come nel TFT | da confermare |
 | Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | da confermare |
 | Mac | MPS con ripiego sulla CPU, float32, 4 processi per preparare i batch; niente compattazione delle sequenze (tutte lunghe uguali) e niente campionamenti per il log durante il training. `scripts/benchmark_deepar.py` misura CPU e MPS prima del run completo | da confermare |
+## Filtro di regime BOCPD (incremento 10)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Serie osservata | Rendimento logaritmico giornaliero del FTSE MIB: un solo regime per tutto il mercato | da confermare |
+| Modello di osservazione | Gaussiano con media e varianza ignote, prior Normale-Gamma inversa debole (media 0, volatilità a priori 1% al giorno) | da confermare |
+| Hazard | Costante, durata media attesa del regime 250 giorni di borsa | da confermare |
+| Cosa attiva il filtro | Volatilità del regime corrente oltre 1,5 volte la volatilità storica dell'indice fino a quel giorno. Le regole sul rendimento negativo e sul cambio recente restano per confronto | da confermare |
+| Cosa fa il filtro | Tutto in liquidità all'apertura successiva, nessun acquisto finché dura lo stress, rientro con la classifica del giorno. Controllo giornaliero anche per l'orizzonte a 5 giorni | da confermare |
+| Isteresi | Dopo un'uscita si resta fuori almeno 5 giorni di borsa | da confermare |
+| Dove si applica | Alla classifica di qualunque modello o combinazione, senza riaddestrare; prima prova sul momentum. Online dal 2007, senza parametri stimati sui dati | da confermare |
+## Combinazioni (incremento 11)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Punto di partenza | Le previsioni fuori campione già salvate da ogni modello in `artifacts/models/`, senza riaddestrare nulla. Si combinano solo previsioni della stessa finestra e dello stesso orizzonte | confermata |
+| Modelli combinati | Tutti e cinque, sia nella media sia nello stacking. Nessuna ricerca del sottoinsieme migliore sul 2012-2024; un sottoinsieme si sceglie a mano con `--models` | confermata |
+| Media | Pesi uguali sui rendimenti logaritmici previsti, riconvertiti in prezzo (media geometrica dei prezzi previsti). Un titolo ha la previsione combinata solo se tutti i modelli ne hanno una | confermata |
+| Meta-modello dello stacking | Regressione lineare con un peso non negativo per modello, senza intercetta, stimata sui rendimenti meno la media del giorno dei titoli acquistabili (conta la classifica) | confermata |
+| Dati dello stacking | Per l'anno di test Y, le previsioni fuori campione dal primo anno di test a Y-1, fino alla fine della validazione (5 giorni di borsa prima del test), solo titoli acquistabili. Riaddestramento annuale. Nel primo anno (2012) pesi uguali | confermata |
+| Filtro BOCPD | Il filtro dell'incremento 10, con le sue regole, applicato a ogni modello singolo, alla media e allo stacking, per entrambe le finestre e i due orizzonti, accanto alle stesse strategie senza filtro | confermata |
 
 ## Calcolo e codice
 

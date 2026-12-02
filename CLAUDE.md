@@ -47,6 +47,8 @@ python scripts/benchmark_device.py          # cpu o mps per LSTM e GRU, pochi se
 python scripts/run_model.py --model lstm    # training walk-forward e backtest (anche --model gru)
 python scripts/benchmark_deepar.py          # cpu o mps per DeepAR, meno di un minuto
 python scripts/run_model.py --model deepar  # DeepAR: una rete per fold per entrambi gli orizzonti
+python scripts/run_regime_filter.py         # regimi BOCPD e filtro sul momentum
+python scripts/run_combinations.py          # media, stacking e filtro BOCPD sulle previsioni salvate
 pytest                                      # test
 ruff check . && ruff format --check .      # lint, come nella CI
 ```

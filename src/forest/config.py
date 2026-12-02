@@ -13,6 +13,12 @@ from forest.paths import CONFIG_DIR
 
 KNOWN_MODELS = {"lstm", "gru", "tft", "deepar", "neuralprophet"}
 KNOWN_COMBINATIONS = {"mean", "stacking", "bocpd_filter"}
+KNOWN_MEAN = {"equal_log_returns"}
+KNOWN_META_MODELS = {"nnls"}
+KNOWN_STACKING_TARGETS = {"cross_sectional", "raw"}
+KNOWN_STACKING_UNIVERSES = {"tradable"}
+KNOWN_STACKING_HISTORY = {"previous_test_years"}
+KNOWN_STACKING_FALLBACK = {"mean"}
 KNOWN_WINDOWS = {"expanding", "rolling"}
 KNOWN_REBALANCE = {"every_horizon"}
 KNOWN_EXECUTION = {"next_open"}
@@ -135,6 +141,23 @@ class ModelsConfig:
 
 
 @dataclass(frozen=True)
+class StackingConfig:
+    meta_model: str  # nnls: one non-negative weight per model, no intercept
+    target: str  # cross_sectional: weights fitted on returns minus the day's average
+    universe: str  # tradable: only the stocks the strategy can buy
+    history: str  # previous_test_years: out-of-sample predictions of the earlier test years
+    fallback: str  # mean: equal weights when there is nothing to learn from
+
+
+@dataclass(frozen=True)
+class CombinationsConfig:
+    methods: tuple[str, ...]
+    models: tuple[str, ...]
+    mean: str
+    stacking: StackingConfig
+
+
+@dataclass(frozen=True)
 class WindowConfig:
     kind: str
     years: int | None = None  # rolling: years of training + validation before the test year
@@ -207,7 +230,7 @@ class Config:
     eligibility: EligibilityConfig
     target: TargetConfig
     models: ModelsConfig
-    combinations: tuple[str, ...]
+    combinations: CombinationsConfig
     backtest: BacktestConfig
     baselines: BaselinesConfig
     compute: ComputeConfig
@@ -233,6 +256,22 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
         device=raw.get("device"),
+    )
+
+
+def _combinations(raw: dict[str, Any]) -> CombinationsConfig:
+    st = raw["stacking"]
+    return CombinationsConfig(
+        methods=tuple(raw["methods"]),
+        models=tuple(raw["models"]),
+        mean=raw["mean"],
+        stacking=StackingConfig(
+            meta_model=st["meta_model"],
+            target=st["target"],
+            universe=st["universe"],
+            history=st["history"],
+            fallback=st["fallback"],
+        ),
     )
 
 
@@ -358,7 +397,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             tft=_tft(m["tft"]),
             deepar=_deepar(m["deepar"]),
         ),
-        combinations=tuple(raw.get("combinations", ())),
+        combinations=_combinations(raw["combinations"]),
         backtest=BacktestConfig(
             side=b["side"],
             top_n=int(b["top_n"]),
@@ -469,6 +508,22 @@ def validate(cfg: Config) -> None:
     unknown_combos = set(cfg.combinations) - KNOWN_COMBINATIONS
     if unknown_combos:
         errors.append(f"unknown combinations: {sorted(unknown_combos)}")
+    if len(cb.models) < 2 or len(set(cb.models)) != len(cb.models):
+        errors.append("combinations.models must list at least 2 different models")
+    not_enabled = set(cb.models) - set(cfg.models.enabled)
+    if not_enabled:
+        errors.append(f"combinations.models not in models.enabled: {sorted(not_enabled)}")
+    st = cb.stacking
+    for name, value, known in (
+        ("mean", cb.mean, KNOWN_MEAN),
+        ("stacking.meta_model", st.meta_model, KNOWN_META_MODELS),
+        ("stacking.target", st.target, KNOWN_STACKING_TARGETS),
+        ("stacking.universe", st.universe, KNOWN_STACKING_UNIVERSES),
+        ("stacking.history", st.history, KNOWN_STACKING_HISTORY),
+        ("stacking.fallback", st.fallback, KNOWN_STACKING_FALLBACK),
+    ):
+        if value not in known:
+            errors.append(f"combinations.{name} must be one of {sorted(known)}")
 
     bt = cfg.backtest
     if bt.side != "long_only":
