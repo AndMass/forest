@@ -76,6 +76,21 @@ models:
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
     device: null                # null = compute.device; misura con scripts/benchmark_tft.py
+  deepar:                       # incremento 8, DeepAR di pytorch-forecasting
+    lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
+                                # una rete per fold serve entrambi gli orizzonti: prevede i rendimenti
+                                # giornalieri un giorno alla volta fino all'orizzonte più lungo
+    hidden_size: 64             # rete come l'LSTM: 2 strati LSTM da 64 unità
+    num_layers: 2
+    dropout: 0.2
+    learning_rate: 0.001        # ottimizzatore Adam
+    gradient_clip: 0.1          # taglio dei gradienti, come negli esempi di pytorch-forecasting
+    batch_size: 1024
+    batches_per_epoch: null     # null = tutto il training a ogni epoca; un numero = batch a caso
+    max_epochs: 50
+    patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
+    num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
+    device: null                # null = compute.device; misura con scripts/benchmark_deepar.py
   neuralprophet:                # incremento 9: AR-Net globale sui rendimenti, sedute numerate in
                                 # fila, senza trend né stagionalità
     lookback_days: 60           # ultimi 60 rendimenti logaritmici, come l'LSTM
