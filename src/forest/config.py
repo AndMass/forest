@@ -21,6 +21,7 @@ KNOWN_PRICES = {"real_close_cash_dividends"}
 KNOWN_BENCHMARK = {"buy_and_hold"}
 KNOWN_EW_REBALANCE = {"monthly"}
 KNOWN_FORECAST_BASELINES = {"random_walk"}
+KNOWN_LOSSES = {"huber", "mse"}
 
 
 class ConfigError(ValueError):
@@ -73,10 +74,24 @@ class TargetConfig:
 
 
 @dataclass(frozen=True)
+class RecurrentConfig:
+    lookback_days: int
+    hidden_size: int
+    num_layers: int
+    dropout: float
+    learning_rate: float
+    batch_size: int
+    loss: str
+    max_epochs: int
+    patience: int
+
+
+@dataclass(frozen=True)
 class ModelsConfig:
     global_: bool
     enabled: tuple[str, ...]
     regime_filter: str | None
+    lstm: RecurrentConfig
 
 
 @dataclass(frozen=True)
@@ -166,6 +181,20 @@ def _date(value: Any) -> date | None:
     return date.fromisoformat(str(value))
 
 
+def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
+    return RecurrentConfig(
+        lookback_days=int(raw["lookback_days"]),
+        hidden_size=int(raw["hidden_size"]),
+        num_layers=int(raw["num_layers"]),
+        dropout=float(raw["dropout"]),
+        learning_rate=float(raw["learning_rate"]),
+        batch_size=int(raw["batch_size"]),
+        loss=raw["loss"],
+        max_epochs=int(raw["max_epochs"]),
+        patience=int(raw["patience"]),
+    )
+
+
 def _parse(raw: dict[str, Any]) -> Config:
     sections = ("data", "holdout", "cleaning", "eligibility", "target", "models", "backtest")
     d, h, cl, el, t, m, b = (raw[k] for k in sections)
@@ -206,6 +235,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             global_=bool(m["global"]),
             enabled=tuple(m["enabled"]),
             regime_filter=m.get("regime_filter"),
+            lstm=_recurrent(m["lstm"]),
         ),
         combinations=tuple(raw.get("combinations", ())),
         backtest=BacktestConfig(
@@ -291,6 +321,17 @@ def validate(cfg: Config) -> None:
     unknown_models = set(cfg.models.enabled) - KNOWN_MODELS
     if unknown_models:
         errors.append(f"unknown models: {sorted(unknown_models)}")
+    rnn = cfg.models.lstm
+    if rnn.lookback_days < 2 or rnn.hidden_size < 1 or rnn.num_layers < 1:
+        errors.append("models.lstm: lookback_days >= 2, hidden_size and num_layers >= 1")
+    if not 0 <= rnn.dropout < 1:
+        errors.append("models.lstm.dropout must be in [0, 1)")
+    if rnn.learning_rate <= 0 or rnn.batch_size < 1:
+        errors.append("models.lstm: learning_rate > 0 and batch_size >= 1")
+    if rnn.loss not in KNOWN_LOSSES:
+        errors.append(f"models.lstm.loss must be one of {sorted(KNOWN_LOSSES)}")
+    if rnn.max_epochs < 1 or rnn.patience < 1:
+        errors.append("models.lstm: max_epochs and patience must be >= 1")
     unknown_combos = set(cfg.combinations) - KNOWN_COMBINATIONS
     if unknown_combos:
         errors.append(f"unknown combinations: {sorted(unknown_combos)}")

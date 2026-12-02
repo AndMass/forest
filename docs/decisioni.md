@@ -84,11 +84,27 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Titoli troppo cari | Se una sola azione costa più di 1/10 del portafoglio, si passa al titolo successivo in classifica | confermata |
 | Fine del backtest | Le posizioni aperte non si vendono: il valore finale è a prezzi di mercato e la tassa che si pagherebbe vendendo è riportata a parte | confermata |
 
+## LSTM (incremento 5)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Ingresso | Rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo | confermata |
+| Normalizzazione | Ingressi e obiettivo standardizzati con media e deviazione del solo training | confermata |
+| Obiettivo | Rendimento logaritmico da oggi alla chiusura tra h giorni; prezzo previsto = chiusura di oggi × exp(rendimento previsto) | confermata |
+| Reti | Una rete per orizzonte (1 e 5 giorni), una per fold | confermata |
+| Dati di addestramento | Tutti i titoli, anche non acquistabili, in ogni giorno del training con 60 giorni di storia valida | confermata |
+| Validazione | Ferma l'addestramento quando la perdita in validazione smette di scendere | confermata |
+| Architettura | 2 strati LSTM da 64 unità, dropout 0,2, Adam, perdita Huber, massimo 50 epoche, stop dopo 5 senza miglioramenti | confermata |
+| Iperparametri | Fissi in configurazione, nessuna ricerca automatica in questo incremento | confermata |
+| Ripetibilità | Seme 42, una sola rete per fold | confermata |
+| Risultati | Errore contro il "prezzo invariato", accuratezza direzionale, information coefficient e backtest con costi e tasse accanto alle strategie di riferimento | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Macchina | Mac M2 Pro, 16 GB di memoria unificata, accelerazione MPS | confermata |
+| Esecuzioni lunghe | Partono subito nel cloud (CPU); il codice gira anche sul Mac con MPS | confermata |
 | Linguaggio | Python 3.11, dati in Parquet, test con pytest | confermata |
 | Processo | Una PR per incremento, approvata dall'utente | confermata |
 | Vecchio codice | Eliminato, resta nella storia git | confermata |

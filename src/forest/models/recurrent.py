@@ -1,0 +1,155 @@
+"""Global recurrent forecaster (LSTM in increment 5), trained on all stocks together.
+
+One network per fold and horizon. It reads the last `lookback_days` log returns
+of a stock and predicts the log return to the close `horizon` days later; the
+predicted price is today's adjusted close times exp(predicted return). The
+validation year only decides when to stop training (early stopping).
+"""
+
+from __future__ import annotations
+
+import copy
+import time
+
+import numpy as np
+import pandas as pd
+import torch
+from torch import nn
+
+from forest.backtest.folds import Fold
+from forest.backtest.panel import Panel
+from forest.config import RecurrentConfig
+from forest.models.sequences import (
+    Scaler,
+    gather_windows,
+    log_returns,
+    log_targets,
+    sample_positions,
+)
+
+CELLS = {"lstm": nn.LSTM, "gru": nn.GRU}
+LOSSES = {"huber": nn.HuberLoss, "mse": nn.MSELoss}
+PREDICT_BATCH = 8192
+
+
+class RecurrentNet(nn.Module):
+    def __init__(self, cell: str, hidden_size: int, num_layers: int, dropout: float):
+        super().__init__()
+        self.rnn = CELLS[cell](
+            input_size=1,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            dropout=dropout if num_layers > 1 else 0.0,
+            batch_first=True,
+        )
+        self.head = nn.Linear(hidden_size, 1)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
+        out, _ = self.rnn(x.unsqueeze(-1))
+        return self.head(out[:, -1]).squeeze(-1)
+
+
+class RecurrentForecaster:
+    def __init__(
+        self, params: RecurrentConfig, cell: str = "lstm", device: str = "cpu", seed: int = 42
+    ):
+        self.name = cell
+        self.params = params
+        self.cell = cell
+        self.device = torch.device(device)
+        self.seed = seed
+        self.net: RecurrentNet | None = None
+        self.scaler: Scaler | None = None
+        self.training_log: dict = {}
+
+    # -- training -------------------------------------------------------------------------
+    def _samples(self, history: Panel, first: pd.Timestamp, last: pd.Timestamp, horizon: int):
+        returns = log_returns(history.adj_close)
+        targets = log_targets(history.adj_close, horizon)
+        dates = history.dates
+        mask = np.asarray((dates >= first) & (dates <= last))
+        rows, cols = sample_positions(returns, targets, mask, self.params.lookback_days)
+        x = gather_windows(returns, rows, cols, self.params.lookback_days)
+        return x, targets[rows, cols]
+
+    def fit(self, history: Panel, fold: Fold, horizon: int) -> None:
+        p = self.params
+        torch.manual_seed(self.seed)
+        rng = np.random.default_rng(self.seed)
+        x_train, y_train = self._samples(history, fold.train_start, fold.train_end, horizon)
+        x_val, y_val = self._samples(history, fold.val_start, fold.val_end, horizon)
+        if len(x_train) == 0:
+            raise ValueError(f"{self.name}: no training samples for {fold.test_year}")
+        self.scaler = Scaler.fit(x_train, y_train)
+        xt = torch.from_numpy(self.scaler.inputs(x_train))
+        yt = torch.from_numpy(self.scaler.targets(y_train))
+        xv = torch.from_numpy(self.scaler.inputs(x_val))
+        yv = torch.from_numpy(self.scaler.targets(y_val))
+
+        net = RecurrentNet(self.cell, p.hidden_size, p.num_layers, p.dropout).to(self.device)
+        optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
+        loss_fn = LOSSES[p.loss]()
+        best_loss, best_state, best_epoch, stale = float("inf"), None, 0, 0
+        epochs = []
+        start = time.perf_counter()
+        for epoch in range(1, p.max_epochs + 1):
+            net.train()
+            order = torch.from_numpy(rng.permutation(len(xt)))
+            total = 0.0
+            for i in range(0, len(order), p.batch_size):
+                idx = order[i : i + p.batch_size]
+                xb, yb = xt[idx].to(self.device), yt[idx].to(self.device)
+                optimizer.zero_grad()
+                loss = loss_fn(net(xb), yb)
+                loss.backward()
+                optimizer.step()
+                total += loss.item() * len(idx)
+            train_loss = total / len(xt)
+            val_loss = self._loss(net, xv, yv, loss_fn) if len(xv) else train_loss
+            epochs.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss})
+            if val_loss < best_loss:
+                best_loss, best_epoch, stale = val_loss, epoch, 0
+                best_state = copy.deepcopy(net.state_dict())
+            else:
+                stale += 1
+                if stale >= p.patience:
+                    break
+        net.load_state_dict(best_state)
+        net.eval()
+        self.net = net
+        self.training_log = {
+            "train_samples": int(len(xt)),
+            "val_samples": int(len(xv)),
+            "epochs": len(epochs),
+            "best_epoch": best_epoch,
+            "best_val_loss": best_loss,
+            "seconds": time.perf_counter() - start,
+            "curve": epochs,
+        }
+
+    def _forward(self, net: RecurrentNet, x: torch.Tensor) -> torch.Tensor:
+        out = []
+        with torch.no_grad():
+            for i in range(0, len(x), PREDICT_BATCH):
+                out.append(net(x[i : i + PREDICT_BATCH].to(self.device)).cpu())
+        return torch.cat(out) if out else torch.empty(0)
+
+    def _loss(self, net, x, y, loss_fn) -> float:
+        net.eval()
+        return float(loss_fn(self._forward(net, x), y))
+
+    # -- prediction -----------------------------------------------------------------------
+    def predict(self, history: Panel, dates: pd.DatetimeIndex, horizon: int) -> pd.DataFrame:
+        if self.net is None or self.scaler is None:
+            raise RuntimeError(f"{self.name}: call fit before predict")
+        adj = history.adj_close
+        returns = log_returns(adj)
+        mask = np.asarray(adj.index.isin(dates))
+        rows, cols = sample_positions(returns, None, mask, self.params.lookback_days)
+        x = gather_windows(returns, rows, cols, self.params.lookback_days)
+        z = self._forward(self.net, torch.from_numpy(self.scaler.inputs(x))).numpy()
+        log_ret = self.scaler.to_log_return(z.astype(np.float64))
+        out = np.full(adj.shape, np.nan)
+        out[rows, cols] = adj.to_numpy(float)[rows, cols] * np.exp(log_ret)
+        pred = pd.DataFrame(out, index=adj.index, columns=adj.columns)
+        return pred.reindex(dates)
