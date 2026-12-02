@@ -10,8 +10,8 @@ dist/
 .ipynb_checkpoints/
 
 # Dati e risultati: mai versionati (si rigenerano con gli script)
-data/
-artifacts/
+/data/
+/artifacts/
 lightning_logs/
 
 # Segreti e file locali

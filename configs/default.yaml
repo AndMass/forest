@@ -9,6 +9,7 @@ data:
   end: null                     # null = fino all'ultimo giorno disponibile
   min_median_turnover_eur: 100000   # filtro di liquidità (controvalore mediano giornaliero)
   price_column: adj_close       # i modelli usano solo la chiusura aggiustata; OHLCV salvato comunque
+  benchmark: FTSEMIB.MI         # indice FTSE MIB su Yahoo (indice di prezzo, senza dividendi)
 
 holdout:
   start: "2025-01-01"           # tutto da qui in poi è sigillato fino all'ok finale dell'utente
