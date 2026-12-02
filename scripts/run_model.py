@@ -2,7 +2,8 @@
 
 Usage:
     python scripts/run_model.py --model lstm                    # every window, horizon, year
-    python scripts/run_model.py --model lstm --years 2012 --windows expanding --horizons 1
+    python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 1
+    python scripts/run_model.py --model tft --years 2012 --windows expanding   # trial year
     python scripts/run_model.py --model neuralprophet
 
 Predictions of each fold are cached in artifacts/models/<model>/<settings>/, so an
@@ -29,7 +30,8 @@ from forest.device import select_device
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
 from forest.reports.backtest import plot_equity
 
-MODELS = ("lstm", "neuralprophet")
+RECURRENT = ("lstm", "gru")  # same network and training, only the cell changes
+MODELS = (*RECURRENT, "tft", "neuralprophet")
 LABELS = {
     "ftse_mib": "FTSE MIB",
     "equal_weight": "Equipesato",
@@ -40,13 +42,20 @@ LABELS = {
 
 def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = None):
     """Forecaster factory. Device: --device, else the model's own, else compute.device."""
-    if model == "lstm":
+    if model in RECURRENT:
         from forest.models.recurrent import RecurrentForecaster
 
-        params = cfg.models.lstm
+        params = getattr(cfg.models, model)
         device = select_device(device or params.device or cfg.compute.device)
         seed = cfg.compute.seed
-        return params, device, lambda: RecurrentForecaster(params, "lstm", device, seed, on_epoch)
+        return params, device, lambda: RecurrentForecaster(params, model, device, seed, on_epoch)
+    if model == "tft":
+        from forest.models.tft import TFTFactory
+
+        params = cfg.models.tft
+        device = select_device(device or params.device or cfg.compute.device)
+        horizon = cfg.target.max_horizon  # one network predicts every horizon up to this
+        return params, device, TFTFactory(params, horizon, device, cfg.compute.seed, on_epoch)
     if model == "neuralprophet":
         from forest.models.neural_prophet import NeuralProphetForecaster
 
@@ -102,6 +111,8 @@ def main() -> None:
         / args.model
         / settings_key(params, cfg.compute.seed, data_tag, device)
     )
+    if hasattr(factory, "network_dir"):  # one network shared by the horizons (TFT)
+        factory.network_dir = cache_root / "networks"
     out_dir = ARTIFACTS_DIR / "backtests" / args.model
     if args.years:
         out_dir = out_dir / ("years_" + "_".join(map(str, args.years)))

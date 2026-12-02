@@ -23,6 +23,7 @@ KNOWN_EW_REBALANCE = {"monthly"}
 KNOWN_FORECAST_BASELINES = {"random_walk"}
 KNOWN_LOSSES = {"huber", "mse"}
 KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
+RECURRENT_MODELS = ("lstm", "gru")
 
 
 class ConfigError(ValueError):
@@ -89,6 +90,24 @@ class RecurrentConfig:
 
 
 @dataclass(frozen=True)
+class TFTConfig:
+    lookback_days: int
+    hidden_size: int
+    attention_heads: int
+    hidden_continuous_size: int
+    dropout: float
+    learning_rate: float
+    gradient_clip: float
+    quantiles: tuple[float, ...]
+    batch_size: int
+    batches_per_epoch: int | None
+    max_epochs: int
+    patience: int
+    num_workers: int
+    device: str | None = None  # None: use compute.device
+
+
+@dataclass(frozen=True)
 class NeuralProphetConfig:
     lookback_days: int
     ar_layers: tuple[int, ...]  # () = linear AR-Net
@@ -107,6 +126,8 @@ class ModelsConfig:
     enabled: tuple[str, ...]
     regime_filter: str | None
     lstm: RecurrentConfig
+    gru: RecurrentConfig
+    tft: TFTConfig
     neuralprophet: NeuralProphetConfig
 
 
@@ -212,6 +233,26 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
     )
 
 
+def _tft(raw: dict[str, Any]) -> TFTConfig:
+    per_epoch = raw.get("batches_per_epoch")
+    return TFTConfig(
+        lookback_days=int(raw["lookback_days"]),
+        hidden_size=int(raw["hidden_size"]),
+        attention_heads=int(raw["attention_heads"]),
+        hidden_continuous_size=int(raw["hidden_continuous_size"]),
+        dropout=float(raw["dropout"]),
+        learning_rate=float(raw["learning_rate"]),
+        gradient_clip=float(raw["gradient_clip"]),
+        quantiles=tuple(float(q) for q in raw["quantiles"]),
+        batch_size=int(raw["batch_size"]),
+        batches_per_epoch=None if per_epoch is None else int(per_epoch),
+        max_epochs=int(raw["max_epochs"]),
+        patience=int(raw["patience"]),
+        num_workers=int(raw["num_workers"]),
+        device=raw.get("device"),
+    )
+
+
 def _neuralprophet(raw: dict[str, Any]) -> NeuralProphetConfig:
     return NeuralProphetConfig(
         lookback_days=int(raw["lookback_days"]),
@@ -224,6 +265,45 @@ def _neuralprophet(raw: dict[str, Any]) -> NeuralProphetConfig:
         newer_samples_weight=float(raw["newer_samples_weight"]),
         device=raw.get("device"),
     )
+
+
+def _neuralprophet_errors(npc: NeuralProphetConfig) -> list[str]:
+    errors = []
+    if npc.lookback_days < 1 or any(n < 1 for n in npc.ar_layers):
+        errors.append("models.neuralprophet: lookback_days and ar_layers sizes must be >= 1")
+    if npc.learning_rate <= 0 or npc.batch_size < 1:
+        errors.append("models.neuralprophet: learning_rate > 0 and batch_size >= 1")
+    if npc.loss not in KNOWN_LOSSES:
+        errors.append(f"models.neuralprophet.loss must be one of {sorted(KNOWN_LOSSES)}")
+    if npc.max_epochs < 1 or npc.patience < 1:
+        errors.append("models.neuralprophet: max_epochs and patience must be >= 1")
+    if npc.newer_samples_weight < 1:
+        errors.append("models.neuralprophet.newer_samples_weight must be >= 1")
+    if npc.device is not None and npc.device not in KNOWN_DEVICES:
+        errors.append(f"models.neuralprophet.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    return errors
+
+
+def _tft_errors(t: TFTConfig) -> list[str]:
+    errors = []
+    if t.lookback_days < 2 or t.hidden_size < 1 or t.attention_heads < 1:
+        errors.append("models.tft: lookback_days >= 2, hidden_size and attention_heads >= 1")
+    if t.hidden_continuous_size < 1:
+        errors.append("models.tft.hidden_continuous_size must be >= 1")
+    if not 0 <= t.dropout < 1:
+        errors.append("models.tft.dropout must be in [0, 1)")
+    if t.learning_rate <= 0 or t.gradient_clip < 0:
+        errors.append("models.tft: learning_rate > 0 and gradient_clip >= 0")
+    q = t.quantiles
+    if 0.5 not in q or list(q) != sorted(set(q)) or not all(0 < x < 1 for x in q):
+        errors.append("models.tft.quantiles: increasing, in (0, 1), including 0.5 (the median)")
+    if t.batch_size < 1 or (t.batches_per_epoch is not None and t.batches_per_epoch < 1):
+        errors.append("models.tft: batch_size and batches_per_epoch must be >= 1")
+    if t.max_epochs < 1 or t.patience < 1 or t.num_workers < 0:
+        errors.append("models.tft: max_epochs, patience >= 1 and num_workers >= 0")
+    if t.device is not None and t.device not in KNOWN_DEVICES:
+        errors.append(f"models.tft.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    return errors
 
 
 def _parse(raw: dict[str, Any]) -> Config:
@@ -267,6 +347,8 @@ def _parse(raw: dict[str, Any]) -> Config:
             enabled=tuple(m["enabled"]),
             regime_filter=m.get("regime_filter"),
             lstm=_recurrent(m["lstm"]),
+            gru=_recurrent(m["gru"]),
+            tft=_tft(m["tft"]),
             neuralprophet=_neuralprophet(m["neuralprophet"]),
         ),
         combinations=tuple(raw.get("combinations", ())),
@@ -313,20 +395,21 @@ def _parse(raw: dict[str, Any]) -> Config:
     )
 
 
-def _neuralprophet_errors(npc: NeuralProphetConfig) -> list[str]:
+def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
+    """Errors in the settings of one recurrent model (models.lstm, models.gru)."""
     errors = []
-    if npc.lookback_days < 1 or any(n < 1 for n in npc.ar_layers):
-        errors.append("models.neuralprophet: lookback_days and ar_layers sizes must be >= 1")
-    if npc.learning_rate <= 0 or npc.batch_size < 1:
-        errors.append("models.neuralprophet: learning_rate > 0 and batch_size >= 1")
-    if npc.loss not in KNOWN_LOSSES:
-        errors.append(f"models.neuralprophet.loss must be one of {sorted(KNOWN_LOSSES)}")
-    if npc.max_epochs < 1 or npc.patience < 1:
-        errors.append("models.neuralprophet: max_epochs and patience must be >= 1")
-    if npc.newer_samples_weight < 1:
-        errors.append("models.neuralprophet.newer_samples_weight must be >= 1")
-    if npc.device is not None and npc.device not in KNOWN_DEVICES:
-        errors.append(f"models.neuralprophet.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    if rnn.lookback_days < 2 or rnn.hidden_size < 1 or rnn.num_layers < 1:
+        errors.append(f"models.{name}: lookback_days >= 2, hidden_size and num_layers >= 1")
+    if not 0 <= rnn.dropout < 1:
+        errors.append(f"models.{name}.dropout must be in [0, 1)")
+    if rnn.learning_rate <= 0 or rnn.batch_size < 1:
+        errors.append(f"models.{name}: learning_rate > 0 and batch_size >= 1")
+    if rnn.loss not in KNOWN_LOSSES:
+        errors.append(f"models.{name}.loss must be one of {sorted(KNOWN_LOSSES)}")
+    if rnn.max_epochs < 1 or rnn.patience < 1:
+        errors.append(f"models.{name}: max_epochs and patience must be >= 1")
+    if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
+        errors.append(f"models.{name}.device must be null or one of {sorted(KNOWN_DEVICES)}")
     return errors
 
 
@@ -370,22 +453,12 @@ def validate(cfg: Config) -> None:
     unknown_models = set(cfg.models.enabled) - KNOWN_MODELS
     if unknown_models:
         errors.append(f"unknown models: {sorted(unknown_models)}")
-    rnn = cfg.models.lstm
-    if rnn.lookback_days < 2 or rnn.hidden_size < 1 or rnn.num_layers < 1:
-        errors.append("models.lstm: lookback_days >= 2, hidden_size and num_layers >= 1")
-    if not 0 <= rnn.dropout < 1:
-        errors.append("models.lstm.dropout must be in [0, 1)")
-    if rnn.learning_rate <= 0 or rnn.batch_size < 1:
-        errors.append("models.lstm: learning_rate > 0 and batch_size >= 1")
-    if rnn.loss not in KNOWN_LOSSES:
-        errors.append(f"models.lstm.loss must be one of {sorted(KNOWN_LOSSES)}")
-    if rnn.max_epochs < 1 or rnn.patience < 1:
-        errors.append("models.lstm: max_epochs and patience must be >= 1")
-    if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
-        errors.append(f"models.lstm.device must be null or one of {sorted(KNOWN_DEVICES)}")
-    errors += _neuralprophet_errors(cfg.models.neuralprophet)
+    for name in RECURRENT_MODELS:
+        errors += _recurrent_errors(name, getattr(cfg.models, name))
     if cfg.compute.device not in KNOWN_DEVICES:
         errors.append(f"compute.device must be one of {sorted(KNOWN_DEVICES)}")
+    errors += _tft_errors(cfg.models.tft)
+    errors += _neuralprophet_errors(cfg.models.neuralprophet)
     unknown_combos = set(cfg.combinations) - KNOWN_COMBINATIONS
     if unknown_combos:
         errors.append(f"unknown combinations: {sorted(unknown_combos)}")
