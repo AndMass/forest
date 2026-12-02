@@ -137,6 +137,21 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Epoche | Tutto il training a ogni epoca, massimo 50 epoche, stop dopo 5 senza miglioramenti in validazione; si tengono i pesi della miglior epoca. `batches_per_epoch` permette di limitare le epoche come nel TFT | confermata |
 | Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | confermata |
 | Mac | MPS con ripiego sulla CPU, float32, 4 processi per preparare i batch; niente compattazione delle sequenze (tutte lunghe uguali) e niente campionamenti per il log durante il training. `scripts/benchmark_deepar.py` misura CPU e MPS prima del run completo | confermata |
+
+## NeuralProphet (incremento 9)
+
+Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermate dall'utente il 2 dicembre 2026.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Ingresso e obiettivo | Rendimenti logaritmici giornalieri della chiusura aggiustata, come l'LSTM. Il modello prevede i rendimenti dei prossimi h giorni; prezzo previsto = chiusura di oggi × exp(somma dei rendimenti previsti) | confermata |
+| Calendario | Sedute numerate in fila (una seduta = un giorno), senza trend né stagionalità: resta la parte autoregressiva globale (AR-Net) | confermata |
+| Rete | AR-Net lineare sugli ultimi 60 rendimenti, un modello globale su tutti i titoli; rendimenti standardizzati con media e deviazione del solo training, uguali per tutti i titoli | confermata |
+| Modelli | Uno per orizzonte (1 e 5 giorni) e per fold, come l'LSTM | confermata |
+| Addestramento | Perdita Huber, AdamW con il ciclo OneCycle di NeuralProphet, learning rate fisso 0,001 (niente ricerca automatica), batch 1024, massimo 50 epoche, stop dopo 5 senza miglioramenti, si tiene l'epoca migliore; campioni vecchi e recenti con lo stesso peso; seme 42 | confermata |
+| Calcolo | CPU anche sul Mac: il modello è piccolo e il tempo va nella preparazione dei dati in Python. MPS si può provare con `--device mps` | confermata |
+| Buchi nei dati | Stessa regola dell'LSTM: servono 60 rendimenti validi. Un titolo con una sospensione diventa due serie separate | confermata |
+
 ## Filtro di regime BOCPD (incremento 10)
 
 | Decisione | Valore | Stato |

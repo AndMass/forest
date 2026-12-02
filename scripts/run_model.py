@@ -5,6 +5,7 @@ Usage:
     python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 1
     python scripts/run_model.py --model tft --years 2012 --windows expanding   # trial year
     python scripts/run_model.py --model deepar --years 2012 --windows expanding  # trial year
+    python scripts/run_model.py --model neuralprophet
 
 Predictions of each fold are cached in artifacts/models/<model>/<settings>/, so an
 interrupted run picks up where it stopped. Results go to artifacts/backtests/<model>/.
@@ -31,7 +32,7 @@ from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
 from forest.reports.backtest import plot_equity
 
 RECURRENT = ("lstm", "gru")  # same network and training, only the cell changes
-MODELS = (*RECURRENT, "tft", "deepar")
+MODELS = (*RECURRENT, "tft", "deepar", "neuralprophet")
 LABELS = {
     "ftse_mib": "FTSE MIB",
     "equal_weight": "Equipesato",
@@ -63,6 +64,13 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         device = select_device(device or params.device or cfg.compute.device)
         horizon = cfg.target.max_horizon  # one network predicts every horizon up to this
         return params, device, DeepARFactory(params, horizon, device, cfg.compute.seed, on_epoch)
+    if model == "neuralprophet":
+        from forest.models.neural_prophet import NeuralProphetForecaster
+
+        params = cfg.models.neuralprophet
+        device = select_device(device or params.device or cfg.compute.device)
+        seed = cfg.compute.seed
+        return params, device, lambda: NeuralProphetForecaster(params, device, seed, on_epoch)
     raise ValueError(f"unknown model {model}")
 
 

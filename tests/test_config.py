@@ -122,6 +122,30 @@ def test_lstm_settings_and_device(cfg):
         validate(bad)
 
 
+def test_neuralprophet_settings(cfg):
+    npc = cfg.models.neuralprophet
+    assert npc.lookback_days == cfg.models.lstm.lookback_days
+    assert npc.ar_layers == ()  # linear AR-Net
+    assert npc.loss == "huber" and npc.newer_samples_weight == 1.0
+    assert npc.device == "cpu"
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        ({"loss": "hinge"}, "loss"),
+        ({"ar_layers": (32, 0)}, "ar_layers"),
+        ({"newer_samples_weight": 0.5}, "newer_samples_weight"),
+        ({"device": "tpu"}, "device"),
+    ],
+)
+def test_bad_neuralprophet_settings_are_rejected(cfg, change, message):
+    npc = replace(cfg.models.neuralprophet, **change)
+    bad = replace(cfg, models=replace(cfg.models, neuralprophet=npc))
+    with pytest.raises(ConfigError, match=message):
+        validate(bad)
+
+
 def test_combination_settings(cfg):
     cb = cfg.combinations
     assert cb.methods == ("mean", "stacking", "bocpd_filter")

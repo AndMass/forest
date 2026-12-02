@@ -130,6 +130,19 @@ class DeepARConfig:
 
 
 @dataclass(frozen=True)
+class NeuralProphetConfig:
+    lookback_days: int
+    ar_layers: tuple[int, ...]  # () = linear AR-Net
+    learning_rate: float
+    batch_size: int
+    loss: str
+    max_epochs: int
+    patience: int
+    newer_samples_weight: float
+    device: str | None = None  # None: use compute.device
+
+
+@dataclass(frozen=True)
 class ModelsConfig:
     global_: bool
     enabled: tuple[str, ...]
@@ -138,6 +151,7 @@ class ModelsConfig:
     gru: RecurrentConfig
     tft: TFTConfig
     deepar: DeepARConfig
+    neuralprophet: NeuralProphetConfig
 
 
 @dataclass(frozen=True)
@@ -352,6 +366,37 @@ def _deepar_errors(d: DeepARConfig) -> list[str]:
     return errors
 
 
+def _neuralprophet(raw: dict[str, Any]) -> NeuralProphetConfig:
+    return NeuralProphetConfig(
+        lookback_days=int(raw["lookback_days"]),
+        ar_layers=tuple(int(x) for x in raw.get("ar_layers") or ()),
+        learning_rate=float(raw["learning_rate"]),
+        batch_size=int(raw["batch_size"]),
+        loss=raw["loss"],
+        max_epochs=int(raw["max_epochs"]),
+        patience=int(raw["patience"]),
+        newer_samples_weight=float(raw["newer_samples_weight"]),
+        device=raw.get("device"),
+    )
+
+
+def _neuralprophet_errors(npc: NeuralProphetConfig) -> list[str]:
+    errors = []
+    if npc.lookback_days < 1 or any(n < 1 for n in npc.ar_layers):
+        errors.append("models.neuralprophet: lookback_days and ar_layers sizes must be >= 1")
+    if npc.learning_rate <= 0 or npc.batch_size < 1:
+        errors.append("models.neuralprophet: learning_rate > 0 and batch_size >= 1")
+    if npc.loss not in KNOWN_LOSSES:
+        errors.append(f"models.neuralprophet.loss must be one of {sorted(KNOWN_LOSSES)}")
+    if npc.max_epochs < 1 or npc.patience < 1:
+        errors.append("models.neuralprophet: max_epochs and patience must be >= 1")
+    if npc.newer_samples_weight < 1:
+        errors.append("models.neuralprophet.newer_samples_weight must be >= 1")
+    if npc.device is not None and npc.device not in KNOWN_DEVICES:
+        errors.append(f"models.neuralprophet.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    return errors
+
+
 def _parse(raw: dict[str, Any]) -> Config:
     sections = ("data", "holdout", "cleaning", "eligibility", "target", "models", "backtest")
     d, h, cl, el, t, m, b = (raw[k] for k in sections)
@@ -396,6 +441,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             gru=_recurrent(m["gru"]),
             tft=_tft(m["tft"]),
             deepar=_deepar(m["deepar"]),
+            neuralprophet=_neuralprophet(m["neuralprophet"]),
         ),
         combinations=_combinations(raw["combinations"]),
         backtest=BacktestConfig(
@@ -505,6 +551,7 @@ def validate(cfg: Config) -> None:
         errors.append(f"compute.device must be one of {sorted(KNOWN_DEVICES)}")
     errors += _tft_errors(cfg.models.tft)
     errors += _deepar_errors(cfg.models.deepar)
+    errors += _neuralprophet_errors(cfg.models.neuralprophet)
     cb = cfg.combinations
     unknown_combos = set(cb.methods) - KNOWN_COMBINATIONS
     if unknown_combos:
