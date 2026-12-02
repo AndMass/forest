@@ -40,11 +40,14 @@ Scrive metriche, curve di valore, operazioni e grafico in `artifacts/backtests/b
 python scripts/benchmark_device.py        # cpu o mps: dove LSTM e GRU si addestrano più in fretta
 python scripts/run_model.py --model lstm  # addestra walk-forward e fa il backtest del modello
 python scripts/run_model.py --model gru   # lo stesso per il GRU
+python scripts/benchmark_deepar.py        # cpu o mps per DeepAR, meno di un minuto
+python scripts/run_model.py --model deepar  # lo stesso per DeepAR
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
-[docs/incremento-5-note.md](docs/incremento-5-note.md) (LSTM) e
-[docs/incremento-6-note.md](docs/incremento-6-note.md) (GRU).
+[docs/incremento-5-note.md](docs/incremento-5-note.md) (LSTM),
+[docs/incremento-6-note.md](docs/incremento-6-note.md) (GRU) e
+[docs/incremento-8-note.md](docs/incremento-8-note.md) (DeepAR).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`.
@@ -76,7 +79,7 @@ src/forest/            pacchetto Python
   device.py            scelta dell'acceleratore (mps, cuda, cpu)
   data/                elenco titoli, download, controlli, holdout e pulizia
   backtest/            finestre walk-forward, portafoglio, tasse, metriche, strategie di riferimento
-  models/              modelli di previsione (LSTM, GRU, TFT) e loro combinazioni
+  models/              modelli di previsione (LSTM, GRU, TFT, DeepAR) e loro combinazioni
   regime/              BOCPD e filtro di regime sulle classifiche
   reports/             grafici dai dati di sviluppo e dai backtest
 scripts/               comandi da lanciare a mano
@@ -97,7 +100,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 5 | LSTM | in revisione |
 | 6 | GRU | in revisione |
 | 7 | TFT (pytorch-forecasting) | in revisione |
-| 8 | DeepAR (pytorch-forecasting) | |
+| 8 | DeepAR (pytorch-forecasting) | in revisione |
 | 9 | NeuralProphet | |
 | 10 | BOCPD come filtro di regime | |
 | 11 | Combinazioni: media, stacking, filtro BOCPD | |

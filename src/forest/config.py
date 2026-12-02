@@ -114,6 +114,22 @@ class TFTConfig:
 
 
 @dataclass(frozen=True)
+class DeepARConfig:
+    lookback_days: int
+    hidden_size: int
+    num_layers: int
+    dropout: float
+    learning_rate: float
+    gradient_clip: float
+    batch_size: int
+    batches_per_epoch: int | None  # None: the whole training set at every epoch
+    max_epochs: int
+    patience: int
+    num_workers: int
+    device: str | None = None  # None: use compute.device
+
+
+@dataclass(frozen=True)
 class ModelsConfig:
     global_: bool
     enabled: tuple[str, ...]
@@ -121,6 +137,7 @@ class ModelsConfig:
     lstm: RecurrentConfig
     gru: RecurrentConfig
     tft: TFTConfig
+    deepar: DeepARConfig
 
 
 @dataclass(frozen=True)
@@ -300,6 +317,41 @@ def _tft_errors(t: TFTConfig) -> list[str]:
     return errors
 
 
+def _deepar(raw: dict[str, Any]) -> DeepARConfig:
+    per_epoch = raw.get("batches_per_epoch")
+    return DeepARConfig(
+        lookback_days=int(raw["lookback_days"]),
+        hidden_size=int(raw["hidden_size"]),
+        num_layers=int(raw["num_layers"]),
+        dropout=float(raw["dropout"]),
+        learning_rate=float(raw["learning_rate"]),
+        gradient_clip=float(raw["gradient_clip"]),
+        batch_size=int(raw["batch_size"]),
+        batches_per_epoch=None if per_epoch is None else int(per_epoch),
+        max_epochs=int(raw["max_epochs"]),
+        patience=int(raw["patience"]),
+        num_workers=int(raw["num_workers"]),
+        device=raw.get("device"),
+    )
+
+
+def _deepar_errors(d: DeepARConfig) -> list[str]:
+    errors = []
+    if d.lookback_days < 2 or d.hidden_size < 1 or d.num_layers < 1:
+        errors.append("models.deepar: lookback_days >= 2, hidden_size and num_layers >= 1")
+    if not 0 <= d.dropout < 1:
+        errors.append("models.deepar.dropout must be in [0, 1)")
+    if d.learning_rate <= 0 or d.gradient_clip < 0:
+        errors.append("models.deepar: learning_rate > 0 and gradient_clip >= 0")
+    if d.batch_size < 1 or (d.batches_per_epoch is not None and d.batches_per_epoch < 1):
+        errors.append("models.deepar: batch_size and batches_per_epoch must be >= 1")
+    if d.max_epochs < 1 or d.patience < 1 or d.num_workers < 0:
+        errors.append("models.deepar: max_epochs, patience >= 1 and num_workers >= 0")
+    if d.device is not None and d.device not in KNOWN_DEVICES:
+        errors.append(f"models.deepar.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    return errors
+
+
 def _parse(raw: dict[str, Any]) -> Config:
     sections = ("data", "holdout", "cleaning", "eligibility", "target", "models", "backtest")
     d, h, cl, el, t, m, b = (raw[k] for k in sections)
@@ -343,6 +395,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             lstm=_recurrent(m["lstm"]),
             gru=_recurrent(m["gru"]),
             tft=_tft(m["tft"]),
+            deepar=_deepar(m["deepar"]),
         ),
         combinations=_combinations(raw["combinations"]),
         backtest=BacktestConfig(
@@ -451,6 +504,7 @@ def validate(cfg: Config) -> None:
     if cfg.compute.device not in KNOWN_DEVICES:
         errors.append(f"compute.device must be one of {sorted(KNOWN_DEVICES)}")
     errors += _tft_errors(cfg.models.tft)
+    errors += _deepar_errors(cfg.models.deepar)
     cb = cfg.combinations
     unknown_combos = set(cb.methods) - KNOWN_COMBINATIONS
     if unknown_combos:
