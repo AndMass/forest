@@ -8,8 +8,8 @@ validation year only decides when to stop training (early stopping).
 
 from __future__ import annotations
 
-import copy
 import time
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -50,14 +50,24 @@ class RecurrentNet(nn.Module):
 
 
 class RecurrentForecaster:
+    """Training is written for the Mac's GPU (MPS) as well as for the CPU: the samples of a
+    fold are copied to the device once, batches are cut there, and the device is asked for
+    a number only once per epoch, since each such request waits for the GPU to finish."""
+
     def __init__(
-        self, params: RecurrentConfig, cell: str = "lstm", device: str = "cpu", seed: int = 42
+        self,
+        params: RecurrentConfig,
+        cell: str = "lstm",
+        device: str = "cpu",
+        seed: int = 42,
+        on_epoch: Callable[[dict], None] | None = None,
     ):
         self.name = cell
         self.params = params
         self.cell = cell
         self.device = torch.device(device)
         self.seed = seed
+        self.on_epoch = on_epoch
         self.net: RecurrentNet | None = None
         self.scaler: Scaler | None = None
         self.training_log: dict = {}
@@ -72,6 +82,9 @@ class RecurrentForecaster:
         x = gather_windows(returns, rows, cols, self.params.lookback_days)
         return x, targets[rows, cols]
 
+    def _to_device(self, array: np.ndarray) -> torch.Tensor:
+        return torch.from_numpy(array).to(self.device)
+
     def fit(self, history: Panel, fold: Fold, horizon: int) -> None:
         p = self.params
         torch.manual_seed(self.seed)
@@ -81,10 +94,11 @@ class RecurrentForecaster:
         if len(x_train) == 0:
             raise ValueError(f"{self.name}: no training samples for {fold.test_year}")
         self.scaler = Scaler.fit(x_train, y_train)
-        xt = torch.from_numpy(self.scaler.inputs(x_train))
-        yt = torch.from_numpy(self.scaler.targets(y_train))
-        xv = torch.from_numpy(self.scaler.inputs(x_val))
-        yv = torch.from_numpy(self.scaler.targets(y_val))
+        xt = self._to_device(self.scaler.inputs(x_train))
+        yt = self._to_device(self.scaler.targets(y_train))
+        xv = self._to_device(self.scaler.inputs(x_val))
+        yv = self._to_device(self.scaler.targets(y_val))
+        del x_train, y_train, x_val, y_val
 
         net = RecurrentNet(self.cell, p.hidden_size, p.num_layers, p.dropout).to(self.device)
         optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
@@ -94,22 +108,29 @@ class RecurrentForecaster:
         start = time.perf_counter()
         for epoch in range(1, p.max_epochs + 1):
             net.train()
-            order = torch.from_numpy(rng.permutation(len(xt)))
-            total = 0.0
+            order = self._to_device(rng.permutation(len(xt)))
+            total = torch.zeros((), device=self.device)
             for i in range(0, len(order), p.batch_size):
                 idx = order[i : i + p.batch_size]
-                xb, yb = xt[idx].to(self.device), yt[idx].to(self.device)
-                optimizer.zero_grad()
-                loss = loss_fn(net(xb), yb)
+                optimizer.zero_grad(set_to_none=True)
+                loss = loss_fn(net(xt[idx]), yt[idx])
                 loss.backward()
                 optimizer.step()
-                total += loss.item() * len(idx)
-            train_loss = total / len(xt)
+                total += loss.detach() * len(idx)
+            train_loss = float(total) / len(xt)  # one wait for the device per epoch
             val_loss = self._loss(net, xv, yv, loss_fn) if len(xv) else train_loss
-            epochs.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss})
+            row = {
+                "epoch": epoch,
+                "train_loss": train_loss,
+                "val_loss": val_loss,
+                "seconds": time.perf_counter() - start,
+            }
+            epochs.append(row)
+            if self.on_epoch is not None:
+                self.on_epoch({"test_year": fold.test_year, **row})
             if val_loss < best_loss:
                 best_loss, best_epoch, stale = val_loss, epoch, 0
-                best_state = copy.deepcopy(net.state_dict())
+                best_state = {k: v.detach().clone() for k, v in net.state_dict().items()}
             else:
                 stale += 1
                 if stale >= p.patience:
@@ -118,6 +139,7 @@ class RecurrentForecaster:
         net.eval()
         self.net = net
         self.training_log = {
+            "device": self.device.type,
             "train_samples": int(len(xt)),
             "val_samples": int(len(xv)),
             "epochs": len(epochs),
@@ -126,17 +148,22 @@ class RecurrentForecaster:
             "seconds": time.perf_counter() - start,
             "curve": epochs,
         }
+        del xt, yt, xv, yv
+        if self.device.type == "mps":
+            torch.mps.empty_cache()  # give the shared memory back before the next fold
 
     def _forward(self, net: RecurrentNet, x: torch.Tensor) -> torch.Tensor:
+        """Outputs on the device, in batches, without gradients."""
         out = []
-        with torch.no_grad():
+        with torch.inference_mode():
             for i in range(0, len(x), PREDICT_BATCH):
-                out.append(net(x[i : i + PREDICT_BATCH].to(self.device)).cpu())
-        return torch.cat(out) if out else torch.empty(0)
+                out.append(net(x[i : i + PREDICT_BATCH]))
+        return torch.cat(out) if out else torch.empty(0, device=self.device)
 
     def _loss(self, net, x, y, loss_fn) -> float:
         net.eval()
-        return float(loss_fn(self._forward(net, x), y))
+        with torch.inference_mode():
+            return float(loss_fn(self._forward(net, x), y))
 
     # -- prediction -----------------------------------------------------------------------
     def predict(self, history: Panel, dates: pd.DatetimeIndex, horizon: int) -> pd.DataFrame:
@@ -147,7 +174,7 @@ class RecurrentForecaster:
         mask = np.asarray(adj.index.isin(dates))
         rows, cols = sample_positions(returns, None, mask, self.params.lookback_days)
         x = gather_windows(returns, rows, cols, self.params.lookback_days)
-        z = self._forward(self.net, torch.from_numpy(self.scaler.inputs(x))).numpy()
+        z = self._forward(self.net, self._to_device(self.scaler.inputs(x))).cpu().numpy()
         log_ret = self.scaler.to_log_return(z.astype(np.float64))
         out = np.full(adj.shape, np.nan)
         out[rows, cols] = adj.to_numpy(float)[rows, cols] * np.exp(log_ret)

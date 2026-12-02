@@ -46,6 +46,7 @@ models:
     loss: huber                 # meno sensibile ai rendimenti estremi della media dei quadrati
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
+    device: null                # null = compute.device; misura con scripts/benchmark_device.py
 
 combinations: [mean, stacking, bocpd_filter]
 

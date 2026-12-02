@@ -40,3 +40,15 @@ def test_evaluate_model_with_cache(random_panel, tmp_path):
     assert LastMove.fits == 4  # every fold came from the cache
     assert len(again.training) == 4
     pd.testing.assert_frame_equal(again.equity, report.equity)
+
+
+def test_identical_folds_are_trained_once(random_panel, tmp_path):
+    cfg = load_config()
+    panel, _ = random_panel
+    LastMove.fits = 0
+    # in 2012 the expanding and the rolling windows both start in 2007
+    report = evaluate_model(
+        cfg, panel, LastMove, "last_move", horizons=[1], years=[2012], cache_root=tmp_path
+    )
+    assert LastMove.fits == 1
+    assert len(report.equity.columns) == 2 and len(report.training) == 2

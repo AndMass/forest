@@ -22,6 +22,7 @@ KNOWN_BENCHMARK = {"buy_and_hold"}
 KNOWN_EW_REBALANCE = {"monthly"}
 KNOWN_FORECAST_BASELINES = {"random_walk"}
 KNOWN_LOSSES = {"huber", "mse"}
+KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
 
 
 class ConfigError(ValueError):
@@ -84,6 +85,7 @@ class RecurrentConfig:
     loss: str
     max_epochs: int
     patience: int
+    device: str | None = None  # None: use compute.device
 
 
 @dataclass(frozen=True)
@@ -192,6 +194,7 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         loss=raw["loss"],
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
+        device=raw.get("device"),
     )
 
 
@@ -332,6 +335,10 @@ def validate(cfg: Config) -> None:
         errors.append(f"models.lstm.loss must be one of {sorted(KNOWN_LOSSES)}")
     if rnn.max_epochs < 1 or rnn.patience < 1:
         errors.append("models.lstm: max_epochs and patience must be >= 1")
+    if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
+        errors.append(f"models.lstm.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    if cfg.compute.device not in KNOWN_DEVICES:
+        errors.append(f"compute.device must be one of {sorted(KNOWN_DEVICES)}")
     unknown_combos = set(cfg.combinations) - KNOWN_COMBINATIONS
     if unknown_combos:
         errors.append(f"unknown combinations: {sorted(unknown_combos)}")

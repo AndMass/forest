@@ -12,7 +12,12 @@ import pandas as pd
 
 from forest.backtest.baselines import rebalance_dates
 from forest.backtest.folds import Fold, make_folds
-from forest.backtest.forecasters import Forecaster, expected_returns, walk_forward_predict
+from forest.backtest.forecasters import (
+    Forecaster,
+    expected_returns,
+    fold_key,
+    walk_forward_predict,
+)
 from forest.backtest.metrics import annual_returns, forecast_metrics, trading_metrics
 from forest.backtest.panel import Panel, future_price
 from forest.backtest.portfolio import BacktestResult, simulate
@@ -57,7 +62,7 @@ def evaluate_model(
         for h in horizons:
             label = strategy_name(name, window.kind, h)
 
-            cache = cache_root / f"{window.kind}_h{h}" if cache_root is not None else None
+            cache = cache_root / f"h{h}" if cache_root is not None else None
             logs: dict[int, dict] = {}
 
             def on_fold(fold: Fold, model: Forecaster, h=h, label=label, cache=cache, logs=logs):
@@ -65,14 +70,14 @@ def evaluate_model(
                 logs[fold.test_year] = log
                 if cache is not None:
                     cache.mkdir(parents=True, exist_ok=True)
-                    (cache / f"{fold.test_year}.json").write_text(json.dumps(log))
+                    (cache / f"{fold_key(fold)}.json").write_text(json.dumps(log))
                 if progress is not None:
                     brief = {k: v for k, v in log.items() if k != "curve"}
                     progress(f"{label} {fold.test_year}: {brief}")
 
             pred = walk_forward_predict(make_forecaster, panel, folds, h, cache, on_fold)
             for fold in folds:
-                saved = cache / f"{fold.test_year}.json" if cache is not None else None
+                saved = cache / f"{fold_key(fold)}.json" if cache is not None else None
                 log = logs.get(fold.test_year)
                 if log is None and saved is not None and saved.exists():
                     log = json.loads(saved.read_text())

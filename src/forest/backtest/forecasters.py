@@ -49,6 +49,11 @@ class RandomWalk:
         return history.adj_close.reindex(dates)
 
 
+def fold_key(fold: Fold) -> str:
+    """Name of a fold in the cache: its test year and the start of its training."""
+    return f"{fold.test_year}_{fold.train_start:%Y%m%d}"
+
+
 def walk_forward_predict(
     make_forecaster: Callable[[], Forecaster],
     panel: Panel,
@@ -59,13 +64,14 @@ def walk_forward_predict(
 ) -> pd.DataFrame:
     """Train a new forecaster on each fold and stitch together the test-year predictions.
 
-    With `cache_dir`, each fold's predictions are saved as <test year>.parquet and a
-    fold already there is not trained again, so an interrupted run can resume.
+    With `cache_dir`, each fold's predictions are saved and a fold already there is not
+    trained again, so an interrupted run can resume. Folds with the same dates (expanding
+    and rolling coincide in the first test year) share the same file.
     """
     parts = []
     for fold in folds:
         test_dates = panel.dates[(panel.dates >= fold.test_start) & (panel.dates <= fold.test_end)]
-        cached = cache_dir / f"{fold.test_year}.parquet" if cache_dir is not None else None
+        cached = cache_dir / f"{fold_key(fold)}.parquet" if cache_dir is not None else None
         if cached is not None and cached.exists():
             pred = pd.read_parquet(cached)
         else:

@@ -37,18 +37,22 @@ LABELS = {
 }
 
 
-def make_factory(cfg: Config, model: str):
-    device = select_device(cfg.compute.device)
+def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = None):
+    """Forecaster factory. Device: --device, else the model's own, else compute.device."""
     if model == "lstm":
         from forest.models.recurrent import RecurrentForecaster
 
         params = cfg.models.lstm
-        return params, lambda: RecurrentForecaster(params, "lstm", device, cfg.compute.seed)
+        device = select_device(device or params.device or cfg.compute.device)
+        seed = cfg.compute.seed
+        return params, device, lambda: RecurrentForecaster(params, "lstm", device, seed, on_epoch)
     raise ValueError(f"unknown model {model}")
 
 
-def settings_key(params, seed: int, lookback_extra: dict | None = None) -> str:
-    raw = json.dumps({**asdict(params), "seed": seed, **(lookback_extra or {})}, sort_keys=True)
+def settings_key(params, seed: int, data_tag: str, device: str) -> str:
+    """Cache folder name: changes with the model settings, the seed, the data or the device."""
+    params = {k: v for k, v in asdict(params).items() if k != "device"}
+    raw = json.dumps({**params, "seed": seed, "data": data_tag, "device": device}, sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:10]
 
 
@@ -59,21 +63,41 @@ def main() -> None:
     parser.add_argument("--windows", nargs="+", default=None)
     parser.add_argument("--horizons", nargs="+", type=int, default=None)
     parser.add_argument("--years", nargs="+", type=int, default=None)
+    parser.add_argument(
+        "--device",
+        choices=["auto", "mps", "cuda", "cpu"],
+        default=None,
+        help="override compute.device, e.g. to compare mps and cpu on a trial year",
+    )
     args = parser.parse_args()
 
     cfg = load_config(args.config)
-    panel = build_panel(load_development(PROCESSED_DIR, HOLDOUT_DIR))
+    dev = load_development(PROCESSED_DIR, HOLDOUT_DIR)
+    panel = build_panel(dev)
     benchmark = load_development_benchmark(PROCESSED_DIR, HOLDOUT_DIR)
-    params, factory = make_factory(cfg, args.model)
-    cache_root = ARTIFACTS_DIR / "models" / args.model / settings_key(params, cfg.compute.seed)
-    out_dir = ARTIFACTS_DIR / "backtests" / args.model
-    if args.years:
-        out_dir = out_dir / ("years_" + "_".join(map(str, args.years)))
-
     start = time.perf_counter()
 
     def progress(msg: str) -> None:
         print(f"[{(time.perf_counter() - start) / 60:6.1f} min] {msg}", flush=True)
+
+    def on_epoch(row: dict) -> None:
+        progress(
+            f"  {row['test_year']} epoca {row['epoch']}: train {row['train_loss']:.4f}, "
+            f"validazione {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
+        )
+
+    params, device, factory = make_factory(cfg, args.model, on_epoch, args.device)
+    data_tag = f"{len(dev)}_{panel.dates[-1].date()}"
+    cache_root = (
+        ARTIFACTS_DIR
+        / "models"
+        / args.model
+        / settings_key(params, cfg.compute.seed, data_tag, device)
+    )
+    out_dir = ARTIFACTS_DIR / "backtests" / args.model
+    if args.years:
+        out_dir = out_dir / ("years_" + "_".join(map(str, args.years)))
+    progress(f"{args.model} su {device}, cache in {cache_root}")
 
     report = evaluate_model(
         cfg,

@@ -37,8 +37,12 @@ python scripts/run_baselines.py           # strategie di riferimento sui dati di
 Scrive metriche, curve di valore, operazioni e grafico in `artifacts/backtests/baselines/`.
 
 ```bash
+python scripts/benchmark_device.py        # cpu o mps: dove l'LSTM si addestra più in fretta
 python scripts/run_model.py --model lstm  # addestra walk-forward e fa il backtest del modello
 ```
+
+L'addestramento dei modelli si fa sul Mac: istruzioni in
+[docs/incremento-5-note.md](docs/incremento-5-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`.

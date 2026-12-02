@@ -104,7 +104,7 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Macchina | Mac M2 Pro, 16 GB di memoria unificata, accelerazione MPS | confermata |
-| Esecuzioni lunghe | Partono subito nel cloud (CPU); il codice gira anche sul Mac con MPS | confermata |
+| Addestramento dei modelli | In locale sul Mac dell'utente, non nel cloud. Il cloud scrive il codice e fa solo prove brevi | confermata |
 | Linguaggio | Python 3.11, dati in Parquet, test con pytest | confermata |
 | Processo | Una PR per incremento, approvata dall'utente | confermata |
 | Vecchio codice | Eliminato, resta nella storia git | confermata |

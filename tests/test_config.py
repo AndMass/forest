@@ -111,3 +111,12 @@ def test_walk_forward_gap_shorter_than_horizon_is_rejected(cfg):
     bad = replace(cfg, backtest=replace(cfg.backtest, walk_forward=wf))
     with pytest.raises(ConfigError, match="walk_forward.gap_days"):
         validate(bad)
+
+
+def test_lstm_settings_and_device(cfg):
+    lstm = cfg.models.lstm
+    assert (lstm.lookback_days, lstm.hidden_size, lstm.num_layers) == (60, 64, 2)
+    assert lstm.loss == "huber" and lstm.patience == 5 and lstm.device is None
+    bad = replace(cfg, models=replace(cfg.models, lstm=replace(lstm, device="tpu")))
+    with pytest.raises(ConfigError, match="models.lstm.device"):
+        validate(bad)
