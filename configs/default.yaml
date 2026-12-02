@@ -1,5 +1,5 @@
 # Configurazione unica del progetto: ogni decisione presa con l'utente vive qui.
-# Le voci marcate "DA CONFERMARE" sono proposte in attesa di approvazione.
+# Il registro con lo stato di ogni decisione è in docs/decisioni.md.
 
 data:
   source: yahoo                 # Yahoo Finance via yfinance
@@ -12,11 +12,11 @@ data:
 
 holdout:
   start: "2025-01-01"           # tutto da qui in poi è sigillato fino all'ok finale dell'utente
-  gap_days: 5                   # separazione pari all'orizzonte di previsione
+  gap_days: 5                   # separazione pari all'orizzonte di previsione più lungo
 
 target:
   kind: close_price             # i modelli prevedono il prezzo di chiusura futuro
-  horizon_days: 5               # DA CONFERMARE (alternativa: 1)
+  horizons_days: [1, 5]         # chiusura di domani e tra 5 giorni, testati separatamente
 
 models:
   global: true                  # un modello unico addestrato su tutti i titoli
@@ -28,22 +28,22 @@ combinations: [mean, stacking, bocpd_filter]
 backtest:
   side: long_only
   top_n: 10
-  rebalance: weekly             # DA CONFERMARE insieme all'orizzonte
+  rebalance: every_horizon      # ogni giorno per l'orizzonte 1, ogni settimana per il 5
   windows:
     - kind: expanding
     - kind: rolling
       years: 5
   retrain_every: yearly
-  initial_capital_eur: 10000    # DA CONFERMARE
+  initial_capital_eur: 10000
   costs:
     commission_rate: 0.0019     # 1,9 per mille del controvalore dell'ordine
     commission_min_eur: 1.5
     commission_max_eur: 18.0
     capital_gains_tax: 0.26     # sulle plusvalenze realizzate
     loss_carryforward_years: 4  # zainetto fiscale
-    financial_transaction_tax: 0.0   # DA CONFERMARE (Tobin tax ~0,1% sugli acquisti)
+    financial_transaction_tax: 0.002  # Tobin tax 0,2%, applicata a tutti gli acquisti
   metrics: [sharpe, cagr, max_drawdown, directional_accuracy, information_coefficient]
 
 compute:
-  device: auto                  # auto = mps (Apple Silicon) > cuda > cpu
+  device: auto                  # auto = mps (Apple Silicon) > cuda > cpu; macchina: M2 Pro 16 GB
   seed: 42

@@ -14,6 +14,7 @@ from forest.paths import CONFIG_DIR
 KNOWN_MODELS = {"lstm", "gru", "tft", "deepar", "neuralprophet"}
 KNOWN_COMBINATIONS = {"mean", "stacking", "bocpd_filter"}
 KNOWN_WINDOWS = {"expanding", "rolling"}
+KNOWN_REBALANCE = {"every_horizon"}
 
 
 class ConfigError(ValueError):
@@ -40,7 +41,11 @@ class HoldoutConfig:
 @dataclass(frozen=True)
 class TargetConfig:
     kind: str
-    horizon_days: int
+    horizons_days: tuple[int, ...]
+
+    @property
+    def max_horizon(self) -> int:
+        return max(self.horizons_days)
 
 
 @dataclass(frozen=True)
@@ -118,7 +123,9 @@ def _parse(raw: dict[str, Any]) -> Config:
             price_column=d["price_column"],
         ),
         holdout=HoldoutConfig(start=_date(h["start"]), gap_days=int(h["gap_days"])),
-        target=TargetConfig(kind=t["kind"], horizon_days=int(t["horizon_days"])),
+        target=TargetConfig(
+            kind=t["kind"], horizons_days=tuple(int(x) for x in t["horizons_days"])
+        ),
         models=ModelsConfig(
             global_=bool(m["global"]),
             enabled=tuple(m["enabled"]),
@@ -154,11 +161,14 @@ def validate(cfg: Config) -> None:
         errors.append("data.end must be after data.start")
     if cfg.holdout.start <= cfg.data.start:
         errors.append("holdout.start must be after data.start")
-    if cfg.target.horizon_days < 1:
-        errors.append("target.horizon_days must be >= 1")
+    horizons = cfg.target.horizons_days
+    if not horizons or min(horizons) < 1:
+        errors.append("target.horizons_days must be a non-empty list of values >= 1")
+    elif len(set(horizons)) != len(horizons):
+        errors.append("target.horizons_days must not contain duplicates")
     # The gap keeps the last training labels from peeking into the holdout.
-    if cfg.holdout.gap_days < cfg.target.horizon_days:
-        errors.append("holdout.gap_days must be >= target.horizon_days")
+    elif cfg.holdout.gap_days < cfg.target.max_horizon:
+        errors.append("holdout.gap_days must be >= the longest horizon in target.horizons_days")
 
     unknown_models = set(cfg.models.enabled) - KNOWN_MODELS
     if unknown_models:
@@ -172,6 +182,8 @@ def validate(cfg: Config) -> None:
         errors.append("backtest.side: only long_only is supported")
     if bt.top_n < 1:
         errors.append("backtest.top_n must be >= 1")
+    if bt.rebalance not in KNOWN_REBALANCE:
+        errors.append(f"backtest.rebalance must be one of {sorted(KNOWN_REBALANCE)}")
     if bt.initial_capital_eur <= 0:
         errors.append("backtest.initial_capital_eur must be > 0")
     for w in bt.windows:
