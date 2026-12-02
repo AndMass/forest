@@ -30,6 +30,7 @@ class DataConfig:
     end: date | None
     min_median_turnover_eur: float
     price_column: str
+    benchmark: str
 
 
 @dataclass(frozen=True)
@@ -121,6 +122,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             end=_date(d.get("end")),
             min_median_turnover_eur=float(d["min_median_turnover_eur"]),
             price_column=d["price_column"],
+            benchmark=d["benchmark"],
         ),
         holdout=HoldoutConfig(start=_date(h["start"]), gap_days=int(h["gap_days"])),
         target=TargetConfig(
