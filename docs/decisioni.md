@@ -80,9 +80,9 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Strategie di riferimento | FTSE MIB comprato e tenuto; tutti i titoli acquistabili in parti uguali, ribilanciati ogni mese; momentum (i 10 titoli saliti di più negli ultimi 12 mesi) con gli stessi ribilanciamenti dei modelli | confermata |
 | Previsione di riferimento | "Prezzo invariato": la chiusura futura è uguale a quella di oggi | confermata |
 | Metriche aggiuntive | Commissioni e tasse pagate, rotazione del portafoglio. Sharpe con tasso privo di rischio a zero | confermata |
-| Indici di riferimento lordi | FTSE MIB ed equipesato sono indici, senza commissioni né tasse. Il momentum invece paga gli stessi costi e tasse dei modelli | da confermare |
-| Titoli troppo cari | Se una sola azione costa più di 1/10 del portafoglio, si passa al titolo successivo in classifica | da confermare |
-| Fine del backtest | Le posizioni aperte non si vendono: il valore finale è a prezzi di mercato e la tassa che si pagherebbe vendendo è riportata a parte | da confermare |
+| Indici di riferimento lordi | FTSE MIB ed equipesato sono indici, senza commissioni né tasse. Il momentum invece paga gli stessi costi e tasse dei modelli | confermata |
+| Titoli troppo cari | Se una sola azione costa più di 1/10 del portafoglio, si passa al titolo successivo in classifica | confermata |
+| Fine del backtest | Le posizioni aperte non si vendono: il valore finale è a prezzi di mercato e la tassa che si pagherebbe vendendo è riportata a parte | confermata |
 
 ## Calcolo e codice
 
