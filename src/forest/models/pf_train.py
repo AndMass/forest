@@ -13,8 +13,10 @@ Tuned for the Mac M2 Pro with 16 GB of unified memory (MPS):
 from __future__ import annotations
 
 import copy
+import logging
 import os
 import time
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -28,6 +30,12 @@ import pandas as pd  # noqa: E402
 import torch  # noqa: E402
 from lightning.pytorch.callbacks import Callback, EarlyStopping  # noqa: E402
 from pytorch_forecasting import TimeSeriesDataSet  # noqa: E402
+
+# Quiet runs: Lightning prints device banners and tips at every fit and predict.
+for _name in ("lightning.pytorch", "lightning.fabric"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
+warnings.filterwarnings("ignore", message=".*does not have many workers.*")
+warnings.filterwarnings("ignore", message=r"Attribute '\w+' is an instance of `nn.Module`")
 
 
 @dataclass(frozen=True)

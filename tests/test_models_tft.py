@@ -144,3 +144,20 @@ def test_horizon_longer_than_the_network_is_rejected(params, panel, fold):
     model = TFTForecaster(params, pred_len=5)
     with pytest.raises(ValueError, match="horizon"):
         model.fit(panel.until(fold.fit_until), fold, 6)
+
+
+def test_walk_forward_trains_one_network_for_both_horizons(params, random_panel, tmp_path):
+    from forest.backtest.evaluate import evaluate_model
+    from forest.models.tft import TFTFactory
+
+    panel, _ = random_panel
+    tiny = replace(params, max_epochs=1, batches_per_epoch=3)
+    factory = TFTFactory(tiny, pred_len=5, network_dir=tmp_path / "networks")
+    report = evaluate_model(
+        load_config(), panel, factory, "tft", ["rolling"], [1, 5], [2024], tmp_path
+    )
+    assert len(list((tmp_path / "networks").glob("*.pt"))) == 1
+    reused = report.training.set_index("horizon")["reused_network"]
+    assert pd.isna(reused.loc[1]) and bool(reused.loc[5])  # trained for h=1, reused for h=5
+    assert set(report.forecasts["horizon"]) == {1, 5}
+    assert report.equity.notna().all().all()
