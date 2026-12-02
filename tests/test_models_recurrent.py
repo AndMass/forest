@@ -13,10 +13,15 @@ from forest.config import load_config  # noqa: E402
 from forest.models.recurrent import RecurrentForecaster  # noqa: E402
 
 
+@pytest.fixture(params=["lstm", "gru"])
+def cell(request):
+    return request.param
+
+
 @pytest.fixture
-def params():
-    lstm = load_config().models.lstm
-    return replace(lstm, lookback_days=10, hidden_size=8, num_layers=1, max_epochs=3, patience=2)
+def params(cell):
+    base = getattr(load_config().models, cell)
+    return replace(base, lookback_days=10, hidden_size=8, num_layers=1, max_epochs=3, patience=2)
 
 
 @pytest.fixture
@@ -42,14 +47,15 @@ def fold(panel):
     return Fold("expanding", 2022, d[0], d[v0 - 6], d[v0], d[t0 - 6], d[t0], d[-1], d[t0 - 1])
 
 
-def fitted(params, panel, fold, horizon=1):
-    model = RecurrentForecaster(params, "lstm", "cpu", seed=42)
+def fitted(params, panel, fold, horizon=1, cell="lstm"):
+    model = RecurrentForecaster(params, cell, "cpu", seed=42)
     model.fit(panel.until(fold.fit_until), fold, horizon)
     return model
 
 
-def test_fit_and_predict_prices(params, panel, fold):
-    model = fitted(params, panel, fold)
+def test_fit_and_predict_prices(params, panel, fold, cell):
+    model = fitted(params, panel, fold, cell=cell)
+    assert isinstance(model.net.rnn, {"lstm": torch.nn.LSTM, "gru": torch.nn.GRU}[cell])
     log = model.training_log
     assert log["train_samples"] > 0 and log["val_samples"] > 0
     assert 1 <= log["epochs"] <= params.max_epochs
@@ -61,9 +67,9 @@ def test_fit_and_predict_prices(params, panel, fold):
     assert np.all((ratio > 0.8) & (ratio < 1.2))  # a daily move, not a level
 
 
-def test_learns_the_reversal(params, panel, fold):
+def test_learns_the_reversal(params, panel, fold, cell):
     params = replace(params, max_epochs=20, patience=20, batch_size=64)
-    model = fitted(params, panel, fold)
+    model = fitted(params, panel, fold, cell=cell)
     test = panel.dates[panel.dates >= fold.test_start]
     pred_ret = np.log(model.predict(panel, test, 1) / panel.adj_close.loc[test])
     last_ret = np.log(panel.adj_close / panel.adj_close.shift()).loc[test]
@@ -71,21 +77,21 @@ def test_learns_the_reversal(params, panel, fold):
     assert corr < -0.9  # predicts the opposite of the last move
 
 
-def test_same_seed_same_predictions(params, panel, fold):
+def test_same_seed_same_predictions(params, panel, fold, cell):
     test = panel.dates[panel.dates >= fold.test_start][:20]
-    a = fitted(params, panel, fold).predict(panel, test, 5)
-    b = fitted(params, panel, fold).predict(panel, test, 5)
+    a = fitted(params, panel, fold, cell=cell).predict(panel, test, 5)
+    b = fitted(params, panel, fold, cell=cell).predict(panel, test, 5)
     pd.testing.assert_frame_equal(a, b)
 
 
-def test_no_lookahead(params, panel, fold):
-    model = fitted(params, panel, fold, horizon=5)
+def test_no_lookahead(params, panel, fold, cell):
+    model = fitted(params, panel, fold, horizon=5, cell=cell)
     days = panel.dates[[-200, -100, -1]]
     check_no_lookahead(model, panel, days, 5, rtol=1e-5)
 
 
-def test_missing_history_gives_no_prediction(params, panel, fold):
-    model = fitted(params, panel, fold)
+def test_missing_history_gives_no_prediction(params, panel, fold, cell):
+    model = fitted(params, panel, fold, cell=cell)
     day = panel.dates[[112]]  # suspension ended 2 days before: window incomplete
     pred = model.predict(panel.until(day[0]), day, 1)
     assert np.isnan(pred.loc[day[0], "S2"]) and pred.loc[day[0], "S1"] > 0

@@ -2,7 +2,7 @@
 
 Usage:
     python scripts/run_model.py --model lstm                    # every window, horizon, year
-    python scripts/run_model.py --model lstm --years 2012 --windows expanding --horizons 1
+    python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 1
 
 Predictions of each fold are cached in artifacts/models/<model>/<settings>/, so an
 interrupted run picks up where it stopped. Results go to artifacts/backtests/<model>/.
@@ -28,7 +28,8 @@ from forest.device import select_device
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
 from forest.reports.backtest import plot_equity
 
-MODELS = ("lstm",)
+RECURRENT = ("lstm", "gru")  # same network and training, only the cell changes
+MODELS = RECURRENT
 LABELS = {
     "ftse_mib": "FTSE MIB",
     "equal_weight": "Equipesato",
@@ -39,13 +40,13 @@ LABELS = {
 
 def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = None):
     """Forecaster factory. Device: --device, else the model's own, else compute.device."""
-    if model == "lstm":
+    if model in RECURRENT:
         from forest.models.recurrent import RecurrentForecaster
 
-        params = cfg.models.lstm
+        params = getattr(cfg.models, model)
         device = select_device(device or params.device or cfg.compute.device)
         seed = cfg.compute.seed
-        return params, device, lambda: RecurrentForecaster(params, "lstm", device, seed, on_epoch)
+        return params, device, lambda: RecurrentForecaster(params, model, device, seed, on_epoch)
     raise ValueError(f"unknown model {model}")
 
 
