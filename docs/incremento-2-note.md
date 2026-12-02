@@ -1,6 +1,6 @@
-# Incremento 2: stato del lavoro (bozza)
+# Incremento 2: stato del lavoro
 
-Codice scritto nel cloud il 2 dicembre 2026 e passato a VS Code sul Mac per continuare.
+Codice scritto nel cloud il 2 dicembre 2026, poi completato sul Mac (test e secondo download).
 
 ## Cosa c'è
 
@@ -29,12 +29,34 @@ Codice scritto nel cloud il 2 dicembre 2026 e passato a VS Code sul Mac per cont
 - 15 titoli hanno periodi di sospensione (per esempio BMPS nel 2016-2017, OLI.MI per anni).
   Yahoo riempie i giorni senza scambi con la chiusura precedente e volume zero.
 
-## Cosa manca
+## Test
 
-1. Test automatici per `forest.data` (parsing dell'elenco con `tests/fixtures/`, conversione
-   in formato lungo, controlli di qualità su dati sintetici), senza chiamate di rete.
-2. Rilanciare `python scripts/download_data.py` e rileggere `data/raw/quality.csv`.
-3. Aprire la PR dell'incremento 2.
+45 test nuovi su `forest.data` (57 in tutto), nessuno fa chiamate di rete: Euronext e Yahoo
+sono sostituiti con dati finti.
+
+- `tests/test_universe.py`: parsing dell'elenco con `tests/fixtures/` (righe di metadati, BOM,
+  warrant scartati, RSP tenute, altre valute, ISIN doppi, formato inatteso).
+- `tests/test_yahoo.py`: conversione in formato lungo, date senza fuso orario, giorni senza
+  prezzi, download a blocchi con nuovi tentativi, ricerca per ISIN solo quando serve.
+- `tests/test_quality.py`: ogni controllo su dati sintetici, comprese le soglie (salto appena
+  sotto il 40%, 19 contro 20 giorni a volume zero) e un raggruppamento 1:250 come OPS.MI.
+- `tests/test_pipeline.py`: `run_download` completo in una cartella temporanea, con i file
+  scritti, il riepilogo e il calendario di riserva quando manca il benchmark.
+
+## Secondo download (dati fino al 1° dicembre 2026, circa 1 minuto)
+
+Stessi numeri del primo: 199 titoli, tutti con dati (nessuno trovato solo per ISIN),
+796.131 righe; 114 titoli con 20 anni di storia, 17 con meno di 5; 36 con salti oltre il 40%,
+15 con sospensioni. Un solo titolo ha meno di un anno di storia (OROX.MI). Nessun buco oltre
+il 5% dei giorni (massimo 4,26%), nessuna data doppia, nessun prezzo nullo, negativo o con
+massimo sotto il minimo.
+
+Se la variabile d'ambiente `SSL_CERT_FILE` punta a un file con il solo certificato di un proxy,
+yfinance (che usa curl_cffi) non riesce a verificare il certificato di Yahoo: lo script finisce
+senza errori ma con 0 righe. Euronext non ne risente perché passa da `requests`. In quel caso:
+`env -u SSL_CERT_FILE python scripts/download_data.py`.
+
+## Da decidere nell'incremento 3
 
 Le regole per trattare salti e sospensioni sono una decisione da confermare nell'incremento 3
 (pulizia dei dati), prima di separare l'holdout.

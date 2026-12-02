@@ -36,8 +36,8 @@ artifacts/             modelli addestrati e risultati, non versionati
 
 | # | Incremento | Stato |
 |---|------------|-------|
-| 1 | Struttura del progetto | in revisione |
-| 2 | Universo dei titoli e download OHLCV da Yahoo Finance | |
+| 1 | Struttura del progetto | completato |
+| 2 | Universo dei titoli e download OHLCV da Yahoo Finance | in revisione |
 | 3 | Pulizia dei dati e separazione dell'holdout | |
 | 4 | Motore di backtest (expanding e rolling) con strategie di riferimento | |
 | 5 | LSTM | |
