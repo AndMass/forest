@@ -123,6 +123,17 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | confermata |
 | Mac | MPS con ripiego sulla CPU per le operazioni non supportate, float32, 4 processi per preparare i batch; `scripts/benchmark_tft.py` misura CPU e MPS prima del run completo | confermata |
 
+## Filtro di regime BOCPD (incremento 10)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Serie osservata | Rendimento logaritmico giornaliero del FTSE MIB: un solo regime per tutto il mercato | da confermare |
+| Modello di osservazione | Gaussiano con media e varianza ignote, prior Normale-Gamma inversa debole (media 0, volatilità a priori 1% al giorno) | da confermare |
+| Hazard | Costante, durata media attesa del regime 250 giorni di borsa | da confermare |
+| Cosa attiva il filtro | Volatilità del regime corrente oltre 1,5 volte la volatilità storica dell'indice fino a quel giorno. Le regole sul rendimento negativo e sul cambio recente restano per confronto | da confermare |
+| Cosa fa il filtro | Tutto in liquidità all'apertura successiva, nessun acquisto finché dura lo stress, rientro con la classifica del giorno. Controllo giornaliero anche per l'orizzonte a 5 giorni | da confermare |
+| Isteresi | Dopo un'uscita si resta fuori almeno 5 giorni di borsa | da confermare |
+| Dove si applica | Alla classifica di qualunque modello o combinazione, senza riaddestrare; prima prova sul momentum. Online dal 2007, senza parametri stimati sui dati | da confermare |
 ## Combinazioni (incremento 11)
 
 | Decisione | Valore | Stato |
