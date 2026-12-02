@@ -184,3 +184,37 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermat
 | Ambiente Python | uv: Python 3.11 in `.python-version`, librerie bloccate in `uv.lock` versionato (macOS arm64 e Linux x86_64), torch da PyPI. Gruppi di dipendenze `dev` e `models`, installati entrambi da `uv sync`; CI e cloud saltano `models`. Comandi con `uv run`, pip non più documentato | confermata |
 | Processo | Una PR per incremento, approvata dall'utente | confermata |
 | Vecchio codice | Eliminato, resta nella storia git | confermata |
+
+## Trading giornaliero con Directa (incrementi 14-18)
+
+Scelte confermate dall'utente il 2 dicembre 2026 ("ok" alle proposte dell'intervista, più la
+regola sul passaggio ai soldi veri).
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Soldi veri | Si va live solo dopo la conferma esplicita dell'utente, e non prima della validazione sull'holdout (incremento 13) e di un riaddestramento finale dei modelli. Fino ad allora tutto si prova su dati finti o di sviluppo, con il broker simulato | confermata |
+| Collegamento a Directa | Tramite Darwin aperto e collegato sul Mac, con le porte locali dell'API (10002 ordini, 10001 prezzi, 10003 storico). Nessuna credenziale nel codice o nel repository: l'accesso è il login su Darwin, fatto a mano dall'utente, senza login automatico. Nessun ordine reale dal cloud | confermata |
+| Modalità | `paper` (broker simulato, predefinita), `confirm` (ordini veri dopo il sì dell'utente), `auto` (ordini veri senza conferma). L'automatica richiede due chiavi: `live.mode: auto` in configurazione e `--auto` nel comando | confermata |
+| Orari | La pipeline gira la sera dopo le 18:30 sui dati del giorno; la conferma arriva la sera o la mattina; gli ordini partono tra le 8:30 e le 8:55 per l'asta di apertura, come il backtest (decisione sulla chiusura, esecuzione all'apertura) | confermata |
+| Ordini | Solo ordini limite validi un giorno: acquisto al massimo +1% sulla chiusura, vendita al minimo -1%. Quelli non eseguiti scadono a fine giornata | confermata |
+| Dati | Yahoo, la stessa fonte dei modelli, in una cartella `data/live/` separata dallo sviluppo (incremento 18). Darwin serve solo per ordini, portafoglio e liquidità, senza abbonamento ai dati | confermata |
+| Limiti | Tarati su 10.000 €: al massimo 1.500 € per ordine, 20 ordini e 10.000 € di controvalore al giorno; acquisti solo con la liquidità disponibile, vendite solo di azioni possedute; blocco se i dati non sono dell'ultima seduta, se un titolo ordinato si è mosso più del 25% in un giorno o se la quantità supera l'1% del volume medio | confermata |
+| Kill switch | Un comando annulla gli ordini aperti e crea un file di blocco: finché esiste non parte nulla, in nessuna modalità. Si toglie solo a mano | confermata |
+| Niente doppioni | Ogni ordine ha un identificativo fisso (giorno, lato, titolo) e va nel registro sul Mac prima dell'invio. Un ordine già noto al registro o al broker non si rimanda mai | confermata |
+| Riconciliazione | Ogni giorno si parte dal portafoglio vero letto da Directa; se non coincide con quello atteso la pipeline si ferma e lo segnala (incremento 15) | confermata |
+| Conferma | Un comando nel terminale del Mac mostra gli ordini proposti (titolo, lato, quantità, limite, controvalore, motivo) e chiede sì o no per il blocco intero. Tutto finisce in un log giornaliero | confermata |
+| Strategia | La pipeline accetta qualunque classifica; quale modello o combinazione va live si sceglie sui risultati degli incrementi 12 e 13. Per le prove si usa il momentum, che non richiede training | confermata |
+| Avvisi | Se Darwin non è collegato la pipeline non fa nulla e manda una notifica di macOS (incremento 17) | confermata |
+| Incrementi | 14 pipeline in simulazione; 15 Darwin in sola lettura e riconciliazione; 16 ordini veri in modalità conferma, primo test con una sola azione e solo con l'ok dell'utente; 17 modalità automatica e avvio pianificato sul Mac; 18, dopo l'incremento 13, dati veri e reti riaddestrate fino a oggi | confermata |
+
+### Scelte dell'incremento 14
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Capitale gestito | 10.000 €, come il backtest: il portafoglio si divide su min(valore del conto, capitale) / 10, quindi la pipeline non gestisce mai più di questa cifra anche se il conto ne ha di più | da confermare |
+| Strategia e orizzonte di prova | Momentum a 12 mesi, ribilanciato ogni 5 sedute (il `momentum_h5` del backtest) | da confermare |
+| Quantità decise la sera | Ogni acquisto deve starci nella liquidità nel caso peggiore: tutti gli acquisti al loro limite, tutte le vendite al loro limite, meno commissioni e tassa sulla plusvalenza senza zainetto. Le ultime entrate in classifica che non ci stanno si riducono, come nel backtest all'apertura | da confermare |
+| Violazione di un limite | Blocca tutti gli ordini del giorno, non solo quello sbagliato | da confermare |
+| Ordini non eseguiti | Se un ordine non viene eseguito (apertura oltre il limite, liquidità, kill switch) o la proposta viene rifiutata, il ribilanciamento si ripete alla seduta successiva con la classifica di quel giorno | da confermare |
+| Prove | `live.data: replay`: la pipeline gira su un giorno passato dei dati di sviluppo (al massimo il 18 dicembre 2024), con `load_development`. L'holdout resta sigillato | da confermare |
+| Stato sul Mac | Registro, proposte, log, conto simulato e file STOP in `~/forest-live`, fuori dal repository; `paper/` e `directa/` separati | da confermare |

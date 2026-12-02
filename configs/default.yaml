@@ -186,3 +186,29 @@ regime_filter:                  # incremento 10: BOCPD solo come filtro sulle cl
                                 # reduce: tiene solo i primi reduced_top_n
   reduced_top_n: 5
   min_off_days: 5               # isteresi: dopo un'uscita si resta fuori almeno 5 giorni di borsa
+
+live:                           # incremento 14: pipeline giornaliera di trading
+  mode: paper                   # paper: broker simulato (predefinito) | confirm: ordini veri dopo il
+                                # tuo sì | auto: ordini veri senza conferma, solo con --auto nel comando.
+                                # confirm e auto arrivano con l'incremento 16; soldi veri solo dopo il
+                                # tuo ok esplicito, e non prima della validazione sull'holdout
+  data: replay                  # replay: dati di sviluppo fino al giorno scelto, mai dati dal 2025.
+                                # I dati di oggi da Yahoo arrivano con l'incremento 18
+  strategy: momentum            # classifica di prova, senza training; i modelli dopo gli incrementi 12-13
+  horizon_days: 5               # ribilanciamento ogni 5 sedute, come momentum_h5 nel backtest
+  capital_eur: 10000            # capitale massimo gestito: il portafoglio si divide su questo valore
+  state_dir: ~/forest-live      # sul Mac, fuori dal repository: registro ordini, proposte, log, STOP
+  orders:
+    type: limit                 # ordini limite, mai al mercato
+    limit_offset: 0.01          # acquisto al massimo +1% sulla chiusura, vendita al minimo -1%
+    validity: day               # gli ordini non eseguiti scadono a fine giornata
+  schedule:                     # orari di Milano; li usano gli incrementi 16 e 17
+    plan_after: "18:30"         # la pipeline gira la sera, dopo i dati del giorno
+    send_window: ["08:30", "08:55"]  # invio prima dell'asta di apertura delle 9:00
+  limits:                       # tarati su 10.000 €; una violazione blocca tutti gli ordini del giorno
+    max_order_eur: 1500         # controvalore massimo di un ordine
+    max_orders_per_day: 20
+    max_daily_value_eur: 10000  # acquisti più vendite in un giorno
+    max_daily_move: 0.25        # blocco se un titolo ordinato si è mosso più del 25% nell'ultima seduta
+    max_volume_share: 0.01      # blocco se la quantità supera l'1% del volume medio giornaliero
+    volume_window_days: 20      # sedute su cui si misura il volume medio

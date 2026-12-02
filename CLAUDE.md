@@ -28,6 +28,9 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
   limite; `load_holdout` funziona solo con `FOREST_UNSEAL_HOLDOUT=1`.
 - `data/` e `artifacts/` non si versionano: si rigenerano con gli script.
 - Niente chiavi, password o token nel repository.
+- **Soldi veri solo con l'ok dell'utente.** Nessun ordine reale finché l'utente non lo conferma
+  esplicitamente, e non prima della validazione sull'holdout. Mai ordini reali dal cloud: Directa
+  si raggiunge solo da Darwin sul Mac dell'utente. La modalità predefinita è `live.mode: paper`.
 
 ## Ambiente
 
@@ -55,6 +58,7 @@ uv run python scripts/benchmark_deepar.py            # cpu o mps per DeepAR, men
 uv run python scripts/run_model.py --model deepar    # DeepAR: una rete per fold per entrambi gli orizzonti
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
+uv run python scripts/live.py replay --start 2024-01-02 --end 2024-12-18  # pipeline di trading simulata
 uv run pytest                                        # test
 uv run ruff check . && uv run ruff format --check .  # lint, come nella CI
 ```
