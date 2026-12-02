@@ -505,7 +505,8 @@ def validate(cfg: Config) -> None:
         errors.append(f"compute.device must be one of {sorted(KNOWN_DEVICES)}")
     errors += _tft_errors(cfg.models.tft)
     errors += _deepar_errors(cfg.models.deepar)
-    unknown_combos = set(cfg.combinations) - KNOWN_COMBINATIONS
+    cb = cfg.combinations
+    unknown_combos = set(cb.methods) - KNOWN_COMBINATIONS
     if unknown_combos:
         errors.append(f"unknown combinations: {sorted(unknown_combos)}")
     if len(cb.models) < 2 or len(set(cb.models)) != len(cb.models):
