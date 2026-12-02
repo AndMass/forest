@@ -117,7 +117,7 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Ingresso | Come l'LSTM: rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo e senza variabili di calendario. Tutti i titoli, anche non acquistabili | da confermare |
 | Normalizzazione | Rendimenti standardizzati con media e deviazione del solo training | da confermare |
 | Orizzonti | Una rete per fold per entrambi gli orizzonti: prevede i rendimenti giornalieri dei 5 giorni successivi; orizzonte 1 = il primo, orizzonte 5 = la somma dei cinque. Prezzo previsto = chiusura di oggi × exp(rendimento previsto) | confermata |
-| Perdita | A quantili (10%, 50%, 90%); la previsione è la mediana | da confermare |
+| Perdita | A quantili (10%, 50%, 90%); la previsione è la mediana | confermata |
 | Architettura | Dimensione 32, 2 teste di attenzione, dropout 0,1, Adam con passo 0,001, gradient clipping 0,1, batch da 512 | da confermare |
 | Epoche | 200 batch scelti a caso per epoca, massimo 30 epoche, stop dopo 5 senza miglioramenti in validazione; si tengono i pesi della miglior epoca | da confermare |
 | Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | da confermare |
