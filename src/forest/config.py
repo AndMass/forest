@@ -21,6 +21,9 @@ KNOWN_PRICES = {"real_close_cash_dividends"}
 KNOWN_BENCHMARK = {"buy_and_hold"}
 KNOWN_EW_REBALANCE = {"monthly"}
 KNOWN_FORECAST_BASELINES = {"random_walk"}
+KNOWN_LOSSES = {"huber", "mse"}
+KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
+RECURRENT_MODELS = ("lstm", "gru")
 
 
 class ConfigError(ValueError):
@@ -73,10 +76,26 @@ class TargetConfig:
 
 
 @dataclass(frozen=True)
+class RecurrentConfig:
+    lookback_days: int
+    hidden_size: int
+    num_layers: int
+    dropout: float
+    learning_rate: float
+    batch_size: int
+    loss: str
+    max_epochs: int
+    patience: int
+    device: str | None = None  # None: use compute.device
+
+
+@dataclass(frozen=True)
 class ModelsConfig:
     global_: bool
     enabled: tuple[str, ...]
     regime_filter: str | None
+    lstm: RecurrentConfig
+    gru: RecurrentConfig
 
 
 @dataclass(frozen=True)
@@ -166,6 +185,21 @@ def _date(value: Any) -> date | None:
     return date.fromisoformat(str(value))
 
 
+def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
+    return RecurrentConfig(
+        lookback_days=int(raw["lookback_days"]),
+        hidden_size=int(raw["hidden_size"]),
+        num_layers=int(raw["num_layers"]),
+        dropout=float(raw["dropout"]),
+        learning_rate=float(raw["learning_rate"]),
+        batch_size=int(raw["batch_size"]),
+        loss=raw["loss"],
+        max_epochs=int(raw["max_epochs"]),
+        patience=int(raw["patience"]),
+        device=raw.get("device"),
+    )
+
+
 def _parse(raw: dict[str, Any]) -> Config:
     sections = ("data", "holdout", "cleaning", "eligibility", "target", "models", "backtest")
     d, h, cl, el, t, m, b = (raw[k] for k in sections)
@@ -206,6 +240,8 @@ def _parse(raw: dict[str, Any]) -> Config:
             global_=bool(m["global"]),
             enabled=tuple(m["enabled"]),
             regime_filter=m.get("regime_filter"),
+            lstm=_recurrent(m["lstm"]),
+            gru=_recurrent(m["gru"]),
         ),
         combinations=tuple(raw.get("combinations", ())),
         backtest=BacktestConfig(
@@ -251,6 +287,24 @@ def _parse(raw: dict[str, Any]) -> Config:
     )
 
 
+def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
+    """Errors in the settings of one recurrent model (models.lstm, models.gru)."""
+    errors = []
+    if rnn.lookback_days < 2 or rnn.hidden_size < 1 or rnn.num_layers < 1:
+        errors.append(f"models.{name}: lookback_days >= 2, hidden_size and num_layers >= 1")
+    if not 0 <= rnn.dropout < 1:
+        errors.append(f"models.{name}.dropout must be in [0, 1)")
+    if rnn.learning_rate <= 0 or rnn.batch_size < 1:
+        errors.append(f"models.{name}: learning_rate > 0 and batch_size >= 1")
+    if rnn.loss not in KNOWN_LOSSES:
+        errors.append(f"models.{name}.loss must be one of {sorted(KNOWN_LOSSES)}")
+    if rnn.max_epochs < 1 or rnn.patience < 1:
+        errors.append(f"models.{name}: max_epochs and patience must be >= 1")
+    if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
+        errors.append(f"models.{name}.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    return errors
+
+
 def validate(cfg: Config) -> None:
     """Raise ConfigError if the configuration breaks one of the agreed rules."""
     errors: list[str] = []
@@ -291,6 +345,10 @@ def validate(cfg: Config) -> None:
     unknown_models = set(cfg.models.enabled) - KNOWN_MODELS
     if unknown_models:
         errors.append(f"unknown models: {sorted(unknown_models)}")
+    for name in RECURRENT_MODELS:
+        errors += _recurrent_errors(name, getattr(cfg.models, name))
+    if cfg.compute.device not in KNOWN_DEVICES:
+        errors.append(f"compute.device must be one of {sorted(KNOWN_DEVICES)}")
     unknown_combos = set(cfg.combinations) - KNOWN_COMBINATIONS
     if unknown_combos:
         errors.append(f"unknown combinations: {sorted(unknown_combos)}")
