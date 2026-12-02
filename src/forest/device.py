@@ -8,7 +8,7 @@ VALID = {"auto", "mps", "cuda", "cpu"}
 
 
 def select_device(preference: str = "auto") -> str:
-    """Return the device name to use. torch is imported lazily (it is an optional extra)."""
+    """Return the device name to use. torch is imported lazily (`models` dependency group)."""
     if preference not in VALID:
         raise ValueError(f"device must be one of {sorted(VALID)}, got {preference!r}")
     if preference == "cpu":

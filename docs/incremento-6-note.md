@@ -28,11 +28,10 @@ senza misurare sul Mac, per questo il primo comando è la misura:
 ```bash
 cd ~/projects/forest
 git pull
-source .venv/bin/activate
-pip install -e ".[models,dev]"
-python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
-python scripts/prepare_data.py            # solo se manca data/processed/dev.parquet
-python scripts/benchmark_device.py --cells gru   # pochi secondi, su dati finti
+uv sync                                          # Python 3.11 e librerie da uv.lock
+uv run python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
+uv run python scripts/prepare_data.py            # solo se manca data/processed/dev.parquet
+uv run python scripts/benchmark_device.py --cells gru   # pochi secondi, su dati finti
 ```
 
 La misura stampa i campioni al secondo e i secondi per un'epoca da 100.000 campioni su ogni
@@ -42,8 +41,8 @@ risultati diversi dalla CPU compare un avviso e MPS non viene suggerito.
 Poi una prova breve e il training completo:
 
 ```bash
-python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 1   # prova
-caffeinate -i python scripts/run_model.py --model gru   # tutto: 50 reti, riprende dalla cache
+uv run python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 1   # prova
+caffeinate -i uv run python scripts/run_model.py --model gru   # tutto: 50 reti, riprende dalla cache
 ```
 
 `caffeinate -i` impedisce al Mac di andare in stop mentre il comando gira (il coperchio va

@@ -44,7 +44,7 @@ def main() -> int:
 
     print(f"Device: {select_device(cfg.compute.device)}")
     if missing:
-        print(f"Mancano {len(missing)} librerie: installa con  pip install -e '.[models,dev]'")
+        print(f"Mancano {len(missing)} librerie: installale con  uv sync")
         return 1
     return 0
 

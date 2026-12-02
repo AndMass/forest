@@ -181,5 +181,6 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermat
 | Macchina | Mac M2 Pro, 16 GB di memoria unificata, accelerazione MPS | confermata |
 | Addestramento dei modelli | In locale sul Mac dell'utente, non nel cloud. Il cloud scrive il codice e fa solo prove brevi | confermata |
 | Linguaggio | Python 3.11, dati in Parquet, test con pytest | confermata |
+| Ambiente Python | uv: Python 3.11 in `.python-version`, librerie bloccate in `uv.lock` versionato (macOS arm64 e Linux x86_64), torch da PyPI. Gruppi di dipendenze `dev` e `models`, installati entrambi da `uv sync`; CI e cloud saltano `models`. Comandi con `uv run`, pip non più documentato | confermata |
 | Processo | Una PR per incremento, approvata dall'utente | confermata |
 | Vecchio codice | Eliminato, resta nella storia git | confermata |

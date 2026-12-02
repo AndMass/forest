@@ -54,7 +54,7 @@ massimo sotto il minimo.
 Se la variabile d'ambiente `SSL_CERT_FILE` punta a un file con il solo certificato di un proxy,
 yfinance (che usa curl_cffi) non riesce a verificare il certificato di Yahoo: lo script finisce
 senza errori ma con 0 righe. Euronext non ne risente perché passa da `requests`. In quel caso:
-`env -u SSL_CERT_FILE python scripts/download_data.py`.
+`env -u SSL_CERT_FILE uv run python scripts/download_data.py`.
 
 ## Da decidere nell'incremento 3
 

@@ -20,13 +20,12 @@ Le decisioni sono in [decisioni.md](decisioni.md), i parametri nella sezione `mo
 ```bash
 cd ~/projects/forest
 git pull
-source .venv/bin/activate
-pip install -e ".[models,dev]"
-python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
-python scripts/prepare_data.py
-python scripts/benchmark_device.py        # pochi secondi: LSTM più veloce su cpu o su mps?
-python scripts/run_model.py --model lstm --years 2012 --windows expanding --horizons 1   # prova
-python scripts/run_model.py --model lstm  # tutto: 2 finestre x 2 orizzonti x 13 anni = 50 reti
+uv sync                                          # Python 3.11 e librerie da uv.lock
+uv run python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
+uv run python scripts/prepare_data.py
+uv run python scripts/benchmark_device.py        # pochi secondi: LSTM più veloce su cpu o su mps?
+uv run python scripts/run_model.py --model lstm --years 2012 --windows expanding --horizons 1   # prova
+uv run python scripts/run_model.py --model lstm  # tutto: 2 finestre x 2 orizzonti x 13 anni = 50 reti
 ```
 
 Il comando stampa l'andamento di ogni epoca. Se si interrompe, rilanciarlo riprende dalla cache

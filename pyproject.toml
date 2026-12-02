@@ -23,8 +23,11 @@ dependencies = [
     "yfinance>=0.2.50",
 ]
 
-[project.optional-dependencies]
+# Gruppi di dipendenze (PEP 735), gestiti da uv: `uv sync` li installa entrambi.
+# La CI e le prove nel cloud saltano i modelli con UV_NO_GROUP=models.
+[dependency-groups]
 models = [
+    # Su macOS arm64 il wheel di PyPI include MPS.
     "torch>=2.2",
     "lightning>=2.2",
     "pytorch-forecasting>=1.2",
@@ -34,6 +37,14 @@ models = [
 dev = [
     "pytest>=8",
     "ruff>=0.6",
+]
+
+[tool.uv]
+default-groups = ["dev", "models"]
+# Il lock deve contenere un wheel per il Mac (Apple Silicon) e per la CI (Linux x86_64).
+required-environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 [tool.hatch.build.targets.wheel]

@@ -11,7 +11,7 @@ di velocità di pochi secondi su dati finti.
 - `src/forest/models/pf_data.py` e `pf_train.py`: i dati e l'addestramento in comune con il TFT
   (incremento 7). `pf_data.py` è stato scritto in questo incremento ed è già in main con il TFT.
 - `scripts/benchmark_deepar.py`: misura in meno di un minuto la velocità su CPU e MPS.
-- `python scripts/run_model.py --model deepar`: lo stesso comando degli altri modelli.
+- `uv run python scripts/run_model.py --model deepar`: lo stesso comando degli altri modelli.
 
 ## Come funziona
 
@@ -46,14 +46,13 @@ di velocità di pochi secondi su dati finti.
 
 ```bash
 cd ~/projects/forest
-git fetch origin && git checkout claude/project-thread-wa4b5c   # finché la PR non è unita
-source .venv/bin/activate
-pip install -e ".[models,dev]"
-python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
-python scripts/prepare_data.py
-python scripts/benchmark_deepar.py        # meno di un minuto: CPU o MPS? bastano 4 worker?
-python scripts/run_model.py --model deepar --years 2012 --windows expanding   # prova: una rete
-python scripts/run_model.py --model deepar   # tutto: 2 finestre x 2 orizzonti x 13 anni = 25 reti
+git checkout main && git pull
+uv sync                                          # Python 3.11 e librerie da uv.lock
+uv run python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
+uv run python scripts/prepare_data.py
+uv run python scripts/benchmark_deepar.py        # meno di un minuto: CPU o MPS? bastano 4 worker?
+uv run python scripts/run_model.py --model deepar --years 2012 --windows expanding   # prova: una rete
+uv run python scripts/run_model.py --model deepar   # tutto: 2 finestre x 2 orizzonti x 13 anni = 25 reti
 ```
 
 Il comando stampa ogni epoca con il tempo trascorso, e `training_log.csv` riporta il numero di

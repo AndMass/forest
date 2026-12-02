@@ -32,11 +32,10 @@ su dati finti; l'addestramento sui dati veri si fa sul Mac.
 ```bash
 cd ~/projects/forest
 git pull
-source .venv/bin/activate
-pip install -e ".[models,dev]"
-pytest tests/test_models_neural_prophet.py    # circa 10 secondi: NeuralProphet funziona sul Mac
-python scripts/run_model.py --model neuralprophet --years 2012 --windows expanding --horizons 1
-python scripts/run_model.py --model neuralprophet   # tutto: 2 finestre x 2 orizzonti x 13 anni
+uv sync                                          # Python 3.11 e librerie da uv.lock
+uv run pytest tests/test_models_neural_prophet.py    # circa 10 secondi: NeuralProphet funziona sul Mac
+uv run python scripts/run_model.py --model neuralprophet --years 2012 --windows expanding --horizons 1
+uv run python scripts/run_model.py --model neuralprophet   # tutto: 2 finestre x 2 orizzonti x 13 anni
 ```
 
 La prima esecuzione addestra un solo anno, in un paio di minuti, e serve a vedere i tempi. Il
@@ -56,7 +55,7 @@ cloud 1 o 4 thread danno la stessa velocità. NeuralProphet 0.9 inoltre non è v
 Per provare comunque la GPU:
 
 ```bash
-python scripts/run_model.py --model neuralprophet --years 2012 --windows expanding --horizons 1 --device mps
+uv run python scripts/run_model.py --model neuralprophet --years 2012 --windows expanding --horizons 1 --device mps
 ```
 
 e confrontare i minuti con la prova su CPU. La cache è separata per device.
