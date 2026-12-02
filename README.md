@@ -68,7 +68,7 @@ src/forest/            pacchetto Python
   device.py            scelta dell'acceleratore (mps, cuda, cpu)
   data/                elenco titoli, download, controlli, holdout e pulizia
   backtest/            finestre walk-forward, portafoglio, tasse, metriche, strategie di riferimento
-  models/              modelli di previsione (LSTM, GRU)
+  models/              modelli di previsione (LSTM, GRU, TFT)
   regime/              BOCPD e filtro di regime sulle classifiche
   reports/             grafici dai dati di sviluppo e dai backtest
 scripts/               comandi da lanciare a mano
@@ -88,7 +88,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 4 | Motore di backtest (expanding e rolling) con strategie di riferimento | completato |
 | 5 | LSTM | in revisione |
 | 6 | GRU | in revisione |
-| 7 | TFT (pytorch-forecasting) | |
+| 7 | TFT (pytorch-forecasting) | in revisione |
 | 8 | DeepAR (pytorch-forecasting) | |
 | 9 | NeuralProphet | |
 | 10 | BOCPD come filtro di regime | in revisione |
