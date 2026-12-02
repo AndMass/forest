@@ -49,6 +49,22 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Tobin tax | 0,2% su tutti gli acquisti (scelta prudenziale) | confermata |
 | Benchmark | FTSE MIB e portafoglio equipesato | confermata |
 
+## Pulizia dei dati e holdout (incremento 3)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Ordine | Prima si sigilla l'holdout, poi si pulisce solo lo sviluppo. L'holdout si pulisce con le stesse regole solo nell'incremento 13 | confermata |
+| Dove sta l'holdout | La copia completa del download è sigillata in `data/holdout/`; `data/raw/` tiene solo lo sviluppo, quindi nessun file fuori dall'holdout ha date dal 2025 | confermata |
+| Fine dello sviluppo | 5 giorni di borsa prima del 1° gennaio 2025 (con i dati attuali: 18 dicembre 2024). I 5 giorni del gap non stanno nello sviluppo | confermata |
+| Sblocco | L'holdout si legge solo con la variabile `FOREST_UNSEAL_HOLDOUT=1`, nell'incremento 13 | confermata |
+| Salti a picco | Un salto oltre il 40% che torna entro il 20% del prezzo precedente entro 5 giorni è un errore: quei giorni diventano mancanti | confermata |
+| Raggruppamenti non rettificati | Un salto persistente di almeno 4 volte: si tiene solo la storia dopo l'ultimo | confermata |
+| Altri salti oltre il 40% | Restano nei dati, con un elenco e un grafico per il controllo a occhio | confermata |
+| AUTME.MI ed EPH.MI | Restano nei dati, nonostante i salti sospetti del 2024 | confermata |
+| Sospensioni | Almeno 20 giorni di fila a volume zero: quei giorni diventano mancanti | confermata |
+| Dividendi futuri | La chiusura aggiustata dello sviluppo è riscalata per coincidere con la chiusura reale nell'ultimo giorno valido di ogni titolo | confermata |
+| Titoli acquistabili | Data per data: controvalore mediano dei 252 giorni precedenti di almeno 100.000 € e almeno 504 giorni (2 anni) di storia valida. I modelli si addestrano su tutti i titoli | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

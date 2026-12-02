@@ -13,7 +13,20 @@ data:
 
 holdout:
   start: "2025-01-01"           # tutto da qui in poi è sigillato fino all'ok finale dell'utente
-  gap_days: 5                   # separazione pari all'orizzonte di previsione più lungo
+  gap_days: 5                   # giorni di borsa scartati prima dell'holdout (orizzonte più lungo)
+  unseal_env: FOREST_UNSEAL_HOLDOUT   # variabile che sblocca la lettura (solo incremento 13)
+
+cleaning:                       # regole applicate allo sviluppo; all'holdout solo nell'incremento 13
+  jump_threshold: 0.40          # salto giornaliero sospetto della chiusura aggiustata
+  spike_revert_days: 5          # un salto che rientra entro questi giorni è un errore di quotazione
+  spike_revert_tolerance: 0.20  # "rientra" = torna entro il 20% del prezzo prima del salto
+  split_ratio_min: 4.0          # salto persistente di almeno 4 volte = raggruppamento non rettificato
+  suspension_min_days: 20       # giorni di fila a volume zero oltre cui il titolo è sospeso
+  review_top_jumps: 30          # quanti degli altri salti mettere nell'elenco da controllare
+
+eligibility:                    # quali titoli il backtest può comprare, data per data
+  liquidity_window_days: 252    # 12 mesi di borsa per il controvalore mediano (solo giorni passati)
+  min_history_days: 504         # 2 anni di borsa di storia valida
 
 target:
   kind: close_price             # i modelli prevedono il prezzo di chiusura futuro

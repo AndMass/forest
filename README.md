@@ -17,6 +17,17 @@ python scripts/check_env.py      # verifica librerie e acceleratore (MPS su Mac 
 pytest
 ```
 
+## Dati
+
+```bash
+python scripts/download_data.py           # scarica 20 anni da Yahoo e sigilla l'holdout
+python scripts/prepare_data.py --charts   # pulisce lo sviluppo e prepara i report
+```
+
+Il download mette la copia completa in `data/holdout/` (sigillata) e lascia in `data/raw/` solo
+lo sviluppo. La preparazione scrive `data/processed/dev.parquet` e i report in
+`artifacts/reports/data_preparation/`.
+
 ## Struttura
 
 ```
@@ -25,6 +36,8 @@ src/forest/            pacchetto Python
   config.py            caricamento e validazione della configurazione
   paths.py             cartelle di dati e risultati
   device.py            scelta dell'acceleratore (mps, cuda, cpu)
+  data/                elenco titoli, download, controlli, holdout e pulizia
+  reports/             grafici dai dati di sviluppo
 scripts/               comandi da lanciare a mano
 tests/                 test automatici (pytest)
 docs/                  decisioni e report
@@ -37,8 +50,8 @@ artifacts/             modelli addestrati e risultati, non versionati
 | # | Incremento | Stato |
 |---|------------|-------|
 | 1 | Struttura del progetto | completato |
-| 2 | Universo dei titoli e download OHLCV da Yahoo Finance | in revisione |
-| 3 | Pulizia dei dati e separazione dell'holdout | |
+| 2 | Universo dei titoli e download OHLCV da Yahoo Finance | completato |
+| 3 | Pulizia dei dati e separazione dell'holdout | in revisione |
 | 4 | Motore di backtest (expanding e rolling) con strategie di riferimento | |
 | 5 | LSTM | |
 | 6 | GRU | |
