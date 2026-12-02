@@ -4,7 +4,7 @@
 one, the default: it keeps cash, positions and open orders in a JSON file and executes
 the orders at the next open with the same costs and taxes as the backtest (commission
 with minimum and maximum, Tobin tax on purchases, 26% on realized gains with the loss
-carryforward, 26% on dividends). Directa arrives with increments 15 and 16.
+carryforward, 26% on dividends). Directa is in directa.py (read-only until increment 16).
 
 Differences from the backtest engine, because real orders are fixed the evening before:
 - an order has a limit: a purchase whose open is above the limit, or a sale whose open
@@ -72,7 +72,7 @@ class Broker(Protocol):
 
     def account(self) -> Account: ...
 
-    def open_orders(self) -> list[Order]: ...
+    def open_order_ids(self) -> list[str]: ...
 
     def known_order_ids(self) -> set[str]:
         """Every order id the broker has ever received, open or not."""
@@ -119,6 +119,9 @@ class PaperBroker:
 
     def open_orders(self) -> list[Order]:
         return [Order.from_dict(o) for o in self.state["open_orders"]]
+
+    def open_order_ids(self) -> list[str]:
+        return [o["order_id"] for o in self.state["open_orders"]]
 
     def known_order_ids(self) -> set[str]:
         return set(self.state["known_ids"])

@@ -369,7 +369,7 @@ class Pipeline:
             "stop": self.stopped(),
             "cash": round(account.cash, 2),
             "positions": {t: p.shares for t, p in sorted(account.positions.items())},
-            "open_orders": [o.order_id for o in self.broker.open_orders()],
+            "open_orders": self.broker.open_order_ids(),
             "last_rebalance": self._state().get("last_rebalance"),
             "latest_proposal": None,
         }

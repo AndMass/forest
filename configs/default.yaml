@@ -212,3 +212,10 @@ live:                           # incremento 14: pipeline giornaliera di trading
     max_daily_move: 0.25        # blocco se un titolo ordinato si è mosso più del 25% nell'ultima seduta
     max_volume_share: 0.01      # blocco se la quantità supera l'1% del volume medio giornaliero
     volume_window_days: 20      # sedute su cui si misura il volume medio
+  directa:                      # incremento 15: Darwin aperto e collegato sul Mac, porte locali dell'API
+    host: 127.0.0.1             # solo il computer stesso: il codice rifiuta indirizzi esterni
+    trading_port: 10002         # porta ordini, conto e portafoglio (10001 prezzi e 10003 storico non servono)
+    timeout_seconds: 5          # attesa massima di una risposta
+    idle_seconds: 0.5           # una lista è finita quando Darwin tace per mezzo secondo
+    ticker_suffix: ".MI"        # codice Directa = ticker Yahoo senza ".MI" (ENI.MI -> ENI)
+    ticker_overrides: {}        # eccezioni trovate con check-directa, per esempio {"XYZ.MI": "XYZ1"}

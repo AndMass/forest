@@ -85,10 +85,12 @@ uv run python scripts/live.py confirm                  # mostra la proposta e ch
 uv run python scripts/live.py send                     # invia gli ordini confermati
 uv run python scripts/live.py replay --start 2024-01-02 --end 2024-12-18  # molti giorni di fila
 uv run python scripts/live.py stop --reason "..."      # kill switch: annulla e blocca tutto
+uv run python scripts/live.py check-directa            # legge il conto Directa da Darwin, senza ordini
 ```
 
-Per ora c'è solo il broker simulato, sui dati di sviluppo: niente Directa, niente soldi veri,
-niente dati dal 2025. Registro degli ordini, proposte e log stanno in `~/forest-live`, fuori dal
+Per ora c'è il broker simulato, sui dati di sviluppo, e la lettura del conto Directa da Darwin
+([docs/incremento-15-note.md](docs/incremento-15-note.md)): nessun ordine verso Directa, niente
+soldi veri, niente dati dal 2025. Registro degli ordini, proposte e log stanno in `~/forest-live`, fuori dal
 repository. Flusso, limiti di sicurezza e kill switch sono spiegati in
 [docs/incremento-14-note.md](docs/incremento-14-note.md). Si passa ai soldi veri solo dopo la
 validazione sull'holdout e la conferma esplicita dell'utente.
@@ -131,8 +133,8 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 11 | Combinazioni: media, stacking, filtro BOCPD | |
 | 12 | Report dei risultati | |
 | 13 | Validazione sull'holdout, solo dopo approvazione esplicita | |
-| 14 | Pipeline giornaliera di trading in simulazione: proposte, conferma, limiti, kill switch, registro | in revisione |
-| 15 | Directa in sola lettura (Darwin): conto, portafoglio, ordini, riconciliazione | |
+| 14 | Pipeline giornaliera di trading in simulazione: proposte, conferma, limiti, kill switch, registro | completato |
+| 15 | Directa in sola lettura (Darwin): conto, portafoglio, ordini, riconciliazione | in revisione |
 | 16 | Ordini veri su Directa in modalità conferma, primo test con una sola azione | |
 | 17 | Esecuzione automatica e avvio pianificato sul Mac | |
 | 18 | Dopo il 13: dati di oggi e reti riaddestrate fino a oggi | |
