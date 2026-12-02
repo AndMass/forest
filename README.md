@@ -39,10 +39,12 @@ Scrive metriche, curve di valore, operazioni e grafico in `artifacts/backtests/b
 ```bash
 python scripts/benchmark_device.py        # cpu o mps: dove l'LSTM si addestra più in fretta
 python scripts/run_model.py --model lstm  # addestra walk-forward e fa il backtest del modello
+python scripts/run_model.py --model neuralprophet
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
-[docs/incremento-5-note.md](docs/incremento-5-note.md).
+[docs/incremento-5-note.md](docs/incremento-5-note.md) e, per NeuralProphet,
+[docs/incremento-9-note.md](docs/incremento-9-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`.
@@ -58,7 +60,7 @@ src/forest/            pacchetto Python
   device.py            scelta dell'acceleratore (mps, cuda, cpu)
   data/                elenco titoli, download, controlli, holdout e pulizia
   backtest/            finestre walk-forward, portafoglio, tasse, metriche, strategie di riferimento
-  models/              modelli di previsione (LSTM)
+  models/              modelli di previsione (LSTM, NeuralProphet)
   reports/             grafici dai dati di sviluppo e dai backtest
 scripts/               comandi da lanciare a mano
 tests/                 test automatici (pytest)
@@ -79,7 +81,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 6 | GRU | |
 | 7 | TFT (pytorch-forecasting) | |
 | 8 | DeepAR (pytorch-forecasting) | |
-| 9 | NeuralProphet | |
+| 9 | NeuralProphet | in revisione (codice pronto, addestramento sul Mac) |
 | 10 | BOCPD come filtro di regime | |
 | 11 | Combinazioni: media, stacking, filtro BOCPD | |
 | 12 | Report dei risultati | |

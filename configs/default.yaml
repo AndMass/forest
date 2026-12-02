@@ -47,6 +47,18 @@ models:
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     device: null                # null = compute.device; misura con scripts/benchmark_device.py
+  neuralprophet:                # incremento 9: AR-Net globale sui rendimenti, sedute numerate in
+                                # fila, senza trend né stagionalità
+    lookback_days: 60           # ultimi 60 rendimenti logaritmici, come l'LSTM
+    ar_layers: []               # [] = AR-Net lineare; per esempio [32, 32] = due strati nascosti
+    learning_rate: 0.001        # fisso: niente ricerca automatica del learning rate
+    batch_size: 1024
+    loss: huber                 # come l'LSTM (Huber con delta 1 sui valori standardizzati)
+    max_epochs: 50
+    patience: 5                 # stop dopo 5 epoche senza miglioramenti; si tiene la migliore
+    newer_samples_weight: 1.0   # 1 = campioni vecchi e recenti pesano uguale (NeuralProphet: 2)
+    device: cpu                 # modello piccolo: il tempo va nella preparazione dei dati in
+                                # Python, non nei calcoli. Per provare la GPU: --device mps
 
 combinations: [mean, stacking, bocpd_filter]
 

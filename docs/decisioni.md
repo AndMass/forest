@@ -99,6 +99,20 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Ripetibilità | Seme 42, una sola rete per fold | confermata |
 | Risultati | Errore contro il "prezzo invariato", accuratezza direzionale, information coefficient e backtest con costi e tasse accanto alle strategie di riferimento | confermata |
 
+## NeuralProphet (incremento 9)
+
+Il codice è pronto; l'addestramento si fa sul Mac dell'utente.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Ingresso e obiettivo | Rendimenti logaritmici giornalieri della chiusura aggiustata, come l'LSTM. Il modello prevede i rendimenti dei prossimi h giorni; prezzo previsto = chiusura di oggi × exp(somma dei rendimenti previsti) | da confermare |
+| Calendario | Sedute numerate in fila (una seduta = un giorno), senza trend né stagionalità: resta la parte autoregressiva globale (AR-Net) | da confermare |
+| Rete | AR-Net lineare sugli ultimi 60 rendimenti, un modello globale su tutti i titoli; rendimenti standardizzati con media e deviazione del solo training, uguali per tutti i titoli | da confermare |
+| Modelli | Uno per orizzonte (1 e 5 giorni) e per fold, come l'LSTM | da confermare |
+| Addestramento | Perdita Huber, AdamW con il ciclo OneCycle di NeuralProphet, learning rate fisso 0,001 (niente ricerca automatica), batch 1024, massimo 50 epoche, stop dopo 5 senza miglioramenti, si tiene l'epoca migliore; campioni vecchi e recenti con lo stesso peso; seme 42 | da confermare |
+| Calcolo | CPU anche sul Mac: il modello è piccolo e il tempo va nella preparazione dei dati in Python. MPS si può provare con `--device mps` | da confermare |
+| Buchi nei dati | Stessa regola dell'LSTM: servono 60 rendimenti validi. Un titolo con una sospensione diventa due serie separate | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

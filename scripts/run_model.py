@@ -3,6 +3,7 @@
 Usage:
     python scripts/run_model.py --model lstm                    # every window, horizon, year
     python scripts/run_model.py --model lstm --years 2012 --windows expanding --horizons 1
+    python scripts/run_model.py --model neuralprophet
 
 Predictions of each fold are cached in artifacts/models/<model>/<settings>/, so an
 interrupted run picks up where it stopped. Results go to artifacts/backtests/<model>/.
@@ -28,7 +29,7 @@ from forest.device import select_device
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
 from forest.reports.backtest import plot_equity
 
-MODELS = ("lstm",)
+MODELS = ("lstm", "neuralprophet")
 LABELS = {
     "ftse_mib": "FTSE MIB",
     "equal_weight": "Equipesato",
@@ -46,6 +47,13 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         device = select_device(device or params.device or cfg.compute.device)
         seed = cfg.compute.seed
         return params, device, lambda: RecurrentForecaster(params, "lstm", device, seed, on_epoch)
+    if model == "neuralprophet":
+        from forest.models.neural_prophet import NeuralProphetForecaster
+
+        params = cfg.models.neuralprophet
+        device = select_device(device or params.device or cfg.compute.device)
+        seed = cfg.compute.seed
+        return params, device, lambda: NeuralProphetForecaster(params, device, seed, on_epoch)
     raise ValueError(f"unknown model {model}")
 
 
