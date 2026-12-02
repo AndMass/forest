@@ -77,6 +77,22 @@ Scrive regimi, periodi fuori mercato e confronto con e senza filtro in
 `artifacts/backtests/regime_filter/`. Come funziona il filtro è spiegato in
 [docs/incremento-10-note.md](docs/incremento-10-note.md).
 
+## Trading giornaliero
+
+```bash
+uv run python scripts/live.py plan --date 2024-06-03   # proposta della sera: classifica e ordini
+uv run python scripts/live.py confirm                  # mostra la proposta e chiede si/no
+uv run python scripts/live.py send                     # invia gli ordini confermati
+uv run python scripts/live.py replay --start 2024-01-02 --end 2024-12-18  # molti giorni di fila
+uv run python scripts/live.py stop --reason "..."      # kill switch: annulla e blocca tutto
+```
+
+Per ora c'è solo il broker simulato, sui dati di sviluppo: niente Directa, niente soldi veri,
+niente dati dal 2025. Registro degli ordini, proposte e log stanno in `~/forest-live`, fuori dal
+repository. Flusso, limiti di sicurezza e kill switch sono spiegati in
+[docs/incremento-14-note.md](docs/incremento-14-note.md). Si passa ai soldi veri solo dopo la
+validazione sull'holdout e la conferma esplicita dell'utente.
+
 ## Struttura
 
 ```
@@ -89,6 +105,7 @@ src/forest/            pacchetto Python
   backtest/            finestre walk-forward, portafoglio, tasse, metriche, strategie di riferimento
   models/              modelli di previsione (LSTM, GRU, TFT, DeepAR, NeuralProphet) e loro combinazioni
   regime/              BOCPD e filtro di regime sulle classifiche
+  live/                pipeline giornaliera: proposte, conferma, limiti, registro, broker simulato
   reports/             grafici dai dati di sviluppo e dai backtest
 scripts/               comandi da lanciare a mano
 tests/                 test automatici (pytest)
@@ -114,5 +131,10 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 11 | Combinazioni: media, stacking, filtro BOCPD | |
 | 12 | Report dei risultati | |
 | 13 | Validazione sull'holdout, solo dopo approvazione esplicita | |
+| 14 | Pipeline giornaliera di trading in simulazione: proposte, conferma, limiti, kill switch, registro | in revisione |
+| 15 | Directa in sola lettura (Darwin): conto, portafoglio, ordini, riconciliazione | |
+| 16 | Ordini veri su Directa in modalità conferma, primo test con una sola azione | |
+| 17 | Esecuzione automatica e avvio pianificato sul Mac | |
+| 18 | Dopo il 13: dati di oggi e reti riaddestrate fino a oggi | |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).

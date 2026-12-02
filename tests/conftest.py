@@ -55,3 +55,46 @@ def random_panel():
         {"date": dates, "ticker": "FTSEMIB.MI", "close": close.mean(axis=1).to_numpy() * 1000}
     )
     return panel, benchmark
+
+
+def synthetic_market(n_days: int = 320, n_tickers: int = 12, seed: int = 0):
+    """MarketData for the live pipeline: prices around 20 €, open close to the previous
+    close, one million shares a day, every stock tradable."""
+    from forest.live.market import MarketData
+
+    rng = np.random.default_rng(seed)
+    dates = pd.bdate_range("2023-01-02", periods=n_days)
+    tickers = [f"T{i:02d}.MI" for i in range(n_tickers)]
+    drift = np.linspace(-0.001, 0.002, n_tickers)
+    steps = drift + rng.normal(0.0, 0.01, size=(n_days, n_tickers))
+    close = pd.DataFrame(20 * np.exp(np.cumsum(steps, axis=0)), index=dates, columns=tickers)
+    gap = 1 + rng.normal(0.0, 0.002, size=close.shape)
+    open_ = (close.shift(1) * gap).fillna(close)
+    panel = Panel(
+        open=open_,
+        close=close,
+        adj_close=close.copy(),
+        dividends=pd.DataFrame(0.0, index=dates, columns=tickers),
+        tradable=pd.DataFrame(True, index=dates, columns=tickers),
+    )
+    volume = pd.DataFrame(1_000_000.0, index=dates, columns=tickers)
+    return MarketData(panel=panel, volume=volume)
+
+
+@pytest.fixture
+def make_market():
+    return synthetic_market
+
+
+@pytest.fixture
+def live_setup(tmp_path):
+    """Project config with a 20-day momentum and a live config writing under tmp_path."""
+    from dataclasses import replace
+
+    from forest.config import load_config
+    from forest.live.config import load_live_config
+
+    cfg = load_config()
+    cfg = replace(cfg, baselines=replace(cfg.baselines, momentum_lookback_days=20))
+    live = replace(load_live_config(), state_dir=tmp_path / "forest-live")
+    return cfg, live
