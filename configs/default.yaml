@@ -59,6 +59,23 @@ models:
     patience: 5
     device: null                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
+  tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting
+    lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
+                                # una rete per fold serve entrambi gli orizzonti: prevede i rendimenti
+                                # dei 5 giorni successivi; orizzonte h = somma delle prime h mediane
+    hidden_size: 32
+    attention_heads: 2
+    hidden_continuous_size: 8   # dimensione delle variabili continue (valore predefinito)
+    dropout: 0.1
+    learning_rate: 0.001        # ottimizzatore Adam
+    gradient_clip: 0.1
+    quantiles: [0.1, 0.5, 0.9]  # perdita a quantili; la previsione è la mediana
+    batch_size: 512
+    batches_per_epoch: 200      # batch scelti a caso a ogni epoca (circa 100.000 finestre)
+    max_epochs: 30
+    patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
+    num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
+    device: null                # null = compute.device; misura con scripts/benchmark_tft.py
 
 combinations:                   # incremento 11: combina le previsioni già salvate dai modelli
   methods: [mean, stacking, bocpd_filter]
