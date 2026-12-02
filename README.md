@@ -7,21 +7,27 @@ parametri in [configs/default.yaml](configs/default.yaml).
 
 ## Installazione
 
-Serve Python 3.11 o 3.12 (NeuralProphet non supporta ancora la 3.13).
+L'ambiente si gestisce con [uv](https://docs.astral.sh/uv/). uv installa da solo Python 3.11
+(fissato in `.python-version`: NeuralProphet non supporta ancora la 3.13) e le versioni esatte
+delle librerie bloccate in `uv.lock`, valide per Mac Apple Silicon e Linux.
 
 ```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[models,dev]"   # solo ".[dev]" se non servono i modelli
-python scripts/check_env.py      # verifica librerie e acceleratore (MPS su Mac Apple Silicon)
-pytest
+brew install uv                       # una volta sola, oppure con l'installer di astral.sh
+uv sync                               # crea .venv con Python 3.11 e tutte le librerie
+uv run python scripts/check_env.py    # verifica librerie e acceleratore (MPS su Mac Apple Silicon)
+uv run pytest
 ```
+
+Le librerie sono in due gruppi: `dev` (pytest, ruff) e `models` (torch, lightning,
+pytorch-forecasting, NeuralProphet, scikit-learn). `uv sync` li installa entrambi; senza i
+modelli: `uv sync --no-group models`. `uv run` aggiorna l'ambiente se `uv.lock` è cambiato,
+quindi non serve attivare la venv. Per aggiornare le librerie: `uv lock --upgrade`, poi i test.
 
 ## Dati
 
 ```bash
-python scripts/download_data.py           # scarica 20 anni da Yahoo e sigilla l'holdout
-python scripts/prepare_data.py --charts   # pulisce lo sviluppo e prepara i report
+uv run python scripts/download_data.py           # scarica 20 anni da Yahoo e sigilla l'holdout
+uv run python scripts/prepare_data.py --charts   # pulisce lo sviluppo e prepara i report
 ```
 
 Il download mette la copia completa in `data/holdout/` (sigillata) e lascia in `data/raw/` solo
@@ -31,18 +37,18 @@ lo sviluppo. La preparazione scrive `data/processed/dev.parquet` e i report in
 ## Backtest
 
 ```bash
-python scripts/run_baselines.py           # strategie di riferimento sui dati di sviluppo
+uv run python scripts/run_baselines.py           # strategie di riferimento sui dati di sviluppo
 ```
 
 Scrive metriche, curve di valore, operazioni e grafico in `artifacts/backtests/baselines/`.
 
 ```bash
-python scripts/benchmark_device.py        # cpu o mps: dove LSTM e GRU si addestrano più in fretta
-python scripts/run_model.py --model lstm  # addestra walk-forward e fa il backtest del modello
-python scripts/run_model.py --model gru   # lo stesso per il GRU
-python scripts/benchmark_deepar.py        # cpu o mps per DeepAR, meno di un minuto
-python scripts/run_model.py --model deepar  # lo stesso per DeepAR
-python scripts/run_model.py --model neuralprophet  # NeuralProphet, su CPU
+uv run python scripts/benchmark_device.py        # cpu o mps: dove LSTM e GRU si addestrano più in fretta
+uv run python scripts/run_model.py --model lstm  # addestra walk-forward e fa il backtest del modello
+uv run python scripts/run_model.py --model gru   # lo stesso per il GRU
+uv run python scripts/benchmark_deepar.py        # cpu o mps per DeepAR, meno di un minuto
+uv run python scripts/run_model.py --model deepar  # lo stesso per DeepAR
+uv run python scripts/run_model.py --model neuralprophet  # NeuralProphet, su CPU
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
@@ -55,7 +61,7 @@ Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione i
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`.
 
 ```bash
-python scripts/run_combinations.py        # media, stacking e filtro BOCPD sulle previsioni salvate
+uv run python scripts/run_combinations.py        # media, stacking e filtro BOCPD sulle previsioni salvate
 ```
 
 Non addestra nulla e gira in pochi minuti sulla CPU; risultati in
@@ -64,7 +70,7 @@ Non addestra nulla e gira in pochi minuti sulla CPU; risultati in
 Le regole del backtest e i risultati sono in [docs/incremento-4-note.md](docs/incremento-4-note.md).
 
 ```bash
-python scripts/run_regime_filter.py       # regimi BOCPD e filtro sul momentum
+uv run python scripts/run_regime_filter.py       # regimi BOCPD e filtro sul momentum
 ```
 
 Scrive regimi, periodi fuori mercato e confronto con e senza filtro in

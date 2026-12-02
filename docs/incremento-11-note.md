@@ -68,11 +68,10 @@ Non si addestra nulla: lo script legge le previsioni salvate e gira sulla CPU, i
 (il tempo va quasi tutto nei backtest). Prima servono le previsioni dei modelli:
 
 ```bash
-source .venv/bin/activate
-python scripts/run_model.py --model lstm      # se non l'hai già fatto
-python scripts/run_model.py --model gru
-python scripts/run_combinations.py --models lstm gru   # finché gli altri modelli non sono pronti
-python scripts/run_combinations.py                     # con tutti e cinque i modelli
+uv run python scripts/run_model.py --model lstm      # se non l'hai già fatto
+uv run python scripts/run_model.py --model gru
+uv run python scripts/run_combinations.py --models lstm gru   # finché gli altri modelli non sono pronti
+uv run python scripts/run_combinations.py                     # con tutti e cinque i modelli
 ```
 
 Altre opzioni: `--windows expanding`, `--horizons 5`, `--no-regime-filter` e

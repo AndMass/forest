@@ -13,7 +13,7 @@ sul Mac, come deciso.
   sceglie il device. Anche questo serve a DeepAR.
 - `src/forest/models/tft.py`: il TFT con `fit` e `predict`, come l'LSTM.
 - `scripts/benchmark_tft.py`: misura in meno di un minuto la velocità su CPU e MPS.
-- `python scripts/run_model.py --model tft`: lo stesso comando dell'LSTM.
+- `uv run python scripts/run_model.py --model tft`: lo stesso comando dell'LSTM.
 
 ## Come funziona
 
@@ -36,14 +36,13 @@ sul Mac, come deciso.
 
 ```bash
 cd ~/projects/forest
-git fetch origin && git checkout claude/project-thread-r7054r   # finché la PR non è unita
-source .venv/bin/activate
-pip install -e ".[models,dev]"
-python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
-python scripts/prepare_data.py
-python scripts/benchmark_tft.py           # meno di un minuto: CPU o MPS? bastano 4 worker?
-python scripts/run_model.py --model tft --years 2012 --windows expanding   # prova: una rete
-python scripts/run_model.py --model tft   # tutto: 2 finestre x 2 orizzonti x 13 anni = 25 reti
+git checkout main && git pull
+uv sync                                          # Python 3.11 e librerie da uv.lock
+uv run python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
+uv run python scripts/prepare_data.py
+uv run python scripts/benchmark_tft.py           # meno di un minuto: CPU o MPS? bastano 4 worker?
+uv run python scripts/run_model.py --model tft --years 2012 --windows expanding   # prova: una rete
+uv run python scripts/run_model.py --model tft   # tutto: 2 finestre x 2 orizzonti x 13 anni = 25 reti
 ```
 
 Il comando stampa ogni epoca. Se si interrompe, rilanciarlo riprende dalla cache. La prova

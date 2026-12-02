@@ -54,8 +54,8 @@ result = simulate(panel, scores, rebalance, cfg.backtest, start, end)
 In locale, sui dati di sviluppo (circa un minuto sulla CPU del Mac, senza torch):
 
 ```bash
-python scripts/run_regime_filter.py                              # regimi e filtro sul momentum
-python scripts/run_regime_filter.py --actions cash freeze reduce # confronta anche le azioni
+uv run python scripts/run_regime_filter.py                              # regimi e filtro sul momentum
+uv run python scripts/run_regime_filter.py --actions cash freeze reduce # confronta anche le azioni
 ```
 
 Scrive in `artifacts/backtests/regime_filter/`:

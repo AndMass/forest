@@ -32,26 +32,33 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 ## Ambiente
 
 - Mac M2 Pro con 16 GB di memoria unificata: l'acceleratore è MPS (`compute.device: auto`).
-- Python 3.11 in `.venv`: `source .venv/bin/activate`.
+- Ambiente gestito con uv: Python 3.11 in `.python-version`, librerie bloccate in `uv.lock`
+  (versionato). `uv sync` crea `.venv`; i comandi si lanciano con `uv run`, senza attivarla.
+  Dopo ogni modifica alle dipendenze in `pyproject.toml` lancia `uv lock` e versiona `uv.lock`.
+- Dipendenze in due gruppi: `dev` (pytest, ruff) e `models` (torch & co.), installati entrambi
+  di default. Nel cloud usa `export UV_NO_GROUP=models`: i test non richiedono torch, e torch
+  per Linux scarica gigabyte di librerie CUDA.
 - NeuralProphet 0.9 impone numpy < 2, pandas < 3, pyarrow < 25 e Python ≤ 3.12. Non alzare
   questi limiti senza averlo verificato.
 
 ## Comandi
 
 ```bash
-python scripts/check_env.py                 # librerie e acceleratore
-python scripts/download_data.py             # download e sigillo dell'holdout
-python scripts/prepare_data.py --charts     # pulizia dello sviluppo e report
-python scripts/run_baselines.py             # backtest delle strategie di riferimento
-python scripts/benchmark_device.py          # cpu o mps per LSTM e GRU, pochi secondi
-python scripts/run_model.py --model lstm    # training walk-forward e backtest (anche --model gru)
-python scripts/benchmark_deepar.py          # cpu o mps per DeepAR, meno di un minuto
-python scripts/run_model.py --model deepar  # DeepAR: una rete per fold per entrambi gli orizzonti
-python scripts/run_regime_filter.py         # regimi BOCPD e filtro sul momentum
-python scripts/run_combinations.py          # media, stacking e filtro BOCPD sulle previsioni salvate
-pytest                                      # test
-ruff check . && ruff format --check .      # lint, come nella CI
+uv sync                                              # ambiente da uv.lock (nel cloud: UV_NO_GROUP=models)
+uv run python scripts/check_env.py                   # librerie e acceleratore
+uv run python scripts/download_data.py               # download e sigillo dell'holdout
+uv run python scripts/prepare_data.py --charts       # pulizia dello sviluppo e report
+uv run python scripts/run_baselines.py               # backtest delle strategie di riferimento
+uv run python scripts/benchmark_device.py            # cpu o mps per LSTM e GRU, pochi secondi
+uv run python scripts/run_model.py --model lstm      # training walk-forward e backtest (anche --model gru)
+uv run python scripts/benchmark_deepar.py            # cpu o mps per DeepAR, meno di un minuto
+uv run python scripts/run_model.py --model deepar    # DeepAR: una rete per fold per entrambi gli orizzonti
+uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
+uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
+uv run pytest                                        # test
+uv run ruff check . && uv run ruff format --check .  # lint, come nella CI
 ```
 
-La CI di GitHub installa solo `.[dev]`: i test devono girare senza torch e senza rete.
+La CI di GitHub installa solo il gruppo `dev` (`UV_NO_GROUP=models`): i test devono girare
+senza torch e senza rete.
 Per il download usa dati finti o mock di yfinance nei test.
