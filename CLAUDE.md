@@ -45,6 +45,8 @@ python scripts/prepare_data.py --charts     # pulizia dello sviluppo e report
 python scripts/run_baselines.py             # backtest delle strategie di riferimento
 python scripts/benchmark_device.py          # cpu o mps per LSTM e GRU, pochi secondi
 python scripts/run_model.py --model lstm    # training walk-forward e backtest (anche --model gru)
+python scripts/benchmark_deepar.py          # cpu o mps per DeepAR, meno di un minuto
+python scripts/run_model.py --model deepar  # DeepAR: una rete per fold per entrambi gli orizzonti
 pytest                                      # test
 ruff check . && ruff format --check .      # lint, come nella CI
 ```

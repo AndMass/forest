@@ -123,6 +123,21 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | confermata |
 | Mac | MPS con ripiego sulla CPU per le operazioni non supportate, float32, 4 processi per preparare i batch; `scripts/benchmark_tft.py` misura CPU e MPS prima del run completo | confermata |
 
+## DeepAR (incremento 8)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Libreria | DeepAR di pytorch-forecasting, con i dati e l'addestramento comuni al TFT (`pf_data.py`, `pf_train.py`) | confermata |
+| Ingresso e obiettivo | Come l'LSTM: rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo né calendario. Tutti i titoli, anche non acquistabili. Prezzo previsto = chiusura di oggi × exp(rendimento previsto) | da confermare |
+| Orizzonti | Una rete per fold per entrambi gli orizzonti: DeepAR prevede un giorno alla volta e riusa la propria previsione per il giorno dopo; orizzonte 1 = il primo giorno, orizzonte 5 = la somma dei cinque | da confermare |
+| Distribuzione | Normale: la rete prevede media e volatilità del rendimento di ogni giorno, e la perdita è la verosimiglianza | da confermare |
+| Previsione | "Percorso medio": a ogni passo la media prevista diventa l'ingresso del passo dopo, senza campioni casuali. A 1 giorno è la media esatta | da confermare |
+| Scala | Ogni finestra è divisa per la deviazione standard dei propri 60 rendimenti (senza togliere la media); la rete riceve anche il logaritmo di quella volatilità. Nessuna statistica viene da fuori della finestra | da confermare |
+| Architettura | 2 strati LSTM da 64 unità, dropout 0,2, Adam con passo 0,001, gradient clipping 0,1, batch da 1024: come l'LSTM, più il clipping degli esempi di pytorch-forecasting | da confermare |
+| Epoche | Tutto il training a ogni epoca, massimo 50 epoche, stop dopo 5 senza miglioramenti in validazione; si tengono i pesi della miglior epoca. `batches_per_epoch` permette di limitare le epoche come nel TFT | da confermare |
+| Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | da confermare |
+| Mac | MPS con ripiego sulla CPU, float32, 4 processi per preparare i batch; niente compattazione delle sequenze (tutte lunghe uguali) e niente campionamenti per il log durante il training. `scripts/benchmark_deepar.py` misura CPU e MPS prima del run completo | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
