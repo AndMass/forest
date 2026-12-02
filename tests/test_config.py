@@ -77,3 +77,37 @@ def test_empty_horizons_are_rejected(cfg):
     bad = replace(cfg, target=replace(cfg.target, horizons_days=()))
     with pytest.raises(ConfigError, match="horizons_days"):
         validate(bad)
+
+
+def test_increment_4_decisions_are_encoded(cfg):
+    bt = cfg.backtest
+    assert bt.execution == "next_open"
+    assert bt.sizing == "equal_entry"
+    assert bt.whole_shares is True
+    assert bt.cash_rate == 0.0
+    assert bt.costs.dividend_tax == pytest.approx(0.26)
+    assert bt.costs.loss_carryforward_years == 4
+    assert bt.risk_free_rate == 0.0
+    wf = bt.walk_forward
+    assert (wf.first_test_year, wf.last_test_year) == (2012, 2024)
+    assert wf.validation_years == 1 and wf.gap_days == 5
+    expanding = next(w for w in bt.windows if w.kind == "expanding")
+    rolling = next(w for w in bt.windows if w.kind == "rolling")
+    assert expanding.start == date(2007, 1, 1)
+    assert rolling.years == 5
+    assert cfg.baselines.momentum_lookback_days == 252
+    assert cfg.baselines.forecast == "random_walk"
+
+
+def test_test_years_inside_the_holdout_are_rejected(cfg):
+    wf = replace(cfg.backtest.walk_forward, last_test_year=2025)
+    bad = replace(cfg, backtest=replace(cfg.backtest, walk_forward=wf))
+    with pytest.raises(ConfigError, match="last_test_year"):
+        validate(bad)
+
+
+def test_walk_forward_gap_shorter_than_horizon_is_rejected(cfg):
+    wf = replace(cfg.backtest.walk_forward, gap_days=2)
+    bad = replace(cfg, backtest=replace(cfg.backtest, walk_forward=wf))
+    with pytest.raises(ConfigError, match="walk_forward.gap_days"):
+        validate(bad)

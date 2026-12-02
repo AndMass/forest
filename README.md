@@ -28,6 +28,15 @@ Il download mette la copia completa in `data/holdout/` (sigillata) e lascia in `
 lo sviluppo. La preparazione scrive `data/processed/dev.parquet` e i report in
 `artifacts/reports/data_preparation/`.
 
+## Backtest
+
+```bash
+python scripts/run_baselines.py           # strategie di riferimento sui dati di sviluppo
+```
+
+Scrive metriche, curve di valore, operazioni e grafico in `artifacts/backtests/baselines/`.
+Le regole del backtest e i risultati sono in [docs/incremento-4-note.md](docs/incremento-4-note.md).
+
 ## Struttura
 
 ```
@@ -37,7 +46,8 @@ src/forest/            pacchetto Python
   paths.py             cartelle di dati e risultati
   device.py            scelta dell'acceleratore (mps, cuda, cpu)
   data/                elenco titoli, download, controlli, holdout e pulizia
-  reports/             grafici dai dati di sviluppo
+  backtest/            finestre walk-forward, portafoglio, tasse, metriche, strategie di riferimento
+  reports/             grafici dai dati di sviluppo e dai backtest
 scripts/               comandi da lanciare a mano
 tests/                 test automatici (pytest)
 docs/                  decisioni e report
@@ -51,8 +61,8 @@ artifacts/             modelli addestrati e risultati, non versionati
 |---|------------|-------|
 | 1 | Struttura del progetto | completato |
 | 2 | Universo dei titoli e download OHLCV da Yahoo Finance | completato |
-| 3 | Pulizia dei dati e separazione dell'holdout | in revisione |
-| 4 | Motore di backtest (expanding e rolling) con strategie di riferimento | |
+| 3 | Pulizia dei dati e separazione dell'holdout | completato |
+| 4 | Motore di backtest (expanding e rolling) con strategie di riferimento | in revisione |
 | 5 | LSTM | |
 | 6 | GRU | |
 | 7 | TFT (pytorch-forecasting) | |

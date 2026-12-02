@@ -42,6 +42,7 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 python scripts/check_env.py                 # librerie e acceleratore
 python scripts/download_data.py             # download e sigillo dell'holdout
 python scripts/prepare_data.py --charts     # pulizia dello sviluppo e report
+python scripts/run_baselines.py             # backtest delle strategie di riferimento
 pytest                                      # test
 ruff check . && ruff format --check .      # lint, come nella CI
 ```

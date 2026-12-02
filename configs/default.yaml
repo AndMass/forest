@@ -42,11 +42,23 @@ combinations: [mean, stacking, bocpd_filter]
 backtest:
   side: long_only
   top_n: 10
-  rebalance: every_horizon      # ogni giorno per l'orizzonte 1, ogni settimana per il 5
+  rebalance: every_horizon      # ogni giorno per l'orizzonte 1, ogni 5 giorni di borsa per il 5
+  execution: next_open          # ordini decisi con la chiusura, eseguiti all'apertura del giorno dopo
+  sizing: equal_entry           # ogni titolo entra con 1/top_n del portafoglio; si scambiano solo
+                                # i titoli che entrano ed escono, gli altri non si toccano
+  whole_shares: true            # solo azioni intere
+  cash_rate: 0.0                # la liquidità non investita non rende
+  prices: real_close_cash_dividends  # chiusura reale + dividendi in contanti al netto della tassa
   windows:
     - kind: expanding
+      start: "2007-01-01"       # il training parte sempre da qui
     - kind: rolling
-      years: 5
+      years: 5                  # training + validazione = i 5 anni prima dell'anno di test
+  walk_forward:
+    first_test_year: 2012
+    last_test_year: 2024        # l'ultimo anno di test finisce con lo sviluppo
+    validation_years: 1         # l'ultimo anno prima del test fa da validazione
+    gap_days: 5                 # giorni di borsa scartati tra training, validazione e test
   retrain_every: yearly
   initial_capital_eur: 10000
   costs:
@@ -56,7 +68,17 @@ backtest:
     capital_gains_tax: 0.26     # sulle plusvalenze realizzate
     loss_carryforward_years: 4  # zainetto fiscale
     financial_transaction_tax: 0.002  # Tobin tax 0,2%, applicata a tutti gli acquisti
-  metrics: [sharpe, cagr, max_drawdown, directional_accuracy, information_coefficient]
+    dividend_tax: 0.26          # sui dividendi incassati; le minusvalenze non li compensano
+  risk_free_rate: 0.0           # tasso privo di rischio nello Sharpe
+  metrics: [sharpe, cagr, max_drawdown, directional_accuracy, information_coefficient,
+            costs, taxes, turnover]
+
+baselines:                      # strategie di riferimento (incremento 4)
+  benchmark: buy_and_hold       # FTSE MIB comprato e tenuto (indice di prezzo, senza costi)
+  equal_weight_rebalance: monthly   # tutti i titoli acquistabili in parti uguali, senza costi
+  momentum_lookback_days: 252   # i top_n titoli saliti di più negli ultimi 12 mesi,
+                                # ribilanciati come i modelli e con gli stessi costi e tasse
+  forecast: random_walk         # previsione "prezzo invariato": domani chiude come oggi
 
 compute:
   device: auto                  # auto = mps (Apple Silicon) > cuda > cpu; macchina: M2 Pro 16 GB
