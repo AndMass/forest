@@ -125,18 +125,29 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 
 ## NeuralProphet (incremento 9)
 
-Il codice è pronto; l'addestramento si fa sul Mac dell'utente.
+Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermate dall'utente il 2 dicembre 2026.
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Ingresso e obiettivo | Rendimenti logaritmici giornalieri della chiusura aggiustata, come l'LSTM. Il modello prevede i rendimenti dei prossimi h giorni; prezzo previsto = chiusura di oggi × exp(somma dei rendimenti previsti) | da confermare |
-| Calendario | Sedute numerate in fila (una seduta = un giorno), senza trend né stagionalità: resta la parte autoregressiva globale (AR-Net) | da confermare |
-| Rete | AR-Net lineare sugli ultimi 60 rendimenti, un modello globale su tutti i titoli; rendimenti standardizzati con media e deviazione del solo training, uguali per tutti i titoli | da confermare |
-| Modelli | Uno per orizzonte (1 e 5 giorni) e per fold, come l'LSTM | da confermare |
-| Addestramento | Perdita Huber, AdamW con il ciclo OneCycle di NeuralProphet, learning rate fisso 0,001 (niente ricerca automatica), batch 1024, massimo 50 epoche, stop dopo 5 senza miglioramenti, si tiene l'epoca migliore; campioni vecchi e recenti con lo stesso peso; seme 42 | da confermare |
-| Calcolo | CPU anche sul Mac: il modello è piccolo e il tempo va nella preparazione dei dati in Python. MPS si può provare con `--device mps` | da confermare |
-| Buchi nei dati | Stessa regola dell'LSTM: servono 60 rendimenti validi. Un titolo con una sospensione diventa due serie separate | da confermare |
+| Ingresso e obiettivo | Rendimenti logaritmici giornalieri della chiusura aggiustata, come l'LSTM. Il modello prevede i rendimenti dei prossimi h giorni; prezzo previsto = chiusura di oggi × exp(somma dei rendimenti previsti) | confermata |
+| Calendario | Sedute numerate in fila (una seduta = un giorno), senza trend né stagionalità: resta la parte autoregressiva globale (AR-Net) | confermata |
+| Rete | AR-Net lineare sugli ultimi 60 rendimenti, un modello globale su tutti i titoli; rendimenti standardizzati con media e deviazione del solo training, uguali per tutti i titoli | confermata |
+| Modelli | Uno per orizzonte (1 e 5 giorni) e per fold, come l'LSTM | confermata |
+| Addestramento | Perdita Huber, AdamW con il ciclo OneCycle di NeuralProphet, learning rate fisso 0,001 (niente ricerca automatica), batch 1024, massimo 50 epoche, stop dopo 5 senza miglioramenti, si tiene l'epoca migliore; campioni vecchi e recenti con lo stesso peso; seme 42 | confermata |
+| Calcolo | CPU anche sul Mac: il modello è piccolo e il tempo va nella preparazione dei dati in Python. MPS si può provare con `--device mps` | confermata |
+| Buchi nei dati | Stessa regola dell'LSTM: servono 60 rendimenti validi. Un titolo con una sospensione diventa due serie separate | confermata |
 
+## Filtro di regime BOCPD (incremento 10)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Serie osservata | Rendimento logaritmico giornaliero del FTSE MIB: un solo regime per tutto il mercato | da confermare |
+| Modello di osservazione | Gaussiano con media e varianza ignote, prior Normale-Gamma inversa debole (media 0, volatilità a priori 1% al giorno) | da confermare |
+| Hazard | Costante, durata media attesa del regime 250 giorni di borsa | da confermare |
+| Cosa attiva il filtro | Volatilità del regime corrente oltre 1,5 volte la volatilità storica dell'indice fino a quel giorno. Le regole sul rendimento negativo e sul cambio recente restano per confronto | da confermare |
+| Cosa fa il filtro | Tutto in liquidità all'apertura successiva, nessun acquisto finché dura lo stress, rientro con la classifica del giorno. Controllo giornaliero anche per l'orizzonte a 5 giorni | da confermare |
+| Isteresi | Dopo un'uscita si resta fuori almeno 5 giorni di borsa | da confermare |
+| Dove si applica | Alla classifica di qualunque modello o combinazione, senza riaddestrare; prima prova sul momentum. Online dal 2007, senza parametri stimati sui dati | da confermare |
 ## Combinazioni (incremento 11)
 
 | Decisione | Valore | Stato |

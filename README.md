@@ -60,6 +60,14 @@ Non addestra nulla e gira in pochi minuti sulla CPU; risultati in
 [docs/incremento-11-note.md](docs/incremento-11-note.md).
 Le regole del backtest e i risultati sono in [docs/incremento-4-note.md](docs/incremento-4-note.md).
 
+```bash
+python scripts/run_regime_filter.py       # regimi BOCPD e filtro sul momentum
+```
+
+Scrive regimi, periodi fuori mercato e confronto con e senza filtro in
+`artifacts/backtests/regime_filter/`. Come funziona il filtro è spiegato in
+[docs/incremento-10-note.md](docs/incremento-10-note.md).
+
 ## Struttura
 
 ```
@@ -71,6 +79,7 @@ src/forest/            pacchetto Python
   data/                elenco titoli, download, controlli, holdout e pulizia
   backtest/            finestre walk-forward, portafoglio, tasse, metriche, strategie di riferimento
   models/              modelli di previsione (LSTM, GRU, TFT, NeuralProphet) e loro combinazioni
+  regime/              BOCPD e filtro di regime sulle classifiche
   reports/             grafici dai dati di sviluppo e dai backtest
 scripts/               comandi da lanciare a mano
 tests/                 test automatici (pytest)
@@ -93,7 +102,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 8 | DeepAR (pytorch-forecasting) | |
 | 9 | NeuralProphet | in revisione (codice pronto, addestramento sul Mac) |
 | 10 | BOCPD come filtro di regime | |
-| 11 | Combinazioni: media, stacking, filtro BOCPD | in revisione |
+| 11 | Combinazioni: media, stacking, filtro BOCPD | |
 | 12 | Report dei risultati | |
 | 13 | Validazione sull'holdout, solo dopo approvazione esplicita | |
 

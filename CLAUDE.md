@@ -45,6 +45,7 @@ python scripts/prepare_data.py --charts     # pulizia dello sviluppo e report
 python scripts/run_baselines.py             # backtest delle strategie di riferimento
 python scripts/benchmark_device.py          # cpu o mps per LSTM e GRU, pochi secondi
 python scripts/run_model.py --model lstm    # training walk-forward e backtest (anche --model gru)
+python scripts/run_regime_filter.py         # regimi BOCPD e filtro sul momentum
 python scripts/run_combinations.py          # media, stacking e filtro BOCPD sulle previsioni salvate
 pytest                                      # test
 ruff check . && ruff format --check .      # lint, come nella CI
