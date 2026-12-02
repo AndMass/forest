@@ -47,6 +47,18 @@ models:
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     device: null                # null = compute.device; misura con scripts/benchmark_device.py
+  gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
+    lookback_days: 60
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.2
+    learning_rate: 0.001
+    batch_size: 1024
+    loss: huber
+    max_epochs: 50
+    patience: 5
+    device: null                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
+                                # scegli cpu o mps con scripts/benchmark_device.py --cells gru
 
 combinations: [mean, stacking, bocpd_filter]
 

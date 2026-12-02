@@ -23,6 +23,7 @@ KNOWN_EW_REBALANCE = {"monthly"}
 KNOWN_FORECAST_BASELINES = {"random_walk"}
 KNOWN_LOSSES = {"huber", "mse"}
 KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
+RECURRENT_MODELS = ("lstm", "gru")
 
 
 class ConfigError(ValueError):
@@ -94,6 +95,7 @@ class ModelsConfig:
     enabled: tuple[str, ...]
     regime_filter: str | None
     lstm: RecurrentConfig
+    gru: RecurrentConfig
 
 
 @dataclass(frozen=True)
@@ -239,6 +241,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             enabled=tuple(m["enabled"]),
             regime_filter=m.get("regime_filter"),
             lstm=_recurrent(m["lstm"]),
+            gru=_recurrent(m["gru"]),
         ),
         combinations=tuple(raw.get("combinations", ())),
         backtest=BacktestConfig(
@@ -284,6 +287,24 @@ def _parse(raw: dict[str, Any]) -> Config:
     )
 
 
+def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
+    """Errors in the settings of one recurrent model (models.lstm, models.gru)."""
+    errors = []
+    if rnn.lookback_days < 2 or rnn.hidden_size < 1 or rnn.num_layers < 1:
+        errors.append(f"models.{name}: lookback_days >= 2, hidden_size and num_layers >= 1")
+    if not 0 <= rnn.dropout < 1:
+        errors.append(f"models.{name}.dropout must be in [0, 1)")
+    if rnn.learning_rate <= 0 or rnn.batch_size < 1:
+        errors.append(f"models.{name}: learning_rate > 0 and batch_size >= 1")
+    if rnn.loss not in KNOWN_LOSSES:
+        errors.append(f"models.{name}.loss must be one of {sorted(KNOWN_LOSSES)}")
+    if rnn.max_epochs < 1 or rnn.patience < 1:
+        errors.append(f"models.{name}: max_epochs and patience must be >= 1")
+    if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
+        errors.append(f"models.{name}.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    return errors
+
+
 def validate(cfg: Config) -> None:
     """Raise ConfigError if the configuration breaks one of the agreed rules."""
     errors: list[str] = []
@@ -324,19 +345,8 @@ def validate(cfg: Config) -> None:
     unknown_models = set(cfg.models.enabled) - KNOWN_MODELS
     if unknown_models:
         errors.append(f"unknown models: {sorted(unknown_models)}")
-    rnn = cfg.models.lstm
-    if rnn.lookback_days < 2 or rnn.hidden_size < 1 or rnn.num_layers < 1:
-        errors.append("models.lstm: lookback_days >= 2, hidden_size and num_layers >= 1")
-    if not 0 <= rnn.dropout < 1:
-        errors.append("models.lstm.dropout must be in [0, 1)")
-    if rnn.learning_rate <= 0 or rnn.batch_size < 1:
-        errors.append("models.lstm: learning_rate > 0 and batch_size >= 1")
-    if rnn.loss not in KNOWN_LOSSES:
-        errors.append(f"models.lstm.loss must be one of {sorted(KNOWN_LOSSES)}")
-    if rnn.max_epochs < 1 or rnn.patience < 1:
-        errors.append("models.lstm: max_epochs and patience must be >= 1")
-    if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
-        errors.append(f"models.lstm.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    for name in RECURRENT_MODELS:
+        errors += _recurrent_errors(name, getattr(cfg.models, name))
     if cfg.compute.device not in KNOWN_DEVICES:
         errors.append(f"compute.device must be one of {sorted(KNOWN_DEVICES)}")
     unknown_combos = set(cfg.combinations) - KNOWN_COMBINATIONS
