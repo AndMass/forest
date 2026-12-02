@@ -36,9 +36,13 @@ download, che arriva oltre il 1° gennaio 2025, la sostituisce.
 
 ## Casi da guardare nel grafico
 
-- **AUTME.MI, aprile 2024**: il prezzo resta fermo a circa 14,8 € per 11 giorni e poi torna al
-  livello di prima. Sembra un errore più lungo dei 5 giorni previsti dalla regola dei picchi.
+- **AUTME.MI, aprile 2024**: il prezzo passa da 7,6 a 14,8 €, resta fermo per 11 giorni, poi
+  scende a 4,2 e 2,2 €, molto sotto il livello di partenza. Non è un picco che rientra, quindi la
+  regola dei picchi non lo prende. Potrebbe essere una distribuzione straordinaria non rettificata
+  da Yahoo (non verificato).
 - **EPH.MI, 2024**: dopo la sospensione il prezzo scende da circa 10.000 a 2 € in pochi mesi, poi
   resta piatto. Possibili raggruppamenti non rettificati sotto la soglia di 4 volte.
 
 Gli altri sembrano movimenti veri (crolli, rimbalzi, aumenti di capitale).
+
+Decisione dell'utente (2 dicembre 2026): AUTME.MI ed EPH.MI restano nei dati.

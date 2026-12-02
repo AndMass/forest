@@ -60,6 +60,7 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Salti a picco | Un salto oltre il 40% che torna entro il 20% del prezzo precedente entro 5 giorni è un errore: quei giorni diventano mancanti | confermata |
 | Raggruppamenti non rettificati | Un salto persistente di almeno 4 volte: si tiene solo la storia dopo l'ultimo | confermata |
 | Altri salti oltre il 40% | Restano nei dati, con un elenco e un grafico per il controllo a occhio | confermata |
+| AUTME.MI ed EPH.MI | Restano nei dati, nonostante i salti sospetti del 2024 | confermata |
 | Sospensioni | Almeno 20 giorni di fila a volume zero: quei giorni diventano mancanti | confermata |
 | Dividendi futuri | La chiusura aggiustata dello sviluppo è riscalata per coincidere con la chiusura reale nell'ultimo giorno valido di ogni titolo | confermata |
 | Titoli acquistabili | Data per data: controvalore mediano dei 252 giorni precedenti di almeno 100.000 € e almeno 504 giorni (2 anni) di storia valida. I modelli si addestrano su tutti i titoli | confermata |
