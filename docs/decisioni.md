@@ -65,6 +65,25 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Dividendi futuri | La chiusura aggiustata dello sviluppo è riscalata per coincidere con la chiusura reale nell'ultimo giorno valido di ogni titolo | confermata |
 | Titoli acquistabili | Data per data: controvalore mediano dei 252 giorni precedenti di almeno 100.000 € e almeno 504 giorni (2 anni) di storia valida. I modelli si addestrano su tutti i titoli | confermata |
 
+## Backtest (incremento 4)
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Esecuzione | Gli ordini si decidono con la chiusura e si eseguono all'apertura del giorno dopo. L'apertura serve solo all'esecuzione, i modelli usano solo la chiusura | confermata |
+| Pesi | Ogni titolo entra con 1/10 del portafoglio. A ogni ribilanciamento si vendono i titoli usciti e si comprano quelli entrati, gli altri non si toccano | confermata |
+| Azioni intere | Solo azioni intere; la liquidità avanzata resta in conto senza interessi | confermata |
+| Prezzi e dividendi | Il backtest usa la chiusura reale e accredita i dividendi in contanti al netto del 26% | confermata |
+| Tasse sulle plusvalenze | 26% a ogni vendita in guadagno (regime amministrato). Le minusvalenze compensano solo plusvalenze, non dividendi, fino al quarto anno successivo | confermata |
+| Anni di test | Dal 2012 al 2024, un anno alla volta, con un backtest continuo su tutto il periodo | confermata |
+| Training | Fino a fine dell'anno precedente meno 5 giorni di gap. Rolling: i 5 anni precedenti. Expanding: tutto dal 2007 | confermata |
+| Validazione | L'ultimo anno prima del test, separato dal training e dal test da 5 giorni di gap | confermata |
+| Strategie di riferimento | FTSE MIB comprato e tenuto; tutti i titoli acquistabili in parti uguali, ribilanciati ogni mese; momentum (i 10 titoli saliti di più negli ultimi 12 mesi) con gli stessi ribilanciamenti dei modelli | confermata |
+| Previsione di riferimento | "Prezzo invariato": la chiusura futura è uguale a quella di oggi | confermata |
+| Metriche aggiuntive | Commissioni e tasse pagate, rotazione del portafoglio. Sharpe con tasso privo di rischio a zero | confermata |
+| Indici di riferimento lordi | FTSE MIB ed equipesato sono indici, senza commissioni né tasse. Il momentum invece paga gli stessi costi e tasse dei modelli | confermata |
+| Titoli troppo cari | Se una sola azione costa più di 1/10 del portafoglio, si passa al titolo successivo in classifica | confermata |
+| Fine del backtest | Le posizioni aperte non si vendono: il valore finale è a prezzi di mercato e la tassa che si pagherebbe vendendo è riportata a parte | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

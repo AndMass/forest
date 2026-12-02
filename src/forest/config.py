@@ -15,6 +15,12 @@ KNOWN_MODELS = {"lstm", "gru", "tft", "deepar", "neuralprophet"}
 KNOWN_COMBINATIONS = {"mean", "stacking", "bocpd_filter"}
 KNOWN_WINDOWS = {"expanding", "rolling"}
 KNOWN_REBALANCE = {"every_horizon"}
+KNOWN_EXECUTION = {"next_open"}
+KNOWN_SIZING = {"equal_entry"}
+KNOWN_PRICES = {"real_close_cash_dividends"}
+KNOWN_BENCHMARK = {"buy_and_hold"}
+KNOWN_EW_REBALANCE = {"monthly"}
+KNOWN_FORECAST_BASELINES = {"random_walk"}
 
 
 class ConfigError(ValueError):
@@ -76,7 +82,16 @@ class ModelsConfig:
 @dataclass(frozen=True)
 class WindowConfig:
     kind: str
-    years: int | None = None
+    years: int | None = None  # rolling: years of training + validation before the test year
+    start: date | None = None  # expanding: first training day
+
+
+@dataclass(frozen=True)
+class WalkForwardConfig:
+    first_test_year: int
+    last_test_year: int
+    validation_years: int
+    gap_days: int
 
 
 @dataclass(frozen=True)
@@ -87,6 +102,13 @@ class CostsConfig:
     capital_gains_tax: float
     loss_carryforward_years: int
     financial_transaction_tax: float
+    dividend_tax: float
+
+    def commission(self, value: float) -> float:
+        """Broker commission for one order of `value` euros."""
+        return min(
+            max(self.commission_rate * value, self.commission_min_eur), self.commission_max_eur
+        )
 
 
 @dataclass(frozen=True)
@@ -94,11 +116,26 @@ class BacktestConfig:
     side: str
     top_n: int
     rebalance: str
+    execution: str
+    sizing: str
+    whole_shares: bool
+    cash_rate: float
+    prices: str
     windows: tuple[WindowConfig, ...]
+    walk_forward: WalkForwardConfig
     retrain_every: str
     initial_capital_eur: float
     costs: CostsConfig
+    risk_free_rate: float
     metrics: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class BaselinesConfig:
+    benchmark: str
+    equal_weight_rebalance: str
+    momentum_lookback_days: int
+    forecast: str
 
 
 @dataclass(frozen=True)
@@ -117,6 +154,7 @@ class Config:
     models: ModelsConfig
     combinations: tuple[str, ...]
     backtest: BacktestConfig
+    baselines: BaselinesConfig
     compute: ComputeConfig
 
 
@@ -133,6 +171,8 @@ def _parse(raw: dict[str, Any]) -> Config:
     d, h, cl, el, t, m, b = (raw[k] for k in sections)
     c = raw["compute"]
     costs = b["costs"]
+    wf = b["walk_forward"]
+    bl = raw["baselines"]
     return Config(
         data=DataConfig(
             source=d["source"],
@@ -172,7 +212,21 @@ def _parse(raw: dict[str, Any]) -> Config:
             side=b["side"],
             top_n=int(b["top_n"]),
             rebalance=b["rebalance"],
-            windows=tuple(WindowConfig(kind=w["kind"], years=w.get("years")) for w in b["windows"]),
+            execution=b["execution"],
+            sizing=b["sizing"],
+            whole_shares=bool(b["whole_shares"]),
+            cash_rate=float(b["cash_rate"]),
+            prices=b["prices"],
+            windows=tuple(
+                WindowConfig(kind=w["kind"], years=w.get("years"), start=_date(w.get("start")))
+                for w in b["windows"]
+            ),
+            walk_forward=WalkForwardConfig(
+                first_test_year=int(wf["first_test_year"]),
+                last_test_year=int(wf["last_test_year"]),
+                validation_years=int(wf["validation_years"]),
+                gap_days=int(wf["gap_days"]),
+            ),
             retrain_every=b["retrain_every"],
             initial_capital_eur=float(b["initial_capital_eur"]),
             costs=CostsConfig(
@@ -182,8 +236,16 @@ def _parse(raw: dict[str, Any]) -> Config:
                 capital_gains_tax=float(costs["capital_gains_tax"]),
                 loss_carryforward_years=int(costs["loss_carryforward_years"]),
                 financial_transaction_tax=float(costs["financial_transaction_tax"]),
+                dividend_tax=float(costs["dividend_tax"]),
             ),
+            risk_free_rate=float(b["risk_free_rate"]),
             metrics=tuple(b["metrics"]),
+        ),
+        baselines=BaselinesConfig(
+            benchmark=bl["benchmark"],
+            equal_weight_rebalance=bl["equal_weight_rebalance"],
+            momentum_lookback_days=int(bl["momentum_lookback_days"]),
+            forecast=bl["forecast"],
         ),
         compute=ComputeConfig(device=c["device"], seed=int(c["seed"])),
     )
@@ -242,19 +304,56 @@ def validate(cfg: Config) -> None:
         errors.append(f"backtest.rebalance must be one of {sorted(KNOWN_REBALANCE)}")
     if bt.initial_capital_eur <= 0:
         errors.append("backtest.initial_capital_eur must be > 0")
+    for name, value, known in (
+        ("execution", bt.execution, KNOWN_EXECUTION),
+        ("sizing", bt.sizing, KNOWN_SIZING),
+        ("prices", bt.prices, KNOWN_PRICES),
+    ):
+        if value not in known:
+            errors.append(f"backtest.{name} must be one of {sorted(known)}")
+    if not bt.whole_shares:
+        errors.append("backtest.whole_shares: only whole shares are supported")
+    if bt.cash_rate != 0:
+        errors.append("backtest.cash_rate: only 0 is supported")
     for w in bt.windows:
         if w.kind not in KNOWN_WINDOWS:
             errors.append(f"unknown window kind: {w.kind}")
-        if w.kind == "rolling" and (w.years is None or w.years < 1):
-            errors.append("rolling window needs years >= 1")
+        if w.kind == "rolling" and (w.years is None or w.years <= bt.walk_forward.validation_years):
+            errors.append("rolling window needs years > walk_forward.validation_years")
+        if w.kind == "expanding" and (w.start is None or w.start < cfg.data.start):
+            errors.append("expanding window needs a start on or after data.start")
+    wf = bt.walk_forward
+    if wf.first_test_year > wf.last_test_year:
+        errors.append("walk_forward.first_test_year must be <= last_test_year")
+    if wf.last_test_year >= cfg.holdout.start.year:
+        errors.append("walk_forward.last_test_year must be before the holdout")
+    if wf.first_test_year - wf.validation_years <= cfg.data.start.year:
+        errors.append("walk_forward.first_test_year leaves no training data")
+    if wf.validation_years < 1:
+        errors.append("walk_forward.validation_years must be >= 1")
+    if horizons and wf.gap_days < max(horizons):
+        errors.append("walk_forward.gap_days must be >= the longest horizon")
     co = bt.costs
     if not 0 <= co.commission_rate < 1:
         errors.append("costs.commission_rate must be in [0, 1)")
     if co.commission_min_eur > co.commission_max_eur:
         errors.append("costs.commission_min_eur must be <= commission_max_eur")
-    for name in ("capital_gains_tax", "financial_transaction_tax"):
+    for name in ("capital_gains_tax", "financial_transaction_tax", "dividend_tax"):
         if not 0 <= getattr(co, name) < 1:
             errors.append(f"costs.{name} must be in [0, 1)")
+    if co.loss_carryforward_years < 0:
+        errors.append("costs.loss_carryforward_years must be >= 0")
+
+    bl = cfg.baselines
+    for name, value, known in (
+        ("benchmark", bl.benchmark, KNOWN_BENCHMARK),
+        ("equal_weight_rebalance", bl.equal_weight_rebalance, KNOWN_EW_REBALANCE),
+        ("forecast", bl.forecast, KNOWN_FORECAST_BASELINES),
+    ):
+        if value not in known:
+            errors.append(f"baselines.{name} must be one of {sorted(known)}")
+    if bl.momentum_lookback_days < 1:
+        errors.append("baselines.momentum_lookback_days must be >= 1")
 
     if errors:
         raise ConfigError("; ".join(errors))

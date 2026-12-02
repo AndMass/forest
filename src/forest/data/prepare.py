@@ -55,3 +55,10 @@ def load_development(processed_dir: Path, holdout_dir: Path) -> pd.DataFrame:
     df = pd.read_parquet(processed_dir / DEV_FILE)
     assert_development_only(df, last_dev_date(holdout_dir))
     return df
+
+
+def load_development_benchmark(processed_dir: Path, holdout_dir: Path) -> pd.DataFrame:
+    """The benchmark index over the development period, checked against the sealed cutoff."""
+    df = pd.read_parquet(processed_dir / DEV_BENCHMARK_FILE)
+    assert_development_only(df, last_dev_date(holdout_dir))
+    return df
