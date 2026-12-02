@@ -128,15 +128,16 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Libreria | DeepAR di pytorch-forecasting, con i dati e l'addestramento comuni al TFT (`pf_data.py`, `pf_train.py`) | confermata |
-| Ingresso e obiettivo | Come l'LSTM: rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo né calendario. Tutti i titoli, anche non acquistabili. Prezzo previsto = chiusura di oggi × exp(rendimento previsto) | da confermare |
-| Orizzonti | Una rete per fold per entrambi gli orizzonti: DeepAR prevede un giorno alla volta e riusa la propria previsione per il giorno dopo; orizzonte 1 = il primo giorno, orizzonte 5 = la somma dei cinque | da confermare |
-| Distribuzione | Normale: la rete prevede media e volatilità del rendimento di ogni giorno, e la perdita è la verosimiglianza | da confermare |
-| Previsione | "Percorso medio": a ogni passo la media prevista diventa l'ingresso del passo dopo, senza campioni casuali. A 1 giorno è la media esatta | da confermare |
-| Scala | Ogni finestra è divisa per la deviazione standard dei propri 60 rendimenti (senza togliere la media); la rete riceve anche il logaritmo di quella volatilità. Nessuna statistica viene da fuori della finestra | da confermare |
-| Architettura | 2 strati LSTM da 64 unità, dropout 0,2, Adam con passo 0,001, gradient clipping 0,1, batch da 1024: come l'LSTM, più il clipping degli esempi di pytorch-forecasting | da confermare |
-| Epoche | Tutto il training a ogni epoca, massimo 50 epoche, stop dopo 5 senza miglioramenti in validazione; si tengono i pesi della miglior epoca. `batches_per_epoch` permette di limitare le epoche come nel TFT | da confermare |
-| Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | da confermare |
-| Mac | MPS con ripiego sulla CPU, float32, 4 processi per preparare i batch; niente compattazione delle sequenze (tutte lunghe uguali) e niente campionamenti per il log durante il training. `scripts/benchmark_deepar.py` misura CPU e MPS prima del run completo | da confermare |
+| Ingresso e obiettivo | Come l'LSTM: rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo né calendario. Tutti i titoli, anche non acquistabili. Prezzo previsto = chiusura di oggi × exp(rendimento previsto) | confermata |
+| Orizzonti | Una rete per fold per entrambi gli orizzonti: DeepAR prevede un giorno alla volta e riusa la propria previsione per il giorno dopo; orizzonte 1 = il primo giorno, orizzonte 5 = la somma dei cinque | confermata |
+| Distribuzione | Normale: la rete prevede media e volatilità del rendimento di ogni giorno, e la perdita è la verosimiglianza | confermata |
+| Previsione | "Percorso medio": a ogni passo la media prevista diventa l'ingresso del passo dopo, senza campioni casuali. A 1 giorno è la media esatta | confermata |
+| Scala | Ogni finestra è divisa per la deviazione standard dei propri 60 rendimenti (senza togliere la media); la rete riceve anche il logaritmo di quella volatilità. Nessuna statistica viene da fuori della finestra | confermata |
+| Architettura | 2 strati LSTM da 64 unità, dropout 0,2, Adam con passo 0,001, gradient clipping 0,1, batch da 1024: come l'LSTM, più il clipping degli esempi di pytorch-forecasting | confermata |
+| Epoche | Tutto il training a ogni epoca, massimo 50 epoche, stop dopo 5 senza miglioramenti in validazione; si tengono i pesi della miglior epoca. `batches_per_epoch` permette di limitare le epoche come nel TFT | confermata |
+| Ripetibilità | Seme 42, una sola rete per fold, iperparametri fissi in configurazione | confermata |
+| Mac | MPS con ripiego sulla CPU, float32, 4 processi per preparare i batch; niente compattazione delle sequenze (tutte lunghe uguali) e niente campionamenti per il log durante il training. `scripts/benchmark_deepar.py` misura CPU e MPS prima del run completo | confermata |
+
 ## NeuralProphet (incremento 9)
 
 Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermate dall'utente il 2 dicembre 2026.
@@ -155,13 +156,13 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermat
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Serie osservata | Rendimento logaritmico giornaliero del FTSE MIB: un solo regime per tutto il mercato | da confermare |
-| Modello di osservazione | Gaussiano con media e varianza ignote, prior Normale-Gamma inversa debole (media 0, volatilità a priori 1% al giorno) | da confermare |
-| Hazard | Costante, durata media attesa del regime 250 giorni di borsa | da confermare |
-| Cosa attiva il filtro | Volatilità del regime corrente oltre 1,5 volte la volatilità storica dell'indice fino a quel giorno. Le regole sul rendimento negativo e sul cambio recente restano per confronto | da confermare |
-| Cosa fa il filtro | Tutto in liquidità all'apertura successiva, nessun acquisto finché dura lo stress, rientro con la classifica del giorno. Controllo giornaliero anche per l'orizzonte a 5 giorni | da confermare |
-| Isteresi | Dopo un'uscita si resta fuori almeno 5 giorni di borsa | da confermare |
-| Dove si applica | Alla classifica di qualunque modello o combinazione, senza riaddestrare; prima prova sul momentum. Online dal 2007, senza parametri stimati sui dati | da confermare |
+| Serie osservata | Rendimento logaritmico giornaliero del FTSE MIB: un solo regime per tutto il mercato | confermata |
+| Modello di osservazione | Gaussiano con media e varianza ignote, prior Normale-Gamma inversa debole (media 0, volatilità a priori 1% al giorno) | confermata |
+| Hazard | Costante, durata media attesa del regime 250 giorni di borsa | confermata |
+| Cosa attiva il filtro | Volatilità del regime corrente oltre 1,5 volte la volatilità storica dell'indice fino a quel giorno. Le regole sul rendimento negativo e sul cambio recente restano per confronto | confermata |
+| Cosa fa il filtro | Tutto in liquidità all'apertura successiva, nessun acquisto finché dura lo stress, rientro con la classifica del giorno. Controllo giornaliero anche per l'orizzonte a 5 giorni | confermata |
+| Isteresi | Dopo un'uscita si resta fuori almeno 5 giorni di borsa | confermata |
+| Dove si applica | Alla classifica di qualunque modello o combinazione, senza riaddestrare; prima prova sul momentum. Online dal 2007, senza parametri stimati sui dati | confermata |
 ## Combinazioni (incremento 11)
 
 | Decisione | Valore | Stato |
