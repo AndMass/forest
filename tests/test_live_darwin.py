@@ -16,8 +16,15 @@ from forest.live.darwin import (
 )
 
 
-def client(server, timeout=1.0, idle=0.2):
-    return DarwinClient("127.0.0.1", server.port, timeout=timeout, idle=idle)
+def client(server, timeout=1.0, idle=0.2, flowpoint=True):
+    return DarwinClient("127.0.0.1", server.port, timeout=timeout, idle=idle, flowpoint=flowpoint)
+
+
+def unframed(answers):
+    """The answers of a Darwin that ignores FLOWPOINT: no BEGIN/END around lists."""
+    out = {k: [x for x in v if not x.startswith(("BEGIN", "END"))] for k, v in answers.items()}
+    out.pop("FLOWPOINT TRUE")
+    return out
 
 
 # --- parsing, on the examples of the documentation ----------------------------------------
@@ -79,7 +86,9 @@ def test_error_code():
         "MODORD F1,13.6",
         "CONFORD F1",
         "CLOSEDARWIN",
-        "FLOWPOINT TRUE",
+        "FLOWPOINT FALSE",
+        "UPDATEORDER TRUE",
+        "PRICEEXE TRUE",
         "acqaz F1,ENI,10,13.5",
         "",
     ],
@@ -90,7 +99,7 @@ def test_order_commands_are_refused_before_the_socket(fake_darwin, darwin_answer
         with pytest.raises(ReadOnlyError):
             darwin._send(command)
         darwin.status()
-    assert server.received == ["DARWINSTATUS"]
+    assert server.received == ["FLOWPOINT TRUE", "DARWINSTATUS"]
 
 
 def test_only_this_computer_is_allowed():
@@ -110,6 +119,7 @@ def test_reads_status_cash_holdings_and_orders(fake_darwin, darwin_answers):
     assert [h.ticker for h in holdings] == ["A2A", "ENI", "OLD"]
     assert [o.order_id for o in orders if o.is_open] == ["F240603BA2A"]
     assert server.received == [
+        "FLOWPOINT TRUE",
         "DARWINSTATUS",
         "INFOAVAILABILITY",
         "INFOACCOUNT",
@@ -120,7 +130,13 @@ def test_reads_status_cash_holdings_and_orders(fake_darwin, darwin_answers):
 
 def test_unsolicited_lines_and_heartbeats_are_set_aside(fake_darwin, darwin_answers):
     greeting = ("DARWIN_STATUS;CONN_OK;TRUE;Release X", "H", "Trading Disconnesso;false;1024")
-    darwin_answers["INFOSTOCKS"] = ["H", "STOCK;ENI;16:41:49;20;0;20;13.50;4", "H"]
+    darwin_answers["INFOSTOCKS"] = [
+        "H",
+        "BEGIN STOCKLIST",
+        "STOCK;ENI;16:41:49;20;0;20;13.50;4",
+        "H",
+        "END STOCKLIST",
+    ]
     server = fake_darwin(darwin_answers, greeting)
     with client(server) as darwin:
         assert darwin.availability().stocks == 8500.5
@@ -138,16 +154,44 @@ def test_empty_portfolio_and_order_list_are_empty_answers(fake_darwin, darwin_an
         assert darwin.orders() == []
 
 
-def test_lists_stop_at_the_end_marker(fake_darwin, darwin_answers):
-    darwin_answers["INFOSTOCKS"] = [
-        "BEGIN STOCKLIST",
-        "STOCK;ENI;16:41:49;20;0;20;13.50;4",
-        "END STOCKLIST",
-    ]
+def test_flowpoint_frames_lists_up_to_the_end_line(fake_darwin, darwin_answers):
     server = fake_darwin(darwin_answers)
-    with client(server, idle=5.0, timeout=10.0) as darwin:
-        assert [h.ticker for h in darwin.holdings()] == ["ENI"]  # no 5 s wait
+    with client(server, idle=0.05, timeout=3.0) as darwin:
+        assert darwin.framed and darwin.notes == []
+        assert [h.ticker for h in darwin.holdings()] == ["A2A", "ENI", "OLD"]
         assert darwin.tables() == ["A0;PORTAFOGLIO", "A1;PRIMA"]
+    assert server.received[0] == "FLOWPOINT TRUE"
+
+
+def test_framed_list_without_end_line_is_an_error(fake_darwin, darwin_answers):
+    darwin_answers["INFOSTOCKS"] = ["BEGIN STOCKLIST", "STOCK;ENI;16:41:49;20;0;20;13.50;4"]
+    server = fake_darwin(darwin_answers)
+    with client(server, timeout=0.5, idle=0.05) as darwin:
+        with pytest.raises(DarwinError, match="manca la riga END"):
+            darwin.holdings()
+
+
+def test_framed_empty_list(fake_darwin, darwin_answers):
+    darwin_answers["ORDERLIST"] = ["BEGIN ORDERLIST", "END ORDERLIST"]
+    server = fake_darwin(darwin_answers)
+    with client(server) as darwin:
+        assert darwin.orders() == []
+
+
+def test_without_flowpoint_lists_end_after_silence(fake_darwin, darwin_answers):
+    server = fake_darwin(unframed(darwin_answers))
+    with client(server, idle=0.2, timeout=2.0) as darwin:
+        assert not darwin.framed
+        assert "FLOWPOINT non confermato" in darwin.notes[0]
+        assert [h.ticker for h in darwin.holdings()] == ["A2A", "ENI", "OLD"]
+        assert len(darwin.orders()) == 2
+
+
+def test_flowpoint_can_be_left_alone(fake_darwin, darwin_answers):
+    server = fake_darwin(unframed(darwin_answers))
+    with client(server, flowpoint=False) as darwin:
+        assert len(darwin.holdings()) == 3
+    assert "FLOWPOINT TRUE" not in server.received and darwin.notes == []
 
 
 def test_errors_and_silence_become_darwin_errors(fake_darwin, darwin_answers):

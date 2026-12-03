@@ -116,6 +116,7 @@ def test_check_reads_everything_and_sends_no_order(fake_darwin, darwin_answers, 
     text = "\n".join(report.lines)
     assert report.problems == []
     assert "liquidità per azioni 8,500.50 €" in text
+    assert "liste con FLOWPOINT" in text
     assert "ENI -> ENI.MI nell'universo" in text
     assert "nessuna: la pipeline non ha ancora comprato nulla" in text
     assert "non gestiti, mai toccati: A2A.MI (100), ENI.MI (20)" in text
@@ -128,6 +129,7 @@ def test_check_reads_everything_and_sends_no_order(fake_darwin, darwin_answers, 
 
 
 DarwinClientCommands = {
+    "FLOWPOINT",
     "DARWINSTATUS",
     "INFOAVAILABILITY",
     "INFOACCOUNT",
@@ -167,3 +169,10 @@ def test_ticker_exceptions_skip_overrides(live):
     assert ticker_exceptions(UNIVERSE, live) == ["TLIT.MI: codice Euronext TIT, la regola dà TLIT"]
     fixed = replace(live, directa=replace(live.directa, ticker_overrides={"TLIT.MI": "TIT"}))
     assert ticker_exceptions(UNIVERSE, fixed) == []
+
+
+def test_check_flags_flowpoint_not_confirmed(fake_darwin, darwin_answers, live):
+    darwin_answers.pop("FLOWPOINT TRUE")
+    server = fake_darwin(darwin_answers)
+    report = run_check(live, make_client_for(server, live))
+    assert report.problems == ["FLOWPOINT non confermato: liste chiuse dopo 0.2 s di silenzio"]

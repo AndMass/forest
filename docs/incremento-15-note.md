@@ -26,9 +26,12 @@ Comandi usati, tutti di lettura:
 | `ORDERLIST` | `ORDER;titolo;ora;id;operazione;limite;stop;quantità;stato` | ordini del giorno, stati 2000-2006 |
 | `TABLELIST`, `TABLE` | tabelle dei titoli, per esempio `A1;PRIMA` | controllo dei ticker |
 
-Le liste non hanno una riga finale, salvo con l'impostazione FLOWPOINT che il programma non
-tocca: una lista è finita quando Darwin tace per mezzo secondo (`idle_seconds`) o scrive una riga
-`END`. Portafoglio vuoto e nessun ordine arrivano come errori 1018 e 1019. Le righe che Darwin
+Di suo Darwin non segna la fine di una lista. Per questo, appena collegato, il programma manda
+`FLOWPOINT TRUE`, l'unica impostazione che può cambiare (`live.directa.flowpoint`): da lì Darwin
+racchiude portafoglio e ordini tra due righe, `BEGIN STOCKLIST` ... `END STOCKLIST`, e una lista
+senza la riga `END` è un errore. Se Darwin non conferma FLOWPOINT, il programma chiude le liste
+dopo mezzo secondo di silenzio (`idle_seconds`) e `check-directa` lo segnala come problema.
+Portafoglio vuoto e nessun ordine arrivano come errori 1018 e 1019. Le righe che Darwin
 manda senza che le chiediamo (stato, battito "H", disconnessioni) sono messe da parte.
 
 La documentazione è del 2019-2020 e in alcuni punti si contraddice: per questo la prova sul Mac
@@ -56,7 +59,7 @@ uv run python scripts/live.py check-directa
 uv run python scripts/live.py check-directa --table "A1;PRIMA"   # con la tabella delle azioni
 ```
 
-Il comando non manda ordini e stampa: stato di Darwin, liquidità, portafoglio (codice Directa,
+Il comando non manda ordini e stampa: stato di Darwin e di FLOWPOINT, liquidità, portafoglio (codice Directa,
 ticker Yahoo, se è nell'universo), ordini aperti, posizioni non gestite, tabelle dei titoli, e i
 titoli dell'universo con un codice Euronext diverso dal ticker Yahoo (candidati a
 `ticker_overrides`). Con `--table` controlla quali titoli dell'universo mancano in quella tabella.

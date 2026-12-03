@@ -78,6 +78,10 @@ def _sections(rep, darwin, live, book, universe, table) -> None:
             rep.problem(f"Darwin non è collegato bene ({st.connection})")
     except DarwinError as exc:
         rep.problem(f"stato: {exc}")
+    if darwin.framed:
+        rep.say("  liste con FLOWPOINT: righe BEGIN e END attive")
+    elif darwin.flowpoint:
+        rep.problem(f"FLOWPOINT non confermato: liste chiuse dopo {darwin.idle:g} s di silenzio")
 
     rep.say("== Conto")
     cash = None
