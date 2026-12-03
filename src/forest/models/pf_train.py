@@ -36,6 +36,11 @@ for _name in ("lightning.pytorch", "lightning.fabric"):
     logging.getLogger(_name).setLevel(logging.WARNING)
 warnings.filterwarnings("ignore", message=".*does not have many workers.*")
 warnings.filterwarnings("ignore", message=r"Attribute '\w+' is an instance of `nn.Module`")
+# Lightning 2.6.6 (the latest) still builds torch's LeafSpec, deprecated since torch 2.15.
+# Harmless: drop this line once Lightning stops using it.
+warnings.filterwarnings(
+    "ignore", message=r"`isinstance\(treespec, LeafSpec\)` is deprecated", category=FutureWarning
+)
 
 
 @dataclass(frozen=True)
