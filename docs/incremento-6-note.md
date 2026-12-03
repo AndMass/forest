@@ -28,7 +28,7 @@ senza misurare sul Mac, per questo il primo comando è la misura:
 ```bash
 cd ~/projects/forest
 git pull
-uv sync                                          # Python 3.11 e librerie da uv.lock
+uv sync                                          # Python 3.12 e librerie da uv.lock
 uv run python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
 uv run python scripts/prepare_data.py            # solo se manca data/processed/dev.parquet
 uv run python scripts/benchmark_device.py --cells gru   # pochi secondi, su dati finti
