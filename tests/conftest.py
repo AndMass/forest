@@ -1,8 +1,43 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
+import forest.config
+import forest.live.config
+import forest.regime.config
 from forest.backtest.panel import Panel
+from forest.paths import CONFIG_DIR
+
+TEST_CONFIG = Path(__file__).parent / "config.yaml"
+REAL_CONFIG = CONFIG_DIR / "default.yaml"  # only checked for validity, never computed with
+
+
+def _merge(base, override):
+    if isinstance(base, dict) and isinstance(override, dict):
+        return {k: _merge(base.get(k), v) for k, v in override.items()} | {
+            k: v for k, v in base.items() if k not in override
+        }
+    return override
+
+
+@pytest.fixture(scope="session", autouse=True)
+def config_dir(tmp_path_factory):
+    """Point every config loader at tests/config.yaml, so that the tests compute with fixed
+    values and configs/default.yaml can change freely. Keys missing from the test copy
+    (new settings) come from default.yaml."""
+    real = yaml.safe_load(REAL_CONFIG.read_text(encoding="utf-8"))
+    fixed = yaml.safe_load(TEST_CONFIG.read_text(encoding="utf-8"))
+    folder = tmp_path_factory.mktemp("configs")
+    (folder / "default.yaml").write_text(
+        yaml.safe_dump(_merge(real, fixed), allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+    with pytest.MonkeyPatch.context() as mp:
+        for module in (forest.config, forest.live.config, forest.regime.config):
+            mp.setattr(module, "CONFIG_DIR", folder)
+        yield folder
 
 
 def panel_from(

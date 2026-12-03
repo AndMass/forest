@@ -179,6 +179,9 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermat
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Macchina | Mac M2 Pro, 16 GB di memoria unificata, accelerazione MPS | confermata |
+| Device dei modelli | MPS per LSTM, GRU, TFT e DeepAR, scelto dall'utente il 3 dicembre 2026 dopo i benchmark sul Mac (`models.<modello>.device: mps`); NeuralProphet resta sulla CPU | confermata |
+| Test e configurazione | I test non impediscono di cambiare un'impostazione: se lo fanno, sono sbagliati i test (utente, 3 dicembre 2026). I test fanno i conti con una copia fissa, `tests/config.yaml`, verso cui `tests/conftest.py` indirizza tutti i caricatori; di `configs/default.yaml` controllano solo che sia valido | confermata |
+| Modalità paper nei test | Unica eccezione alla regola precedente: un test controlla che `live.mode` in `configs/default.yaml` sia `paper`, a guardia della regola fissa sui soldi veri | confermata |
 | Addestramento dei modelli | In locale sul Mac dell'utente, non nel cloud. Il cloud scrive il codice e fa solo prove brevi | confermata |
 | Linguaggio | Python 3.12 (dal 3 dicembre 2026: è la più recente supportata da NeuralProphet), dati in Parquet, test con pytest | confermata |
 | Ambiente Python | uv: Python 3.12 in `.python-version`, librerie bloccate in `uv.lock` versionato (macOS arm64 e Linux x86_64), torch da PyPI. Gruppi di dipendenze `dev` e `models`, installati entrambi da `uv sync`; CI e cloud saltano `models`. Comandi con `uv run`, pip non più documentato | confermata |

@@ -8,7 +8,6 @@ import yaml
 from forest.backtest.baselines import momentum_scores, rebalance_dates
 from forest.backtest.portfolio import simulate
 from forest.config import ConfigError, load_config
-from forest.paths import CONFIG_DIR
 from forest.regime.config import load_regime_filter
 from forest.regime.filter import (
     align_to,
@@ -53,15 +52,6 @@ def calm_then_crash(n_calm=600, n_crash=60, n_after=300, seed=0):
 # --- configuration --------------------------------------------------------------------
 
 
-def test_default_section_is_valid_and_encodes_the_proposals(rf):
-    assert rf.method == "bocpd"
-    assert rf.series == "ftse_mib"
-    assert rf.bocpd.expected_run_days == 250
-    assert rf.bocpd.prior_beta == pytest.approx(0.01**2)
-    assert rf.trigger == "volatility" and rf.vol_multiplier == 1.5
-    assert rf.action == "cash" and rf.min_off_days == 5
-
-
 @pytest.mark.parametrize(
     "path, value",
     [
@@ -74,8 +64,8 @@ def test_default_section_is_valid_and_encodes_the_proposals(rf):
         (("bocpd", "prior", "alpha"), 0.8),
     ],
 )
-def test_bad_values_are_rejected(tmp_path, path, value):
-    raw = yaml.safe_load((CONFIG_DIR / "default.yaml").read_text(encoding="utf-8"))
+def test_bad_values_are_rejected(tmp_path, config_dir, path, value):
+    raw = yaml.safe_load((config_dir / "default.yaml").read_text(encoding="utf-8"))
     node = raw["regime_filter"]
     for key in path[:-1]:
         node = node[key]

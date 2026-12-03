@@ -27,12 +27,6 @@ def cfg():
     return load_config()
 
 
-def test_gru_settings_match_the_lstm(cfg):
-    # same network size and training as the LSTM: the comparison isolates the cell
-    assert replace(cfg.models.gru, device=None) == replace(cfg.models.lstm, device=None)
-    assert cfg.models.gru.device is None  # compute.device until the Mac benchmark says otherwise
-
-
 @pytest.mark.parametrize(
     "field, value",
     [("dropout", 1.0), ("loss", "mae"), ("device", "tpu"), ("patience", 0), ("lookback_days", 1)],

@@ -10,14 +10,6 @@ def cfg():
     return load_config()
 
 
-def test_deepar_mirrors_the_lstm(cfg):
-    d, lstm = cfg.models.deepar, cfg.models.lstm
-    for field in ("lookback_days", "hidden_size", "num_layers", "dropout", "learning_rate"):
-        assert getattr(d, field) == getattr(lstm, field)
-    assert (d.batch_size, d.max_epochs, d.patience) == (1024, 50, 5)
-    assert d.batches_per_epoch is None  # whole training set at every epoch
-
-
 @pytest.mark.parametrize(
     "change",
     [
