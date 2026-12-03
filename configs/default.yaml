@@ -46,7 +46,7 @@ models:
     loss: huber                 # meno sensibile ai rendimenti estremi della media dei quadrati
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
-    device: null                # null = compute.device; misura con scripts/benchmark_device.py
+    device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
     lookback_days: 60
     hidden_size: 64
@@ -57,7 +57,7 @@ models:
     loss: huber
     max_epochs: 50
     patience: 5
-    device: null                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
+    device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting
     lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
@@ -75,7 +75,7 @@ models:
     max_epochs: 30
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
-    device: null                # null = compute.device; misura con scripts/benchmark_tft.py
+    device: mps                # null = compute.device; misura con scripts/benchmark_tft.py
   deepar:                       # incremento 8, DeepAR di pytorch-forecasting
     lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
                                 # una rete per fold serve entrambi gli orizzonti: prevede i rendimenti
@@ -90,7 +90,7 @@ models:
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
-    device: null                # null = compute.device; misura con scripts/benchmark_deepar.py
+    device: mps                # null = compute.device; misura con scripts/benchmark_deepar.py
   neuralprophet:                # incremento 9: AR-Net globale sui rendimenti, sedute numerate in
                                 # fila, senza trend né stagionalità
     lookback_days: 60           # ultimi 60 rendimenti logaritmici, come l'LSTM
