@@ -32,7 +32,7 @@ su dati finti; l'addestramento sui dati veri si fa sul Mac.
 ```bash
 cd ~/projects/forest
 git pull
-uv sync                                          # Python 3.11 e librerie da uv.lock
+uv sync                                          # Python 3.12 e librerie da uv.lock
 uv run pytest tests/test_models_neural_prophet.py    # circa 10 secondi: NeuralProphet funziona sul Mac
 uv run python scripts/run_model.py --model neuralprophet --years 2012 --windows expanding --horizons 1
 uv run python scripts/run_model.py --model neuralprophet   # tutto: 2 finestre x 2 orizzonti x 13 anni

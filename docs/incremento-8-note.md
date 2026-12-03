@@ -47,7 +47,7 @@ di velocità di pochi secondi su dati finti.
 ```bash
 cd ~/projects/forest
 git checkout main && git pull
-uv sync                                          # Python 3.11 e librerie da uv.lock
+uv sync                                          # Python 3.12 e librerie da uv.lock
 uv run python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
 uv run python scripts/prepare_data.py
 uv run python scripts/benchmark_deepar.py        # meno di un minuto: CPU o MPS? bastano 4 worker?

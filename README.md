@@ -7,13 +7,14 @@ parametri in [configs/default.yaml](configs/default.yaml).
 
 ## Installazione
 
-L'ambiente si gestisce con [uv](https://docs.astral.sh/uv/). uv installa da solo Python 3.11
-(fissato in `.python-version`: NeuralProphet non supporta ancora la 3.13) e le versioni esatte
-delle librerie bloccate in `uv.lock`, valide per Mac Apple Silicon e Linux.
+L'ambiente si gestisce con [uv](https://docs.astral.sh/uv/). uv usa Python 3.12 se è già installato
+(per esempio con pyenv), altrimenti lo scarica da solo (fissato in `.python-version`: NeuralProphet
+non supporta ancora la 3.13), e installa le versioni esatte delle librerie bloccate in `uv.lock`,
+valide per Mac Apple Silicon e Linux.
 
 ```bash
 brew install uv                       # una volta sola, oppure con l'installer di astral.sh
-uv sync                               # crea .venv con Python 3.11 e tutte le librerie
+uv sync                               # crea .venv con Python 3.12 e tutte le librerie
 uv run python scripts/check_env.py    # verifica librerie e acceleratore (MPS su Mac Apple Silicon)
 uv run pytest
 ```

@@ -9,7 +9,7 @@ description = "Strumento di trading azionario su Borsa Italiana basato su modell
 readme = "README.md"
 license = { file = "LICENSE" }
 # NeuralProphet 0.9 supporta Python fino alla 3.12.
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     # NeuralProphet 0.9 richiede numpy < 2.
     "numpy>=1.26,<2",
@@ -56,7 +56,7 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

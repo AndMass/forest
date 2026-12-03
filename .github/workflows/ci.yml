@@ -18,7 +18,7 @@ jobs:
         with:
           version: "0.11.32"
           enable-cache: true
-      # Python 3.11 da .python-version; --locked fallisce se uv.lock non è allineato al pyproject.
+      # Python 3.12 da .python-version; --locked fallisce se uv.lock non è allineato al pyproject.
       - run: uv sync --locked
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .

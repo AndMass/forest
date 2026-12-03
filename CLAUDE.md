@@ -35,7 +35,7 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 ## Ambiente
 
 - Mac M2 Pro con 16 GB di memoria unificata: l'acceleratore è MPS (`compute.device: auto`).
-- Ambiente gestito con uv: Python 3.11 in `.python-version`, librerie bloccate in `uv.lock`
+- Ambiente gestito con uv: Python 3.12 in `.python-version`, librerie bloccate in `uv.lock`
   (versionato). `uv sync` crea `.venv`; i comandi si lanciano con `uv run`, senza attivarla.
   Dopo ogni modifica alle dipendenze in `pyproject.toml` lancia `uv lock` e versiona `uv.lock`.
 - Dipendenze in due gruppi: `dev` (pytest, ruff) e `models` (torch & co.), installati entrambi
