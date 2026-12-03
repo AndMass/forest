@@ -135,7 +135,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 12 | Report dei risultati | |
 | 13 | Validazione sull'holdout, solo dopo approvazione esplicita | |
 | 14 | Pipeline giornaliera di trading in simulazione: proposte, conferma, limiti, kill switch, registro | completato |
-| 15 | Directa in sola lettura (Darwin): conto, portafoglio, ordini, riconciliazione | in revisione |
+| 15 | Directa in sola lettura (Darwin): conto, portafoglio, ordini, riconciliazione | completato |
 | 16 | Ordini veri su Directa in modalità conferma, primo test con una sola azione | |
 | 17 | Esecuzione automatica e avvio pianificato sul Mac | |
 | 18 | Dopo il 13: dati di oggi e reti riaddestrate fino a oggi | |

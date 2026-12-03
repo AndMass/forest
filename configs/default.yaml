@@ -216,6 +216,7 @@ live:                           # incremento 14: pipeline giornaliera di trading
     host: 127.0.0.1             # solo il computer stesso: il codice rifiuta indirizzi esterni
     trading_port: 10002         # porta ordini, conto e portafoglio (10001 prezzi e 10003 storico non servono)
     timeout_seconds: 5          # attesa massima di una risposta
-    idle_seconds: 0.5           # una lista è finita quando Darwin tace per mezzo secondo
+    flowpoint: true             # righe BEGIN/END attorno alle liste: unica impostazione di Darwin toccata
+    idle_seconds: 0.5           # se Darwin non conferma FLOWPOINT: lista finita dopo 0,5 s di silenzio
     ticker_suffix: ".MI"        # codice Directa = ticker Yahoo senza ".MI" (ENI.MI -> ENI)
     ticker_overrides: {}        # eccezioni trovate con check-directa, per esempio {"XYZ.MI": "XYZ1"}

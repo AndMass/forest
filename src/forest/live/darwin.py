@@ -6,14 +6,16 @@ no login: the session is the one opened by hand in Darwin. Formats follow Direct
 documentation (2019-2020); what it leaves unclear is checked on the Mac with
 `scripts/live.py check-directa`, which saves what Darwin answered.
 
-In this increment the client is read-only: any command outside READ_COMMANDS is refused
-before it reaches the socket, so it cannot place, change or cancel an order, change a
-setting of Darwin or close it (CLOSEDARWIN works on every port).
+In this increment the client is read-only: any command outside READ_COMMANDS and
+SETTINGS is refused before it reaches the socket, so it cannot place, change or cancel
+an order, or close Darwin (CLOSEDARWIN works on every port).
 
-Multi-line answers have no end marker by default (only with the FLOWPOINT setting,
-which this client does not change): a list is over when Darwin is silent for `idle`
-seconds, or at an END line (TABLELIST and TABLE always have one). An empty portfolio or
-order list comes back as error 1018 or 1019.
+Multi-line answers have no end marker by default. On connection the client turns on
+FLOWPOINT, the only setting it may change, so that Darwin frames lists with BEGIN and
+END lines ("BEGIN STOCKLIST" ... "END STOCKLIST"), and a list without its END line is an
+error. If Darwin does not confirm FLOWPOINT, the client falls back to closing a list
+when Darwin is silent for `idle` seconds, and says so in `notes`. TABLELIST and TABLE
+always have END lines. An empty portfolio or order list comes back as error 1018 or 1019.
 """
 
 from __future__ import annotations
@@ -36,6 +38,10 @@ READ_COMMANDS = frozenset(
         "TABLE",
     }
 )
+
+# Settings the client may send, exactly as written: FLOWPOINT frames lists with BEGIN/END.
+FLOWPOINT_ON = "FLOWPOINT TRUE"
+SETTINGS = frozenset({FLOWPOINT_ON})
 
 ERROR_CODES = {
     0: "errore sconosciuto",
@@ -252,6 +258,7 @@ class DarwinClient:
         timeout: float = 5.0,
         idle: float = 0.5,
         connect: Callable[..., socket.socket] = socket.create_connection,
+        flowpoint: bool = True,
     ):
         from forest.live.config import LOOPBACK_HOSTS
 
@@ -261,8 +268,11 @@ class DarwinClient:
         self._connect = connect
         self._sock: socket.socket | None = None
         self._buf = ""
+        self.flowpoint = flowpoint
+        self.framed = False  # True once Darwin confirmed FLOWPOINT on this connection
         self.transcript: list[str] = []  # commands and answers, account code masked
         self.unsolicited: list[str] = []  # lines that answered nothing we asked
+        self.notes: list[str] = []  # how the connection went, for the report
 
     def __enter__(self) -> DarwinClient:
         try:
@@ -272,7 +282,25 @@ class DarwinClient:
                 f"Darwin non risponde su {self.host}:{self.port}: è aperto, collegato e con "
                 f"l'API attiva? ({exc})"
             ) from exc
+        if self.flowpoint:
+            self._enable_flowpoint()
         return self
+
+    def _enable_flowpoint(self) -> None:
+        """Ask Darwin to frame lists with BEGIN/END; fall back to silence if it does not."""
+        self._send(FLOWPOINT_ON)
+        deadline = time.monotonic() + self.timeout
+        while (line := self._next_line(deadline, None)) is not None:
+            if line.upper().startswith("FLOWPOINT"):
+                self.framed = "TRUE" in line.upper()
+                break
+            if line.startswith("ERR"):
+                break
+            self.unsolicited.append(line)
+        if not self.framed:
+            self.notes.append(
+                f"FLOWPOINT non confermato da Darwin: liste chiuse dopo {self.idle:g} s di silenzio"
+            )
 
     def __exit__(self, *exc) -> None:
         if self._sock is not None:
@@ -281,7 +309,7 @@ class DarwinClient:
 
     def _send(self, command: str) -> None:
         verb = command.split(maxsplit=1)[0].upper() if command.strip() else ""
-        if verb not in READ_COMMANDS:
+        if verb not in READ_COMMANDS and command not in SETTINGS:
             raise ReadOnlyError(f"comando {verb or command!r} rifiutato: client in sola lettura")
         if self._sock is None:
             raise DarwinError("client non collegato: usa 'with DarwinClient(...)'")
@@ -336,13 +364,17 @@ class DarwinClient:
 
     def request_many(self, command: str, prefix: str | None) -> list[str]:
         """Send `command` and collect the answer lines starting with `prefix` (any line if
-        None) until Darwin is silent for `idle` seconds or writes an END marker."""
+        None) up to the END line. Without FLOWPOINT, also stop when Darwin is silent for
+        `idle` seconds after the first line."""
         self._send(command)
         deadline = time.monotonic() + self.timeout
         lines: list[str] = []
         while True:
-            line = self._next_line(deadline, self.idle if lines else None)
+            idle = self.idle if lines and not self.framed else None
+            line = self._next_line(deadline, idle)
             if line is None:
+                if self.framed:
+                    raise DarwinError(f"{command}: lista incompleta, manca la riga END")
                 if lines:
                     return lines
                 raise DarwinError(f"nessuna risposta a {command} entro {self.timeout:g} s")

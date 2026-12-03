@@ -33,7 +33,13 @@ def to_yahoo(code: str, cfg: DirectaConfig) -> str:
 
 def client_factory(cfg: DirectaConfig) -> Callable[[], DarwinClient]:
     def make() -> DarwinClient:
-        return DarwinClient(cfg.host, cfg.trading_port, cfg.timeout_seconds, cfg.idle_seconds)
+        return DarwinClient(
+            cfg.host,
+            cfg.trading_port,
+            cfg.timeout_seconds,
+            cfg.idle_seconds,
+            flowpoint=cfg.flowpoint,
+        )
 
     return make
 

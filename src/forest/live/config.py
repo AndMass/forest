@@ -55,7 +55,8 @@ class DirectaConfig:
     host: str
     trading_port: int
     timeout_seconds: float
-    idle_seconds: float  # a list is over when Darwin is silent this long
+    idle_seconds: float  # without FLOWPOINT, a list is over when Darwin is silent this long
+    flowpoint: bool  # ask Darwin to frame lists with BEGIN/END lines
     ticker_suffix: str  # Yahoo ticker = Directa code + suffix
     ticker_overrides: dict[str, str]  # Yahoo ticker -> Directa code, for the exceptions
 
@@ -112,6 +113,7 @@ def parse_live(raw: dict[str, Any]) -> LiveConfig:
             trading_port=int(d["trading_port"]),
             timeout_seconds=float(d["timeout_seconds"]),
             idle_seconds=float(d["idle_seconds"]),
+            flowpoint=bool(d["flowpoint"]),
             ticker_suffix=str(d["ticker_suffix"]),
             ticker_overrides={str(k): str(v) for k, v in (d.get("ticker_overrides") or {}).items()},
         ),

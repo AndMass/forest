@@ -221,15 +221,16 @@ regola sul passaggio ai soldi veri).
 
 ### Directa in sola lettura (incremento 15)
 
-Scelte confermate dall'utente il 2 dicembre 2026.
+Scelte confermate dall'utente il 2 dicembre 2026; liquidità usata e fine delle liste il 3 dicembre 2026.
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Conto condiviso | La pipeline gestisce solo le posizioni che ha comprato lei (registro `~/forest-live/directa/managed.json`), non vende mai il resto e usa al massimo `capital_eur` della liquidità per azioni | confermata |
-| Client | Scritto nel progetto, senza librerie esterne, solo sulla porta ordini 10002. In questo incremento accetta solo comandi di lettura (DARWINSTATUS, INFOAVAILABILITY, INFOACCOUNT, INFOSTOCKS, ORDERLIST, ORDERLISTPENDING, TABLELIST, TABLE): ogni altro comando, compresi CLOSEDARWIN e le impostazioni come FLOWPOINT, viene rifiutato prima di arrivare a Darwin. Solo indirizzi di questo computer | confermata |
+| Client | Scritto nel progetto, senza librerie esterne, solo sulla porta ordini 10002. In questo incremento accetta solo comandi di lettura (DARWINSTATUS, INFOAVAILABILITY, INFOACCOUNT, INFOSTOCKS, ORDERLIST, ORDERLISTPENDING, TABLELIST, TABLE): l'unica impostazione permessa è `FLOWPOINT TRUE`; ogni altro comando, compresi CLOSEDARWIN e le altre impostazioni, viene rifiutato prima di arrivare a Darwin. Solo indirizzi di questo computer | confermata |
 | Test | Un Darwin finto (server locale che parla lo stesso protocollo): la CI non tocca la rete né Directa | confermata |
 | Ticker | Codice Directa = ticker Yahoo senza ".MI", con eccezioni in `live.directa.ticker_overrides`. `check-directa` elenca i titoli dell'universo con codice Euronext diverso, candidati alle eccezioni | confermata |
 | Riconciliazione | Se un titolo gestito ha nel conto un numero di azioni diverso da quello del registro (venduto o comprato a mano, raggruppamento, ordine non visto), la pipeline si ferma e lo segnala. Un titolo tenuto sia dalla pipeline sia a mano conta come differenza | confermata |
 | Prova sul Mac | `scripts/live.py check-directa` legge stato di Darwin, liquidità, portafoglio, ordini e tabelle dei titoli senza mandare ordini, e salva la conversazione (codice conto mascherato) in `~/forest-live/directa/` | confermata |
-| Liquidità usata | Il primo valore di AVAILABILITY (liquidità per azioni senza leva). INFOACCOUNT si mostra soltanto: nella documentazione la sua liquidità non coincide con AVAILABILITY | da confermare |
-| Fine delle liste | Una lista è finita quando Darwin tace per mezzo secondo o scrive una riga END; il portafoglio vuoto e la lista ordini vuota arrivano come errori 1018 e 1019 | da confermare |
+| Liquidità usata | Il primo valore di AVAILABILITY (liquidità per azioni senza leva). INFOACCOUNT si mostra soltanto: nella documentazione la sua liquidità non coincide con AVAILABILITY | confermata |
+| Fine delle liste | Alla connessione il client manda `FLOWPOINT TRUE` (`live.directa.flowpoint`): Darwin racchiude le liste tra una riga BEGIN e una riga END, e una lista senza END è un errore. Il portafoglio vuoto e la lista ordini vuota arrivano come errori 1018 e 1019 | confermata |
+| FLOWPOINT non confermato | Se Darwin non risponde `FLOWPOINT;TRUE`, il client chiude le liste dopo mezzo secondo di silenzio (`idle_seconds`) e `check-directa` lo segnala come problema | da confermare |
