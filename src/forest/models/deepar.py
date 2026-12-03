@@ -23,6 +23,7 @@ horizon and by a run that was interrupted.
 from __future__ import annotations
 
 import json
+import warnings
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -40,6 +41,17 @@ from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
 from forest.config import DeepARConfig
 from forest.models import pf_data, pf_train
+
+# For every sample pytorch-forecasting rescales the window's centre (log_ret_center, always
+# 0) with a StandardScaler fitted on a DataFrame but called with an array: sklearn warns
+# each time. Harmless. Set at import, so DataLoader workers get it when they load the dataset.
+warnings.filterwarnings(
+    "ignore",
+    message=(
+        "X does not have valid feature names, but StandardScaler was fitted with feature names"
+    ),
+    category=UserWarning,
+)
 
 COLUMNS = ["group", "time_idx", "log_ret"]
 TYPICAL_DAILY_VOL = 0.02  # only centres the log-volatility input near zero
