@@ -51,8 +51,10 @@ class RecurrentNet(nn.Module):
 
 class RecurrentForecaster:
     """Training is written for the Mac's GPU (MPS) as well as for the CPU: the samples of a
-    fold are copied to the device once, batches are cut there, and the device is asked for
-    a number only once per epoch, since each such request waits for the GPU to finish."""
+    fold are copied to the device once, batches are cut there, and the loss is read back
+    only once per epoch. On MPS the loop still waits for the GPU after every batch: a batch
+    gives its memory back only once the GPU has run it, and an epoch queued all at once
+    takes about 0.25 GB per batch, more than the Mac's 16 GB."""
 
     def __init__(
         self,
@@ -117,7 +119,9 @@ class RecurrentForecaster:
                 loss.backward()
                 optimizer.step()
                 total += loss.detach() * len(idx)
-            train_loss = float(total) / len(xt)  # one wait for the device per epoch
+                if self.device.type == "mps":
+                    torch.mps.synchronize()  # see the class docstring: keeps memory flat
+            train_loss = float(total) / len(xt)  # loss read back once per epoch
             val_loss = self._loss(net, xv, yv, loss_fn) if len(xv) else train_loss
             row = {
                 "epoch": epoch,
@@ -158,6 +162,8 @@ class RecurrentForecaster:
         with torch.inference_mode():
             for i in range(0, len(x), PREDICT_BATCH):
                 out.append(net(x[i : i + PREDICT_BATCH]))
+                if self.device.type == "mps":
+                    torch.mps.synchronize()  # one block in flight at a time, as in training
         return torch.cat(out) if out else torch.empty(0, device=self.device)
 
     def _loss(self, net, x, y, loss_fn) -> float:
