@@ -176,7 +176,7 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermat
 
 ## Ricerca degli iperparametri (incremento 19)
 
-Intervista del 3 dicembre 2026. I valori sono nella sezione `tuning` di `configs/default.yaml`.
+Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confermati dall'utente il 4 dicembre 2026. I valori sono nella sezione `tuning` di `configs/default.yaml`.
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
@@ -185,10 +185,10 @@ Intervista del 3 dicembre 2026. I valori sono nella sezione `tuning` di `configs
 | Spazio di LSTM e GRU | Storia di 20, 60 o 120 giorni; 32, 64 o 128 unità; 1, 2 o 3 strati; dropout 0, 0,2 o 0,4; learning rate 0,0003, 0,001 o 0,003. Batch, perdita, epoche e pazienza restano quelli attuali | confermata |
 | Budget | 20 prove completate per modello; le 3 migliori si ripetono con i semi 43 e 44. Solo finestra rolling e orizzonte a 5 giorni: i valori scelti valgono anche per l'expanding e per l'orizzonte a 1 giorno | confermata |
 | Varianti di struttura | Nuove variabili in ingresso e altre modifiche della rete in un incremento a parte, in parallelo | confermata |
-| Obiettivo | Information coefficient medio giornaliero sui titoli acquistabili negli anni di validazione: misura la classifica, che è ciò che usa la strategia. La perdita continua a guidare l'addestramento e lo stop anticipato | da confermare |
-| Anni | Anni di validazione 2014 (laterale), 2018 (ribasso) e 2021 (rialzo), dei fold rolling con test nel 2015, 2019 e 2022, lontano dai periodi estremi (2011-2012, 2016, 2020, 2022). Si addestra come nel walk-forward e non si legge nulla dopo il giorno prima del test: gli anni di test non entrano mai nella scelta | da confermare |
-| Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | da confermare |
-| Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | da confermare |
+| Obiettivo | Information coefficient medio giornaliero sui titoli acquistabili negli anni di validazione: misura la classifica, che è ciò che usa la strategia. La perdita continua a guidare l'addestramento e lo stop anticipato | confermata |
+| Anni | Anni di validazione 2014 (laterale), 2018 (ribasso) e 2021 (rialzo), dei fold rolling con test nel 2015, 2019 e 2022, lontano dai periodi estremi (2011-2012, 2016, 2020, 2022). Si addestra come nel walk-forward e non si legge nulla dopo il giorno prima del test: gli anni di test non entrano mai nella scelta | confermata |
+| Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | confermata |
+| Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | confermata |
 
 ## Calcolo e codice
 
