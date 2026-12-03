@@ -33,6 +33,8 @@ models = [
     "pytorch-forecasting>=1.2",
     "neuralprophet>=0.9,<1.0",
     "scikit-learn>=1.4",
+    # Ricerca degli iperparametri (scripts/tune_model.py).
+    "optuna>=4",
 ]
 dev = [
     "pytest>=8",

@@ -1,0 +1,134 @@
+"""Hyperparameter search for one model with Optuna (increment 19), on the Mac.
+
+Usage:
+    uv run python scripts/tune_model.py --model lstm
+    uv run python scripts/tune_model.py --model gru
+
+Each trial trains the model on the folds whose validation years are tuning.years
+(configs/default.yaml) and scores its information coefficient on those years. The first
+trial is the current configuration, so its time tells how long the search will take.
+When tuning.trials trials are complete, the best tuning.top_rerun and the current
+configuration are repeated with tuning.extra_seeds.
+
+Everything is saved in artifacts/tuning/<model>/ as it goes, and an interrupted run
+resumes: study.db (Optuna), trials.csv (every trial), seeds.csv (the repeats) and
+summary.csv (the candidates, IC averaged over the seeds, best first).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from dataclasses import asdict
+
+import optuna
+import pandas as pd
+
+from forest.backtest.panel import build_panel
+from forest.config import TUNABLE_MODELS, load_config
+from forest.data.prepare import load_development
+from forest.device import select_device
+from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
+from forest.tuning import rerun_seeds, search, summary, tuning_folds, validation_scores
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--model", choices=TUNABLE_MODELS, required=True)
+    args = parser.parse_args()
+
+    cfg = load_config()
+    tu = cfg.tuning
+    if args.model not in tu.space:
+        sys.exit(f"tuning.space non ha valori da provare per {args.model}")
+    from forest.models.recurrent import RecurrentForecaster
+
+    base = getattr(cfg.models, args.model)
+    space = tu.space[args.model]
+    device = select_device(base.device or cfg.compute.device)
+    dev = load_development(PROCESSED_DIR, HOLDOUT_DIR)
+    panel = build_panel(dev)
+    folds = tuning_folds(panel.dates, cfg)
+    val_year = {f.test_year: f.val_start.year for f in folds}
+    out = ARTIFACTS_DIR / "tuning" / args.model
+    out.mkdir(parents=True, exist_ok=True)
+    start = time.perf_counter()
+
+    def progress(msg: str) -> None:
+        print(f"[{(time.perf_counter() - start) / 60:6.1f} min] {msg}", flush=True)
+
+    def on_epoch(row: dict) -> None:
+        progress(
+            f"  {val_year[row['test_year']]} epoca {row['epoch']}: train {row['train_loss']:.4f}, "
+            f"validazione {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
+        )
+
+    def evaluate(params, seed: int) -> dict[int, float]:
+        chosen = ", ".join(f"{k} {getattr(params, k)}" for k in space)
+        progress(f"prova con seme {seed}: {chosen}")
+        return validation_scores(
+            lambda: RecurrentForecaster(params, args.model, device, seed, on_epoch),
+            panel,
+            folds,
+            tu.horizon_days,
+            progress,
+        )
+
+    # A study only resumes with the same data, folds, device and fixed settings.
+    setup = {
+        "data": f"{len(dev)}_{panel.dates[-1].date()}",
+        "device": device,
+        "seed": cfg.compute.seed,
+        "window": tu.window,
+        "horizon": tu.horizon_days,
+        "years": tu.years,
+        "space": space,
+        "fixed": {k: v for k, v in asdict(base).items() if k not in space and k != "device"},
+    }
+    setup = json.loads(json.dumps(setup))
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    study = optuna.create_study(
+        storage=f"sqlite:///{out / 'study.db'}",
+        study_name=args.model,
+        direction="maximize",
+        load_if_exists=True,
+        sampler=optuna.samplers.TPESampler(seed=cfg.compute.seed),
+    )
+    saved = study.user_attrs.get("setup")
+    if saved is None:
+        study.set_user_attr("setup", setup)
+    elif saved != setup:
+        sys.exit(
+            f"{out} contiene una ricerca con altri dati, anni, device o parametri fissi. "
+            "Spostala o cancellala per ricominciare."
+        )
+
+    def save_trials(study, _trial=None) -> None:
+        study.trials_dataframe().to_csv(out / "trials.csv", index=False)
+
+    progress(f"{args.model} su {device}: {tu.trials} prove, validazione {list(tu.years)}")
+    search(
+        study,
+        base,
+        space,
+        lambda params: evaluate(params, cfg.compute.seed),
+        tu.trials,
+        callbacks=[save_trials],
+    )
+    save_trials(study)
+    reruns = rerun_seeds(
+        study, base, space, evaluate, tu.top_rerun, tu.extra_seeds, out / "seeds.csv"
+    )
+    table = summary(study, base, space, reruns, tu.top_rerun)
+    table.to_csv(out / "summary.csv", index=False)
+    with pd.option_context("display.width", 200, "display.float_format", "{:.4f}".format):
+        print(table.to_string(index=False))
+    progress(f"risultati in {out}")
+
+
+if __name__ == "__main__":
+    main()
