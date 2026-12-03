@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -30,6 +30,9 @@ KNOWN_FORECAST_BASELINES = {"random_walk"}
 KNOWN_LOSSES = {"huber", "mse"}
 KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
 RECURRENT_MODELS = ("lstm", "gru")
+KNOWN_TUNING_METHODS = {"optuna_tpe"}
+KNOWN_TUNING_OBJECTIVES = {"information_coefficient"}
+TUNABLE_MODELS = RECURRENT_MODELS  # the other models get their search space later
 
 
 class ConfigError(ValueError):
@@ -155,6 +158,19 @@ class ModelsConfig:
 
 
 @dataclass(frozen=True)
+class TuningConfig:
+    method: str  # optuna_tpe: Optuna with the TPE sampler
+    objective: str  # information_coefficient on the validation years
+    window: str  # walk-forward window of the folds used
+    horizon_days: int
+    years: tuple[int, ...]  # validation years of the folds used
+    trials: int  # complete trials per model, the first is the current configuration
+    top_rerun: int  # best trials repeated with extra_seeds, with the current configuration
+    extra_seeds: tuple[int, ...]
+    space: dict[str, dict[str, tuple]]  # model -> setting -> values tried
+
+
+@dataclass(frozen=True)
 class StackingConfig:
     meta_model: str  # nnls: one non-negative weight per model, no intercept
     target: str  # cross_sectional: weights fitted on returns minus the day's average
@@ -248,6 +264,7 @@ class Config:
     backtest: BacktestConfig
     baselines: BaselinesConfig
     compute: ComputeConfig
+    tuning: TuningConfig
 
 
 def _date(value: Any) -> date | None:
@@ -270,6 +287,23 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
         device=raw.get("device"),
+    )
+
+
+def _tuning(raw: dict[str, Any]) -> TuningConfig:
+    return TuningConfig(
+        method=raw["method"],
+        objective=raw["objective"],
+        window=raw["window"],
+        horizon_days=int(raw["horizon_days"]),
+        years=tuple(int(y) for y in raw["years"]),
+        trials=int(raw["trials"]),
+        top_rerun=int(raw["top_rerun"]),
+        extra_seeds=tuple(int(s) for s in raw["extra_seeds"]),
+        space={
+            model: {key: tuple(values or ()) for key, values in settings.items()}
+            for model, settings in raw["space"].items()
+        },
     )
 
 
@@ -484,6 +518,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             forecast=bl["forecast"],
         ),
         compute=ComputeConfig(device=c["device"], seed=int(c["seed"])),
+        tuning=_tuning(raw["tuning"]),
     )
 
 
@@ -502,6 +537,48 @@ def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
         errors.append(f"models.{name}: max_epochs and patience must be >= 1")
     if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
         errors.append(f"models.{name}.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    return errors
+
+
+def _tuning_errors(cfg: Config) -> list[str]:
+    tu, wf = cfg.tuning, cfg.backtest.walk_forward
+    errors = []
+    if tu.method not in KNOWN_TUNING_METHODS:
+        errors.append(f"tuning.method must be one of {sorted(KNOWN_TUNING_METHODS)}")
+    if tu.objective not in KNOWN_TUNING_OBJECTIVES:
+        errors.append(f"tuning.objective must be one of {sorted(KNOWN_TUNING_OBJECTIVES)}")
+    if tu.window not in {w.kind for w in cfg.backtest.windows}:
+        errors.append("tuning.window must be one of the backtest.windows")
+    if tu.horizon_days not in cfg.target.horizons_days:
+        errors.append("tuning.horizon_days must be one of target.horizons_days")
+    first, last = wf.first_test_year - wf.validation_years, wf.last_test_year - wf.validation_years
+    if not tu.years or len(set(tu.years)) != len(tu.years):
+        errors.append("tuning.years must list distinct validation years")
+    elif not all(first <= y <= last for y in tu.years):
+        errors.append(f"tuning.years: validation years of the walk-forward, {first} to {last}")
+    if tu.trials < 1 or tu.top_rerun < 0:
+        errors.append("tuning: trials >= 1 and top_rerun >= 0")
+    if len(set(tu.extra_seeds)) != len(tu.extra_seeds) or cfg.compute.seed in tu.extra_seeds:
+        errors.append("tuning.extra_seeds must be distinct and differ from compute.seed")
+    for model, settings in tu.space.items():
+        if model not in TUNABLE_MODELS:
+            errors.append(f"tuning.space.{model}: only {', '.join(TUNABLE_MODELS)} for now")
+            continue
+        base = getattr(cfg.models, model)
+        names = {f.name for f in fields(base)} - {"device"}
+        for key, values in settings.items():
+            where = f"tuning.space.{model}.{key}"
+            if key not in names:
+                errors.append(f"{where}: not a setting of models.{model}")
+            elif not values or not all(
+                isinstance(v, int | float) and not isinstance(v, bool) for v in values
+            ):
+                errors.append(f"{where} must be a list of numbers (0.0003, not 3e-4)")
+            elif getattr(base, key) not in values:
+                errors.append(f"{where} must include the current value {getattr(base, key)}")
+            else:
+                for v in values:
+                    errors += _recurrent_errors(model, replace(base, **{key: v}))
     return errors
 
 
@@ -552,6 +629,7 @@ def validate(cfg: Config) -> None:
     errors += _tft_errors(cfg.models.tft)
     errors += _deepar_errors(cfg.models.deepar)
     errors += _neuralprophet_errors(cfg.models.neuralprophet)
+    errors += _tuning_errors(cfg)
     cb = cfg.combinations
     unknown_combos = set(cb.methods) - KNOWN_COMBINATIONS
     if unknown_combos:

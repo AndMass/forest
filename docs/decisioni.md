@@ -174,6 +174,22 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermat
 | Dati dello stacking | Per l'anno di test Y, le previsioni fuori campione dal primo anno di test a Y-1, fino alla fine della validazione (5 giorni di borsa prima del test), solo titoli acquistabili. Riaddestramento annuale. Nel primo anno (2012) pesi uguali | confermata |
 | Filtro BOCPD | Il filtro dell'incremento 10, con le sue regole, applicato a ogni modello singolo, alla media e allo stacking, per entrambe le finestre e i due orizzonti, accanto alle stesse strategie senza filtro | confermata |
 
+## Ricerca degli iperparametri (incremento 19)
+
+Intervista del 3 dicembre 2026. I valori sono nella sezione `tuning` di `configs/default.yaml`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Ordine | Prima l'LSTM, poi il GRU (stesso codice: basta il lancio sul Mac), NeuralProphet, infine TFT e DeepAR | confermata |
+| Metodo | Optuna con il campionatore TPE | confermata |
+| Spazio di LSTM e GRU | Storia di 20, 60 o 120 giorni; 32, 64 o 128 unità; 1, 2 o 3 strati; dropout 0, 0,2 o 0,4; learning rate 0,0003, 0,001 o 0,003. Batch, perdita, epoche e pazienza restano quelli attuali | confermata |
+| Budget | 20 prove completate per modello; le 3 migliori si ripetono con i semi 43 e 44. Solo finestra rolling e orizzonte a 5 giorni: i valori scelti valgono anche per l'expanding e per l'orizzonte a 1 giorno | confermata |
+| Varianti di struttura | Nuove variabili in ingresso e altre modifiche della rete in un incremento a parte, in parallelo | confermata |
+| Obiettivo | Information coefficient medio giornaliero sui titoli acquistabili negli anni di validazione: misura la classifica, che è ciò che usa la strategia. La perdita continua a guidare l'addestramento e lo stop anticipato | da confermare |
+| Anni | Anni di validazione 2014 (laterale), 2018 (ribasso) e 2021 (rialzo), dei fold rolling con test nel 2015, 2019 e 2022, lontano dai periodi estremi (2011-2012, 2016, 2020, 2022). Si addestra come nel walk-forward e non si legge nulla dopo il giorno prima del test: gli anni di test non entrano mai nella scelta | da confermare |
+| Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | da confermare |
+| Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

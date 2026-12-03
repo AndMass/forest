@@ -104,6 +104,31 @@ models:
     device: cpu                 # modello piccolo: il tempo va nella preparazione dei dati in
                                 # Python, non nei calcoli. Per provare la GPU: --device mps
 
+tuning:                         # incremento 19: ricerca degli iperparametri, solo sul Mac
+  method: optuna_tpe            # Optuna con il campionatore TPE, seme compute.seed
+  objective: information_coefficient  # IC medio giornaliero sui titoli acquistabili negli anni
+                                # di validazione: conta la classifica, come nella strategia
+  window: rolling               # la finestra più leggera; i valori scelti valgono per entrambe
+  horizon_days: 5               # i valori scelti valgono anche per l'orizzonte di 1 giorno
+  years: [2014, 2018, 2021]     # anni di validazione (laterale, ribasso, rialzo), dei fold con
+                                # test 2015, 2019 e 2022. Gli anni di test non si guardano mai
+  trials: 20                    # prove completate per modello; la prima è la configurazione attuale
+  top_rerun: 3                  # le 3 prove migliori e la configurazione attuale si ripetono
+  extra_seeds: [43, 44]         # con questi semi: la differenza supera il caso?
+  space:                        # valori provati; i parametri non elencati restano quelli di models
+    lstm:
+      lookback_days: [20, 60, 120]
+      hidden_size: [32, 64, 128]
+      num_layers: [1, 2, 3]
+      dropout: [0.0, 0.2, 0.4]  # con 1 strato non ha effetto (agisce tra gli strati)
+      learning_rate: [0.0003, 0.001, 0.003]
+    gru:
+      lookback_days: [20, 60, 120]
+      hidden_size: [32, 64, 128]
+      num_layers: [1, 2, 3]
+      dropout: [0.0, 0.2, 0.4]
+      learning_rate: [0.0003, 0.001, 0.003]
+
 combinations:                   # incremento 11: combina le previsioni già salvate dai modelli
   methods: [mean, stacking, bocpd_filter]
   models: [lstm, gru, tft, deepar, neuralprophet]  # tutti; nessuna ricerca del sottoinsieme migliore

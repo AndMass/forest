@@ -1,0 +1,77 @@
+# Incremento 19: ricerca degli iperparametri
+
+Le decisioni sono in [decisioni.md](decisioni.md), i parametri nella sezione `tuning` di
+[default.yaml](../configs/default.yaml). Il codice è pronto e testato su dati finti; la ricerca
+si fa sul Mac, come l'addestramento. Questo incremento copre LSTM e GRU; NeuralProphet, TFT e
+DeepAR avranno il loro spazio di ricerca negli incrementi successivi.
+
+## Come sono stati scelti i valori attuali
+
+Nessun valore è stato cercato sui dati. Sono stati proposti nell'intervista di ogni modello,
+come valori standard per reti piccole o presi dagli esempi delle librerie, e confermati
+dall'utente. Già l'intervista dell'LSTM rimandava la ricerca automatica a un incremento a parte.
+
+## Cosa c'è
+
+- `src/forest/tuning.py`: sceglie i fold, misura l'information coefficient sugli anni di
+  validazione e guida Optuna (prova 0, ripresa, ripetizioni con altri semi, tabella finale).
+- `scripts/tune_model.py`: il comando da lanciare sul Mac.
+- Optuna nel gruppo `models` delle dipendenze.
+
+## Come funziona
+
+- **Una prova** è una combinazione di valori dallo spazio di ricerca. Per ogni anno di
+  validazione (2014, 2018 e 2021) si addestra una rete come nel walk-forward rolling, con lo
+  stop anticipato sulla validazione, e poi la rete ordina i titoli acquistabili in ogni giorno
+  di quell'anno. Il punteggio della prova è l'information coefficient medio dei tre anni.
+- **Niente test e niente holdout.** Una prova legge i dati fino al giorno prima dell'anno di
+  test del fold, mai oltre (un test lo verifica). Gli anni di validazione però sono anche anni
+  di test di altri fold: scegliere guardandoli rende un po' ottimista il backtest 2012-2024.
+  Il giudice finale resta l'holdout.
+- **Prova 0.** La prima prova è la configurazione attuale: dà il termine di paragone e il tempo
+  di una prova sul Mac.
+- **Optuna.** Le prime 10 prove sono casuali, le successive si concentrano vicino alle migliori
+  (campionatore TPE, seme 42).
+- **Ripetizioni.** Dopo 20 prove completate, le 3 migliori e la configurazione attuale si
+  ripetono con i semi 43 e 44. Con dati così rumorosi una differenza piccola tra due prove può
+  essere solo fortuna del seme.
+- Con un solo strato il dropout non ha effetto, perché agisce tra gli strati.
+
+## Sul Mac
+
+```bash
+cd ~/projects/forest
+git checkout main && git pull
+uv sync                                          # Python 3.12 e librerie da uv.lock, Optuna compreso
+uv run python scripts/download_data.py           # solo se data/ non c'è ancora sul Mac
+uv run python scripts/prepare_data.py            # solo se manca data/processed/dev.parquet
+uv run python scripts/benchmark_device.py        # pochi secondi: cpu o mps? Il valore va in models.lstm.device
+caffeinate -i uv run python scripts/tune_model.py --model lstm
+```
+
+Il device va scelto prima di partire: una ricerca riparte solo con lo stesso device, gli stessi
+dati e gli stessi parametri fissi, altrimenti lo script si ferma e chiede di spostare la cartella.
+
+**Durata.** Il comando stampa ogni epoca e, alla fine di ogni anno, il suo IC. Il tempo della
+prova 0 è anche nella colonna `user_attrs_minutes` di `trials.csv`. In tutto sono 20 prove più
+6-8 ripetizioni: moltiplica il tempo della prova 0 per circa 27. È una stima grossolana, perché
+120 giorni di storia, 3 strati o 128 unità costano più della configurazione attuale. Se la
+durata è troppa, interrompi con Ctrl-C e ne parliamo.
+
+**Interruzioni.** Rilanciare lo stesso comando riprende da dove si era fermato: si perde solo
+la prova in corso.
+
+**GRU.** Dopo l'LSTM, lo stesso comando con `--model gru`, in una cartella separata.
+
+## Risultati
+
+In `artifacts/tuning/<modello>/`:
+
+- `trials.csv`: ogni prova, con i valori provati, l'IC di ogni anno e la durata;
+- `seeds.csv`: le ripetizioni con gli altri semi;
+- `summary.csv`: le 3 migliori e la configurazione attuale (`attuale`), con l'IC medio sui
+  tre semi (`ic_media`) e la sua deviazione standard, dalla migliore.
+
+Se la migliore supera l'attuale di meno della deviazione tra i semi, la differenza è
+probabilmente caso. I valori scelti vanno a mano in `models.<modello>` di `default.yaml`, poi si
+rifà il walk-forward completo con `scripts/run_model.py`, accanto ai risultati attuali.
