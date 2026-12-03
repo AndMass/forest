@@ -4,19 +4,16 @@ import pytest
 
 from forest.config import ConfigError
 from forest.live.config import load_live_config, validate_live
+from forest.paths import CONFIG_DIR
 
 
-def test_default_live_config_is_paper_and_safe():
-    live = load_live_config()
-    assert live.mode == "paper"
-    assert live.data == "replay"
-    assert live.orders.type == "limit"
-    assert live.orders.limit_offset == 0.01
-    assert live.limits.max_order_eur == 1500
-    assert live.limits.max_orders_per_day == 20
-    assert live.limits.max_daily_value_eur == 10000
-    assert live.capital_eur == 10000
-    assert not str(live.state_dir).startswith("~")
+def test_project_config_trades_on_paper():
+    # fixed rule in CLAUDE.md: real orders only after the user's explicit ok
+    assert load_live_config(CONFIG_DIR / "default.yaml").mode == "paper"
+
+
+def test_state_dir_is_expanded():
+    assert not str(load_live_config().state_dir).startswith("~")
 
 
 def test_paper_and_real_trading_keep_separate_folders(tmp_path):

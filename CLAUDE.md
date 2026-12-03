@@ -9,6 +9,10 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 - Leggi [docs/decisioni.md](docs/decisioni.md): le decisioni con stato **confermata** valgono
   così come sono e non si ridiscutono. Per cambiarne una chiedi all'utente.
 - Tutti i parametri sono in [configs/default.yaml](configs/default.yaml). Non scriverli nel codice.
+- I test non devono impedire di cambiare un'impostazione: fanno i conti con la copia fissa
+  [tests/config.yaml](tests/config.yaml) (vedi `tests/conftest.py`) e di `default.yaml`
+  controllano solo che sia valido. Non scrivere test che confrontano `default.yaml` con valori
+  fissi.
 
 ## Metodo di lavoro
 
