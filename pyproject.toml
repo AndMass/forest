@@ -53,6 +53,10 @@ packages = ["src/forest"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# pytest azzera i filtri impostati all'import: qui lo stesso di src/forest/models/deepar.py.
+filterwarnings = [
+    "ignore:X does not have valid feature names, but StandardScaler was fitted with feature names:UserWarning",
+]
 
 [tool.ruff]
 line-length = 100
