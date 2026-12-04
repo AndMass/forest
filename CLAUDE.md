@@ -127,6 +127,7 @@ uv run python scripts/run_model.py --model lstm      # training walk-forward e b
 uv run python scripts/benchmark_deepar.py            # cpu o mps per DeepAR, meno di un minuto
 uv run python scripts/run_model.py --model deepar    # DeepAR: una rete per fold per entrambi gli orizzonti
 uv run python scripts/tune_model.py --model lstm     # ricerca degli iperparametri con Optuna (anche gru)
+uv run python scripts/compare_variant.py --model lstm --set readout=attention  # variante di architettura contro l'attuale
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
 uv run python scripts/live.py replay --start 2024-01-02 --end 2024-12-18  # pipeline di trading simulata

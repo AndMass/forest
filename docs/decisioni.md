@@ -190,6 +190,21 @@ Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confer
 | Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | confermata |
 | Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | confermata |
 
+## Architettura di LSTM e GRU (incremento 20)
+
+Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026. Le varianti sono
+impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Perimetro | Solo la rete di LSTM e GRU, che è codice nostro. Niente famiglie nuove di reti; l'architettura di TFT, DeepAR e NeuralProphet la fissano le librerie e le loro dimensioni stanno nel tuning | confermata |
+| Ordine | A1 attenzione sulla finestra, A3 due orizzonti in una rete, A2 testa più profonda, A4 collegamenti residui e normalizzazione tra gli strati, A5 lettura bidirezionale. Un incremento per variante, ciascuno con una breve intervista prima del codice | confermata |
+| Giudizio | Come una prova del tuning: information coefficient sugli anni di validazione 2014, 2018 e 2021, finestra rolling, orizzonte 5 giorni, iperparametri attuali, semi 42, 43 e 44. Il riferimento è la configurazione attuale con gli stessi anni e semi. Una variante vince se supera l'attuale di più della deviazione tra i semi | confermata |
+| Deviazione tra i semi | La maggiore tra quella della variante e quella della configurazione attuale (deviazione standard dell'IC medio di ogni seme) | da confermare |
+| Interruttori | Ogni variante è un'impostazione spenta di default. Da spenta non cambia né la cache dei risultati di `run_model.py` né la ricerca del tuning già avviata | confermata |
+| Decisioni già confermate | Cambiano solo per le varianti che vincono, ciascuna con una conferma esplicita dell'utente | confermata |
+| A1, attenzione sulla finestra | `readout: attention`. La rete legge i 60 giorni come oggi; uno strato lineare dà un punteggio allo stato di ogni giorno, i punteggi diventano pesi che sommano a 1 e la previsione parte dalla media pesata degli stati invece che dal solo ultimo (65 parametri in più con 64 unità). Vale per LSTM e GRU | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

@@ -46,6 +46,8 @@ models:
     loss: huber                 # meno sensibile ai rendimenti estremi della media dei quadrati
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
+    readout: last               # incremento 20: last = la previsione parte dallo stato dell'ultimo
+                                # giorno; attention = dalla media pesata degli stati dei 60 giorni
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
     lookback_days: 60
@@ -57,6 +59,7 @@ models:
     loss: huber
     max_epochs: 50
     patience: 5
+    readout: last               # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting

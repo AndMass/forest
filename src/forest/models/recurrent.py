@@ -33,7 +33,13 @@ PREDICT_BATCH = 8192
 
 
 class RecurrentNet(nn.Module):
-    def __init__(self, cell: str, hidden_size: int, num_layers: int, dropout: float):
+    """Readout "last": the head reads the state of the last day. "attention" (increment 20):
+    a linear layer scores the state of every day, the scores become weights summing to 1
+    over the window, and the head reads the weighted mean of the states."""
+
+    def __init__(
+        self, cell: str, hidden_size: int, num_layers: int, dropout: float, readout: str = "last"
+    ):
         super().__init__()
         self.rnn = CELLS[cell](
             input_size=1,
@@ -43,10 +49,16 @@ class RecurrentNet(nn.Module):
             batch_first=True,
         )
         self.head = nn.Linear(hidden_size, 1)
+        self.score = nn.Linear(hidden_size, 1) if readout == "attention" else None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
-        out, _ = self.rnn(x.unsqueeze(-1))
-        return self.head(out[:, -1]).squeeze(-1)
+        out, _ = self.rnn(x.unsqueeze(-1))  # (batch, lookback, hidden)
+        if self.score is None:
+            state = out[:, -1]
+        else:
+            weights = torch.softmax(self.score(out), dim=1)  # (batch, lookback, 1)
+            state = (weights * out).sum(dim=1)
+        return self.head(state).squeeze(-1)
 
 
 class RecurrentForecaster:
@@ -102,7 +114,8 @@ class RecurrentForecaster:
         yv = self._to_device(self.scaler.targets(y_val))
         del x_train, y_train, x_val, y_val
 
-        net = RecurrentNet(self.cell, p.hidden_size, p.num_layers, p.dropout).to(self.device)
+        net = RecurrentNet(self.cell, p.hidden_size, p.num_layers, p.dropout, p.readout)
+        net = net.to(self.device)
         optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
         loss_fn = LOSSES[p.loss]()
         best_loss, best_state, best_epoch, stale = float("inf"), None, 0, 0
