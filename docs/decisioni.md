@@ -217,6 +217,7 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | A4, collegamenti residui e normalizzazione | `residual: true`. Dal secondo strato in poi gli strati sono separati: ognuno somma il suo ingresso (l'uscita dello strato prima) alla sua uscita e normalizza la somma con una LayerNorm, così attenzione e uscita leggono stati normalizzati. Il primo strato resta com'è, perché riceve un solo numero al giorno. Residui e normalizzazione insieme, con un solo interruttore | confermata |
 | A4, dropout e un solo strato | Il dropout della rete (oggi 0,2) resta sull'ingresso del secondo strato. Con un solo strato l'interruttore non ha effetto e non dà errore, così il tuning può provare 1 strato | confermata |
 | A4, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte, uscita lineare), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
+| A4, esito | Confronto sul Mac dell'utente con l'attenzione accesa (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44): LSTM IC 0,052 contro 0,062 (deviazione tra i semi 0,008 contro 0,002), GRU 0,058 contro 0,063 (0,006 contro 0,003). Non vince su nessuna cella: `residual` resta spento | confermata |
 
 ## Calcolo e codice
 
