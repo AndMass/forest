@@ -121,6 +121,9 @@ def main() -> None:
         load_if_exists=True,
         sampler=optuna.samplers.TPESampler(seed=cfg.compute.seed),
     )
+    # A new process would draw the random values of the first trials again (the user's
+    # trial 2, out of memory, would come back as trial 4): the seed moves on with the trials.
+    study.sampler = optuna.samplers.TPESampler(seed=cfg.compute.seed + len(study.trials))
     saved = study.user_attrs.get("setup")
     if saved is None:
         study.set_user_attr("setup", setup)

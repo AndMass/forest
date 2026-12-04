@@ -36,7 +36,6 @@ from forest.models.sequences import (
 
 CELLS = {"lstm": nn.LSTM, "gru": nn.GRU}
 LOSSES = {"huber": nn.HuberLoss, "mse": nn.MSELoss}
-PREDICT_BATCH = 8192
 
 
 class RecurrentNet(nn.Module):
@@ -281,11 +280,13 @@ class RecurrentForecaster:
         self.training_log = {**blob["log"], "seconds": 0.0, "reused_network": True}
 
     def _forward(self, net: RecurrentNet, x: torch.Tensor) -> torch.Tensor:
-        """Outputs on the device, in batches, without gradients."""
+        """Outputs on the device without gradients, in batches of the training size: larger
+        ones ran out of MPS memory with 120 days, 128 units and 3 layers."""
         out = []
+        batch = self.params.batch_size
         with torch.inference_mode():
-            for i in range(0, len(x), PREDICT_BATCH):
-                out.append(net(x[i : i + PREDICT_BATCH]))
+            for i in range(0, len(x), batch):
+                out.append(net(x[i : i + batch]))
                 if self.device.type == "mps":
                     torch.mps.synchronize()  # one block in flight at a time, as in training
         return torch.cat(out) if out else torch.empty(0, device=self.device)

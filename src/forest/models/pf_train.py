@@ -51,7 +51,6 @@ class TrainSettings:
     batches_per_epoch: int | None  # None = the whole training set at every epoch
     gradient_clip: float
     num_workers: int
-    predict_batch_size: int = 4096
 
 
 def seed_all(seed: int) -> None:
@@ -140,7 +139,7 @@ def fit(
     trainer.fit(
         model,
         dataloader(train_ds, True, settings.batch_size, settings.num_workers),
-        dataloader(val_ds, False, settings.predict_batch_size, settings.num_workers),
+        dataloader(val_ds, False, settings.batch_size, settings.num_workers),
     )
     if log.best_state is None:
         raise RuntimeError("validation loss was never finite: training diverged")
@@ -174,7 +173,7 @@ def predict(
     length[, outputs]); index has the group id and `time_idx_first_prediction` of each row.
     """
     out = model.predict(
-        dataloader(ds, False, settings.predict_batch_size, 0),
+        dataloader(ds, False, settings.batch_size, 0),  # larger batches can exhaust MPS
         mode=mode,
         return_index=True,
         trainer_kwargs={
