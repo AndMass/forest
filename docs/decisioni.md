@@ -190,9 +190,9 @@ Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confer
 | Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | confermata |
 | Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | confermata |
 
-## Architettura di LSTM e GRU (incrementi 20, 21 e 22)
+## Architettura di LSTM e GRU (incrementi 20, 21, 22 e 23)
 
-Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026; A3 e A2 confermate lo stesso giorno. Le varianti sono
+Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026; A3, A2 e A4 confermate lo stesso giorno. Le varianti sono
 impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 
 | Decisione | Valore | Stato |
@@ -214,6 +214,9 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | A2, testa più profonda | `head_hidden: 64`. Tra lo stato letto dalla rete (con l'attenzione: ultimo stato e media pesata) e l'uscita, uno strato nascosto da 64 unità con ReLU, poi il dropout della rete (oggi 0,2) e l'uscita. `head_hidden: 0` = uscita lineare come prima. Un numero e non una lista: la variante è un solo strato | confermata |
 | A2, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
 | A2, esito | Confronto sul Mac dell'utente con l'attenzione accesa (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44): LSTM IC 0,045 contro 0,062 (deviazione tra i semi 0,011 contro 0,002), GRU 0,057 contro 0,063 (0,002 contro 0,003). Perde su entrambe le celle: `head_hidden` resta 0 | confermata |
+| A4, collegamenti residui e normalizzazione | `residual: true`. Dal secondo strato in poi gli strati sono separati: ognuno somma il suo ingresso (l'uscita dello strato prima) alla sua uscita e normalizza la somma con una LayerNorm, così attenzione e uscita leggono stati normalizzati. Il primo strato resta com'è, perché riceve un solo numero al giorno. Residui e normalizzazione insieme, con un solo interruttore | confermata |
+| A4, dropout e un solo strato | Il dropout della rete (oggi 0,2) resta sull'ingresso del secondo strato. Con un solo strato l'interruttore non ha effetto e non dà errore, così il tuning può provare 1 strato | confermata |
+| A4, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte, uscita lineare), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
 
 ## Calcolo e codice
 

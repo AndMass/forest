@@ -44,7 +44,9 @@ class RecurrentNet(nn.Module):
     a linear layer scores the state of every day, the scores become weights summing to 1
     over the window, and the head reads the state of the last day next to the weighted mean
     of the states. The head is linear, or with `head_hidden` units (increment 22) a hidden
-    ReLU layer followed by dropout and the output layer."""
+    ReLU layer followed by dropout and the output layer. With `residual` (increment 23) the
+    layers after the first are separate: each adds its input to its output and normalizes
+    the sum (LayerNorm); the first layer reads one number a day and stays as it is."""
 
     def __init__(
         self,
@@ -55,15 +57,23 @@ class RecurrentNet(nn.Module):
         readout: str = "last",
         outputs: int = 1,
         head_hidden: int = 0,
+        residual: bool = False,
     ):
         super().__init__()
+        layers = 1 if residual else num_layers
         self.rnn = CELLS[cell](
             input_size=1,
             hidden_size=hidden_size,
-            num_layers=num_layers,
-            dropout=dropout if num_layers > 1 else 0.0,
+            num_layers=layers,
+            dropout=dropout if layers > 1 else 0.0,
             batch_first=True,
         )
+        extra = num_layers - layers
+        self.layers = nn.ModuleList(
+            CELLS[cell](hidden_size, hidden_size, batch_first=True) for _ in range(extra)
+        )
+        self.norms = nn.ModuleList(nn.LayerNorm(hidden_size) for _ in range(extra))
+        self.dropout = nn.Dropout(dropout)
         attention = readout == "attention"
         width = hidden_size * (2 if attention else 1)
         if head_hidden:
@@ -79,6 +89,8 @@ class RecurrentNet(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
         out, _ = self.rnn(x.unsqueeze(-1))  # (batch, lookback, hidden)
+        for layer, norm in zip(self.layers, self.norms, strict=True):
+            out = norm(out + layer(self.dropout(out))[0])
         if self.score is None:
             state = out[:, -1]
         else:
@@ -170,6 +182,7 @@ class RecurrentForecaster:
             p.readout,
             len(self.outputs),
             p.head_hidden,
+            p.residual,
         )
         net = net.to(self.device)
         optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
@@ -248,6 +261,7 @@ class RecurrentForecaster:
             p.readout,
             len(self.outputs),
             p.head_hidden,
+            p.residual,
         )
         net.load_state_dict(blob["state"])
         self.net = net.to(self.device).eval()

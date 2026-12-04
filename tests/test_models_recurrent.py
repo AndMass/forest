@@ -191,3 +191,45 @@ def test_deeper_head_is_saved_and_reloaded(params, panel, fold, cell, tmp_path):
     assert second.training_log["reused_network"]
     test = panel.dates[panel.dates >= fold.test_start][:20]
     pd.testing.assert_frame_equal(first.predict(panel, test, 5), second.predict(panel, test, 5))
+
+
+def test_residual_layers_add_the_input_and_normalize(cell):
+    def size(net):
+        return sum(p.numel() for p in net.parameters())
+
+    plain = RecurrentNet(cell, 64, 3, 0.2)
+    residual = RecurrentNet(cell, 64, 3, 0.2, residual=True).eval()
+    assert residual.rnn.num_layers == 1 and len(residual.layers) == 2
+    assert size(residual) - size(plain) == 2 * 2 * 64  # same cells, plus two LayerNorms
+
+    for layer in residual.layers:  # a silent layer: its output is zero
+        torch.nn.init.zeros_(layer.weight_ih_l0)
+        torch.nn.init.zeros_(layer.weight_hh_l0)
+        torch.nn.init.zeros_(layer.bias_ih_l0)
+        torch.nn.init.zeros_(layer.bias_hh_l0)
+    x = torch.randn(4, 10)
+    first, _ = residual.rnn(x.unsqueeze(-1))
+    expected = residual.head(residual.norms[1](residual.norms[0](first))[:, -1]).squeeze(-1)
+    torch.testing.assert_close(residual(x), expected)
+
+
+def test_residual_off_or_with_one_layer_is_the_network_of_before(cell):
+    torch.manual_seed(0)
+    before = RecurrentNet(cell, 8, 1, 0.2)
+    torch.manual_seed(0)
+    one_layer = RecurrentNet(cell, 8, 1, 0.2, residual=True)
+    assert before.state_dict().keys() == one_layer.state_dict().keys()
+    for key, value in before.state_dict().items():
+        torch.testing.assert_close(one_layer.state_dict()[key], value)
+    keys = RecurrentNet(cell, 8, 2, 0.2).state_dict()
+    assert all(k.startswith(("rnn.", "head.")) for k in keys)  # saved networks still load
+
+
+def test_residual_network_learns_the_reversal(params, panel, fold, cell):
+    params = replace(params, num_layers=2, residual=True, max_epochs=20, patience=20, batch_size=64)
+    model = fitted(params, panel, fold, cell=cell)
+    test = panel.dates[panel.dates >= fold.test_start]
+    pred_ret = np.log(model.predict(panel, test, 1) / panel.adj_close.loc[test])
+    last_ret = np.log(panel.adj_close / panel.adj_close.shift()).loc[test]
+    corr = np.corrcoef(pred_ret.to_numpy().ravel(), last_ret.to_numpy().ravel())[0, 1]
+    assert corr < -0.9

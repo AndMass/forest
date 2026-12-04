@@ -54,6 +54,8 @@ models:
                                 # orizzonte, addestrate insieme; false = una rete per orizzonte
     head_hidden: 0              # incremento 22: unità di uno strato nascosto (ReLU) prima
                                 # dell'uscita; 0 = uscita lineare
+    residual: false             # incremento 23: true = dal secondo strato in poi l'ingresso di
+                                # ogni strato si somma alla sua uscita, poi LayerNorm
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
     lookback_days: 60
@@ -68,6 +70,7 @@ models:
     readout: attention          # come l'LSTM: IC 0,063 contro 0,046
     joint_horizons: false       # come l'LSTM
     head_hidden: 0              # come l'LSTM
+    residual: false             # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting
