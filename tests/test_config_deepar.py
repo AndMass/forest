@@ -19,6 +19,8 @@ def cfg():
         {"batches_per_epoch": 0},
         {"num_workers": -1},
         {"device": "tpu"},
+        {"cell": "rnn"},
+        {"distribution": "laplace"},
     ],
 )
 def test_bad_deepar_settings_are_rejected(cfg, change):

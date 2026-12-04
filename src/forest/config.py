@@ -32,9 +32,12 @@ KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
 RECURRENT_MODELS = ("lstm", "gru")
 KNOWN_TUNING_METHODS = {"optuna_tpe"}
 KNOWN_TUNING_OBJECTIVES = {"information_coefficient"}
-TUNABLE_MODELS = (*RECURRENT_MODELS, "neuralprophet")  # TFT and DeepAR get theirs later
+TUNABLE_MODELS = (*RECURRENT_MODELS, "neuralprophet", "deepar")  # TFT gets its space later
 KNOWN_READOUTS = {"last", "attention"}
-# Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off.
+KNOWN_DEEPAR_CELLS = {"lstm", "gru"}
+KNOWN_DISTRIBUTIONS = {"normal", "student_t"}
+# Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off,
+# then the DeepAR settings added for the tuning, with the value they had before (increment 19).
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
 VARIANTS_OFF = {
@@ -43,6 +46,8 @@ VARIANTS_OFF = {
     "head_hidden": 0,
     "residual": False,
     "bidirectional": False,
+    "cell": "lstm",
+    "distribution": "normal",
 }
 
 
@@ -145,6 +150,8 @@ class DeepARConfig:
     max_epochs: int
     patience: int
     num_workers: int
+    cell: str  # recurrent cell: lstm or gru
+    distribution: str  # of the daily return: normal or student_t
     device: str | None = None  # None: use compute.device
 
 
@@ -403,6 +410,8 @@ def _deepar(raw: dict[str, Any]) -> DeepARConfig:
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
         num_workers=int(raw["num_workers"]),
+        cell=raw["cell"],
+        distribution=raw["distribution"],
         device=raw.get("device"),
     )
 
@@ -419,6 +428,10 @@ def _deepar_errors(d: DeepARConfig) -> list[str]:
         errors.append("models.deepar: batch_size and batches_per_epoch must be >= 1")
     if d.max_epochs < 1 or d.patience < 1 or d.num_workers < 0:
         errors.append("models.deepar: max_epochs, patience >= 1 and num_workers >= 0")
+    if d.cell not in KNOWN_DEEPAR_CELLS:
+        errors.append(f"models.deepar.cell must be one of {sorted(KNOWN_DEEPAR_CELLS)}")
+    if d.distribution not in KNOWN_DISTRIBUTIONS:
+        errors.append(f"models.deepar.distribution must be one of {sorted(KNOWN_DISTRIBUTIONS)}")
     if d.device is not None and d.device not in KNOWN_DEVICES:
         errors.append(f"models.deepar.device must be null or one of {sorted(KNOWN_DEVICES)}")
     return errors
@@ -617,6 +630,8 @@ def _tuning_errors(cfg: Config) -> list[str]:
                     params = replace(base, **{key: v})
                     if model in RECURRENT_MODELS:
                         errors += _recurrent_errors(model, params)
+                    elif model == "deepar":
+                        errors += _deepar_errors(params)
                     else:
                         errors += _neuralprophet_errors(params)
     return errors

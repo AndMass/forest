@@ -2,8 +2,8 @@
 
 Le decisioni sono in [decisioni.md](decisioni.md), i parametri nella sezione `tuning` di
 [default.yaml](../configs/default.yaml). Il codice è pronto e testato su dati finti; la ricerca
-si fa sul Mac, come l'addestramento. Copre LSTM, GRU e NeuralProphet; DeepAR e poi TFT
-arrivano con le prossime PR.
+si fa sul Mac, come l'addestramento. Copre LSTM, GRU, NeuralProphet e DeepAR; il TFT arriva
+con la prossima PR.
 
 ## Come sono stati scelti i valori attuali
 
@@ -69,6 +69,14 @@ in un modello globale sommano lo stesso valore a ogni titolo nello stesso giorno
 cambiano la classifica. Optuna salva gli strati nascosti come testo, per esempio `[32, 32]` in
 `neuralprophet_summary.csv`; in `default.yaml` il valore scelto si scrive come lista,
 `ar_layers: [32, 32]`.
+
+**DeepAR.** Dopo NeuralProphet, lo stesso comando con `--model deepar`. È la ricerca più lunga
+finora: una o due notti, perché ogni epoca legge tutto il training e storia di 120 giorni,
+128 unità o 3 strati costano più della configurazione attuale. Interrompere e rilanciare è
+normale. Oltre ai valori dell'LSTM prova la cella (`cell`: lstm o gru) e la distribuzione
+(`distribution`: normal o student_t). La t di Student non c'è in pytorch-forecasting ed è
+scritta in `src/forest/models/deepar.py`: la rete prevede anche i gradi di libertà, sempre
+sopra 2. Le reti della ricerca non si salvano in `artifacts/backtests`.
 
 ## Risultati
 

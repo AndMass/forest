@@ -107,6 +107,9 @@ models:
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
+    cell: lstm                  # incremento 19: cella ricorrente, lstm o gru
+    distribution: normal        # incremento 19: distribuzione del rendimento giornaliero, normal o
+                                # student_t (code più pesanti: i rendimenti estremi pesano meno)
     device: mps                # null = compute.device; misura con scripts/benchmark_deepar.py
   neuralprophet:                # incremento 9: AR-Net globale sui rendimenti, sedute numerate in
                                 # fila, senza trend né stagionalità
@@ -151,6 +154,14 @@ tuning:                         # incremento 19: ricerca degli iperparametri, so
       ar_layers: [[], [32], [32, 32], [64, 64]]  # [] = AR-Net lineare
       learning_rate: [0.0003, 0.001, 0.003]
       newer_samples_weight: [1.0, 2.0]  # 2 = predefinito di NeuralProphet: i recenti pesano di più
+    deepar:
+      lookback_days: [20, 60, 120]
+      hidden_size: [32, 64, 128]
+      num_layers: [1, 2, 3]
+      dropout: [0.0, 0.2, 0.4]
+      learning_rate: [0.0003, 0.001, 0.003]
+      cell: [lstm, gru]
+      distribution: [normal, student_t]
 
 combinations:                   # incremento 11: combina le previsioni già salvate dai modelli
   methods: [mean, stacking, bocpd_filter]

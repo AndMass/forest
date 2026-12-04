@@ -1,4 +1,5 @@
-from dataclasses import replace
+import json
+from dataclasses import fields, replace
 
 import numpy as np
 import pandas as pd
@@ -12,9 +13,15 @@ from pytorch_forecasting import DeepAR, TimeSeriesDataSet  # noqa: E402
 from forest.backtest.folds import Fold  # noqa: E402
 from forest.backtest.forecasters import check_no_lookahead  # noqa: E402
 from forest.backtest.panel import Panel  # noqa: E402
-from forest.config import load_config  # noqa: E402
+from forest.config import DeepARConfig, load_config  # noqa: E402
 from forest.models import pf_data  # noqa: E402
-from forest.models.deepar import COLUMNS, DeepARFactory, DeepARForecaster, log_vol  # noqa: E402
+from forest.models.deepar import (  # noqa: E402
+    COLUMNS,
+    DeepARFactory,
+    DeepARForecaster,
+    StudentTDistributionLoss,
+    log_vol,
+)
 
 PRED_LEN = 5
 
@@ -163,6 +170,59 @@ def test_network_with_other_settings_is_not_reused(model, panel, fold, network_d
     saved = next(network_dir.glob("*.pt"))
     other = DeepARForecaster(replace(small_params(), hidden_size=4), PRED_LEN, "cpu", 42)
     assert other._load(saved) is False
+
+
+def test_networks_saved_before_cell_and_distribution_stay_valid(model, network_dir):
+    """With lstm and normal the saved settings are those of the networks saved before the
+    two settings existed: every field of the configuration but these two."""
+    log = json.loads(next(network_dir.glob("*.json")).read_text())
+    assert set(log["params"]) == {f.name for f in fields(DeepARConfig)} - {"cell", "distribution"}
+
+
+def test_student_t_loss_is_the_likelihood_of_the_scaled_t():
+    raw = torch.tensor([[[0.3, -0.5, 1.2]]])  # loc, scale and df before the softplus
+    target_scale = torch.tensor([[0.0, 0.02]])  # centre and volatility of the window
+    x = StudentTDistributionLoss().rescale_parameters(raw, target_scale, None)
+    loc, scale, df = 0.3, torch.nn.functional.softplus(torch.tensor(-0.5)), 2 + np.log1p(np.e**1.2)
+    assert x[0, 0, 4].item() == pytest.approx(df, rel=1e-6)
+    y = torch.tensor([[0.01]])
+    t = torch.distributions.StudentT(torch.tensor(df), loc, scale)
+    expected = -(t.log_prob(y / 0.02) - np.log(0.02))
+    torch.testing.assert_close(StudentTDistributionLoss().loss(x, y), expected.float())
+
+
+@pytest.fixture(scope="module")
+def student_gru(panel, fold, tmp_path_factory):
+    params = replace(small_params(), cell="gru", distribution="student_t")
+    folder = tmp_path_factory.mktemp("student")
+    m = DeepARForecaster(params, PRED_LEN, "cpu", seed=42, network_dir=folder)
+    m.fit(panel.until(fold.fit_until), fold, 1)
+    return m, folder
+
+
+def test_student_t_and_gru_networks(student_gru, panel, fold):
+    model, folder = student_gru
+    assert isinstance(model.net.rnn, torch.nn.GRU)
+    assert isinstance(model.net.loss, StudentTDistributionLoss)
+    x = window_batch(model, panel, fold)
+    net = model.net.eval()
+    with torch.no_grad():
+        params = net(x)["prediction"]  # (center, scale, loc, sigma, df)
+    assert (params[..., 4] > 2).all()
+    mean = params[..., 0] + params[..., 1] * params[..., 2]
+    torch.testing.assert_close(net.mean_path(x)[:, 0], mean[:, 0])
+    test = panel.dates[panel.dates >= fold.test_start][:10]
+    assert model.predict(panel, test, 5).notna().any().any()
+
+    saved = next(folder.glob("*.pt"))
+    assert json.loads(saved.with_suffix(".json").read_text())["params"]["distribution"] == (
+        "student_t"
+    )
+    again = DeepARForecaster(model.params, PRED_LEN, "cpu", 42)
+    assert again._load(saved) is True
+    pd.testing.assert_frame_equal(again.predict(panel, test, 5), model.predict(panel, test, 5))
+    normal = replace(model.params, distribution="normal")
+    assert DeepARForecaster(normal, PRED_LEN, "cpu", 42)._load(saved) is False
 
 
 def test_same_seed_same_network(panel, fold):

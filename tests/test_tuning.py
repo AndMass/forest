@@ -130,6 +130,20 @@ def test_bad_neuralprophet_spaces_are_rejected(cfg, settings, message):
         validate(with_tuning(cfg, space=space))
 
 
+@pytest.mark.parametrize(
+    "settings, message",
+    [
+        (dict(cell=("lstm", "rnn")), "models.deepar.cell"),
+        (dict(distribution=("normal", 1.0)), "like the current one"),
+        (dict(distribution=("student_t",)), "current value normal"),
+    ],
+)
+def test_bad_deepar_spaces_are_rejected(cfg, settings, message):
+    space = {**cfg.tuning.space, "deepar": settings}
+    with pytest.raises(ConfigError, match=message):
+        validate(with_tuning(cfg, space=space))
+
+
 def test_layer_sizes_are_read_as_tuples(cfg):
     assert cfg.models.neuralprophet.ar_layers in cfg.tuning.space["neuralprophet"]["ar_layers"]
     assert (32, 32) in cfg.tuning.space["neuralprophet"]["ar_layers"]
@@ -328,3 +342,25 @@ def test_tune_model_script_runs_neuralprophet(cfg, random_panel, tmp_path, monke
     assert table["attuale"].sum() == 1 and table["semi"].eq(3).all()
     assert table.loc[table["attuale"], "ar_layers"].item() == "[]"
     assert all(isinstance(layers, tuple) and device == "cpu" for layers, device in seen)
+
+
+def test_tune_model_script_runs_deepar(cfg, random_panel, tmp_path, monkeypatch):
+    pytest.importorskip("optuna")
+    panel, _ = random_panel
+    seen = []
+
+    def fake_deepar(params, pred_len, device, seed, on_epoch):
+        seen.append((params.cell, params.distribution, pred_len))
+        return FakeNet(params, on_epoch)
+
+    monkeypatch.setitem(
+        sys.modules, "forest.models.deepar", types.SimpleNamespace(DeepARForecaster=fake_deepar)
+    )
+    small = with_tuning(cfg, trials=3, top_rerun=1)
+    tune_model_script(small, panel, tmp_path, monkeypatch, "deepar").main()
+    table = pd.read_csv(tmp_path / "tuning" / "deepar" / "deepar_summary.csv")
+    assert table["attuale"].sum() == 1 and table["semi"].eq(3).all()
+    assert table.loc[table["attuale"], ["cell", "distribution"]].values.tolist() == [
+        ["lstm", "normal"]
+    ]
+    assert {pred_len for *_, pred_len in seen} == {max(cfg.target.horizons_days)}
