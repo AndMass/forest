@@ -54,6 +54,7 @@ uv run python scripts/tune_model.py --model lstm  # ricerca degli iperparametri 
 uv run python scripts/compare_variant.py --model lstm --set readout=attention  # variante di architettura
 uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5
 uv run python scripts/compare_variant.py --model lstm --set head_hidden=64
+uv run python scripts/compare_variant.py --model lstm --set residual=true
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
@@ -63,8 +64,9 @@ L'addestramento dei modelli si fa sul Mac: istruzioni in
 [docs/incremento-9-note.md](docs/incremento-9-note.md) (NeuralProphet). La ricerca degli
 iperparametri è spiegata in [docs/incremento-19-note.md](docs/incremento-19-note.md), il confronto
 delle varianti di architettura in [docs/incremento-20-note.md](docs/incremento-20-note.md),
-[docs/incremento-21-note.md](docs/incremento-21-note.md) e
-[docs/incremento-22-note.md](docs/incremento-22-note.md).
+[docs/incremento-21-note.md](docs/incremento-21-note.md),
+[docs/incremento-22-note.md](docs/incremento-22-note.md) e
+[docs/incremento-23-note.md](docs/incremento-23-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`.
@@ -151,5 +153,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 20 | Architettura di LSTM e GRU, A1: attenzione sulla finestra, confrontata con la rete attuale | completato: vince, accesa per LSTM e GRU |
 | 21 | Architettura di LSTM e GRU, A3: due orizzonti in una rete | completato: non adottata, a 5 giorni perde |
 | 22 | Architettura di LSTM e GRU, A2: testa più profonda | completato: non adottata, perde |
+| 23 | Architettura di LSTM e GRU, A4: collegamenti residui e normalizzazione | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
