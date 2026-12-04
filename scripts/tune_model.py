@@ -10,9 +10,10 @@ trial is the current configuration, so its time tells how long the search will t
 When tuning.trials trials are complete, the best tuning.top_rerun and the current
 configuration are repeated with tuning.extra_seeds.
 
-Everything is saved in artifacts/tuning/<model>/ as it goes, and an interrupted run
-resumes: study.db (Optuna), trials.csv (every trial), seeds.csv (the repeats) and
-summary.csv (the candidates, IC averaged over the seeds, best first).
+Everything is saved in artifacts/tuning/<model>/ as it goes, every file starting with the
+model name, and an interrupted run resumes: <model>_study.db (Optuna), <model>_trials.csv
+(every trial), <model>_seeds.csv (the repeats) and <model>_summary.csv (the candidates, IC
+averaged over the seeds, best first).
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from forest.backtest.panel import build_panel
 from forest.config import TUNABLE_MODELS, load_config, result_settings
 from forest.data.prepare import load_development
 from forest.device import select_device
-from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
+from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR, renamed
 from forest.tuning import rerun_seeds, search, summary, tuning_folds, validation_scores
 
 
@@ -92,8 +93,9 @@ def main() -> None:
     }
     setup = json.loads(json.dumps(setup))
     optuna.logging.set_verbosity(optuna.logging.WARNING)
+    db = renamed(out / "study.db", out / f"{args.model}_study.db")
     study = optuna.create_study(
-        storage=f"sqlite:///{out / 'study.db'}",
+        storage=f"sqlite:///{db}",
         study_name=args.model,
         direction="maximize",
         load_if_exists=True,
@@ -109,7 +111,7 @@ def main() -> None:
         )
 
     def save_trials(study, _trial=None) -> None:
-        study.trials_dataframe().to_csv(out / "trials.csv", index=False)
+        study.trials_dataframe().to_csv(out / f"{args.model}_trials.csv", index=False)
 
     progress(f"{args.model} su {device}: {tu.trials} prove, validazione {list(tu.years)}")
     search(
@@ -121,11 +123,10 @@ def main() -> None:
         callbacks=[save_trials],
     )
     save_trials(study)
-    reruns = rerun_seeds(
-        study, base, space, evaluate, tu.top_rerun, tu.extra_seeds, out / "seeds.csv"
-    )
+    seeds_path = renamed(out / "seeds.csv", out / f"{args.model}_seeds.csv")
+    reruns = rerun_seeds(study, base, space, evaluate, tu.top_rerun, tu.extra_seeds, seeds_path)
     table = summary(study, base, space, reruns, tu.top_rerun)
-    table.to_csv(out / "summary.csv", index=False)
+    table.to_csv(out / f"{args.model}_summary.csv", index=False)
     with pd.option_context("display.width", 200, "display.float_format", "{:.4f}".format):
         print(table.to_string(index=False))
     progress(f"risultati in {out}")

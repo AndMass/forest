@@ -27,8 +27,8 @@ testato su dati finti; il confronto si fa sul Mac, come l'addestramento.
   tre anni.
 - Una variante vince se il suo IC medio supera quello attuale di più della deviazione tra i
   semi (la maggiore delle due).
-- Ogni rete finisce in `results.csv` appena è pronta: un'esecuzione interrotta riparte, e la
-  configurazione attuale si addestra una volta sola per tutte le varianti future.
+- Ogni rete finisce in `lstm_results.csv` appena è pronta: un'esecuzione interrotta riparte, e
+  la configurazione attuale si addestra una volta sola per tutte le varianti future.
 
 ## Sul Mac
 
@@ -54,7 +54,7 @@ spendere il tempo del Mac anche lì.
 
 In `artifacts/variants/<modello>/`:
 
-- `results.csv`: una riga per configurazione, seme e anno, con l'IC e i minuti;
+- `lstm_results.csv`: una riga per configurazione, seme e anno, con l'IC e i minuti;
 - `summary_readout-attention.csv`: l'attuale e la variante, con IC medio sui tre semi
   (`ic_media`), deviazione tra i semi (`ic_dev_std`), `guadagno` sull'attuale e `vince`.
 

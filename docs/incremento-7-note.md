@@ -83,4 +83,4 @@ addestramento del modello.
 - MPS non si può provare nel cloud. Se il training su MPS si ferma con un errore, si rilancia
   con `--device cpu` e si segnala l'errore.
 - I risultati finiscono in `artifacts/backtests/tft/`, con gli stessi file dell'LSTM.
-  `training_log.csv` segna con `reused_network` le reti riusate per l'orizzonte 5.
+  `tft_training_log.csv` segna con `reused_network` le reti riusate per l'orizzonte 5.

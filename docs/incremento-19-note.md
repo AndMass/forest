@@ -53,8 +53,8 @@ Il device va scelto prima di partire: una ricerca riparte solo con lo stesso dev
 dati e gli stessi parametri fissi, altrimenti lo script si ferma e chiede di spostare la cartella.
 
 **Durata.** Il comando stampa ogni epoca e, alla fine di ogni anno, il suo IC. Il tempo della
-prova 0 è anche nella colonna `user_attrs_minutes` di `trials.csv`. In tutto sono 20 prove più
-6-8 ripetizioni: moltiplica il tempo della prova 0 per circa 27. È una stima grossolana, perché
+prova 0 è anche nella colonna `user_attrs_minutes` di `lstm_trials.csv`. In tutto sono 20 prove
+più 6-8 ripetizioni: moltiplica il tempo della prova 0 per circa 27. È una stima grossolana, perché
 120 giorni di storia, 3 strati o 128 unità costano più della configurazione attuale. Se la
 durata è troppa, interrompi con Ctrl-C e ne parliamo.
 
@@ -65,11 +65,11 @@ la prova in corso.
 
 ## Risultati
 
-In `artifacts/tuning/<modello>/`:
+In `artifacts/tuning/<modello>/`, ogni file comincia con il nome del modello:
 
-- `trials.csv`: ogni prova, con i valori provati, l'IC di ogni anno e la durata;
-- `seeds.csv`: le ripetizioni con gli altri semi;
-- `summary.csv`: le 3 migliori e la configurazione attuale (`attuale`), con l'IC medio sui
+- `lstm_trials.csv`: ogni prova, con i valori provati, l'IC di ogni anno e la durata;
+- `lstm_seeds.csv`: le ripetizioni con gli altri semi;
+- `lstm_summary.csv`: le 3 migliori e la configurazione attuale (`attuale`), con l'IC medio sui
   tre semi (`ic_media`) e la sua deviazione standard, dalla migliore.
 
 Se la migliore supera l'attuale di meno della deviazione tra i semi, la differenza è
