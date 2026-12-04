@@ -52,6 +52,7 @@ models:
     patience: 5
     readout: last
     joint_horizons: false
+    head_hidden: 0
     device: null
   gru:
     lookback_days: 60
@@ -65,6 +66,7 @@ models:
     patience: 5
     readout: last
     joint_horizons: false
+    head_hidden: 0
     device: null
   tft:
     lookback_days: 60

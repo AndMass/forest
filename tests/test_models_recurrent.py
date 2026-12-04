@@ -155,3 +155,39 @@ def test_joint_network_is_trained_once_per_fold(params, panel, fold, cell, tmp_p
 def test_joint_network_needs_the_horizons(params):
     with pytest.raises(ValueError, match="joint_horizons"):
         RecurrentForecaster(replace(params, joint_horizons=True), "lstm", "cpu")
+
+
+def test_deeper_head_adds_a_hidden_layer(cell, readout):
+    def size(net):
+        return sum(p.numel() for p in net.parameters())
+
+    width = 128 if readout == "attention" else 64
+    linear = RecurrentNet(cell, 64, 2, 0.2, readout)
+    deeper = RecurrentNet(cell, 64, 2, 0.2, readout, head_hidden=64)
+    assert size(deeper) - size(linear) == width * 64 + 64 + 64 + 1 - (width + 1)
+    assert [type(m) for m in deeper.head] == [
+        torch.nn.Linear,
+        torch.nn.ReLU,
+        torch.nn.Dropout,
+        torch.nn.Linear,
+    ]
+    assert deeper.head[2].p == 0.2
+
+
+def test_deeper_head_learns_the_reversal(params, panel, fold, cell):
+    params = replace(params, head_hidden=16, max_epochs=20, patience=20, batch_size=64)
+    model = fitted(params, panel, fold, cell=cell)
+    test = panel.dates[panel.dates >= fold.test_start]
+    pred_ret = np.log(model.predict(panel, test, 1) / panel.adj_close.loc[test])
+    last_ret = np.log(panel.adj_close / panel.adj_close.shift()).loc[test]
+    corr = np.corrcoef(pred_ret.to_numpy().ravel(), last_ret.to_numpy().ravel())[0, 1]
+    assert corr < -0.9
+
+
+def test_deeper_head_is_saved_and_reloaded(params, panel, fold, cell, tmp_path):
+    params = replace(params, head_hidden=16, joint_horizons=True)
+    first = fitted(params, panel, fold, horizon=1, cell=cell, network_dir=tmp_path)
+    second = fitted(params, panel, fold, horizon=5, cell=cell, network_dir=tmp_path)
+    assert second.training_log["reused_network"]
+    test = panel.dates[panel.dates >= fold.test_start][:20]
+    pd.testing.assert_frame_equal(first.predict(panel, test, 5), second.predict(panel, test, 5))

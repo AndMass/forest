@@ -52,6 +52,8 @@ models:
                                 # IC 0,062 contro 0,040 (docs/incremento-20-note.md)
     joint_horizons: false       # incremento 21: true = una rete per fold con un'uscita per ogni
                                 # orizzonte, addestrate insieme; false = una rete per orizzonte
+    head_hidden: 0              # incremento 22: unità di uno strato nascosto (ReLU) prima
+                                # dell'uscita; 0 = uscita lineare
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
     lookback_days: 60
@@ -65,6 +67,7 @@ models:
     patience: 5
     readout: attention          # come l'LSTM: IC 0,063 contro 0,046
     joint_horizons: false       # come l'LSTM
+    head_hidden: 0              # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting

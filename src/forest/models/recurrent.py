@@ -43,7 +43,8 @@ class RecurrentNet(nn.Module):
     """Readout "last": the head reads the state of the last day. "attention" (increment 20):
     a linear layer scores the state of every day, the scores become weights summing to 1
     over the window, and the head reads the state of the last day next to the weighted mean
-    of the states."""
+    of the states. The head is linear, or with `head_hidden` units (increment 22) a hidden
+    ReLU layer followed by dropout and the output layer."""
 
     def __init__(
         self,
@@ -53,6 +54,7 @@ class RecurrentNet(nn.Module):
         dropout: float,
         readout: str = "last",
         outputs: int = 1,
+        head_hidden: int = 0,
     ):
         super().__init__()
         self.rnn = CELLS[cell](
@@ -63,7 +65,16 @@ class RecurrentNet(nn.Module):
             batch_first=True,
         )
         attention = readout == "attention"
-        self.head = nn.Linear(hidden_size * (2 if attention else 1), outputs)
+        width = hidden_size * (2 if attention else 1)
+        if head_hidden:
+            self.head = nn.Sequential(
+                nn.Linear(width, head_hidden),
+                nn.ReLU(),
+                nn.Dropout(dropout),
+                nn.Linear(head_hidden, outputs),
+            )
+        else:
+            self.head = nn.Linear(width, outputs)
         self.score = nn.Linear(hidden_size, 1) if attention else None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
@@ -152,7 +163,13 @@ class RecurrentForecaster:
         del x_train, y_train, x_val, y_val
 
         net = RecurrentNet(
-            self.cell, p.hidden_size, p.num_layers, p.dropout, p.readout, len(self.outputs)
+            self.cell,
+            p.hidden_size,
+            p.num_layers,
+            p.dropout,
+            p.readout,
+            len(self.outputs),
+            p.head_hidden,
         )
         net = net.to(self.device)
         optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
@@ -224,7 +241,13 @@ class RecurrentForecaster:
         p = self.params
         blob = torch.load(path, map_location="cpu")
         net = RecurrentNet(
-            self.cell, p.hidden_size, p.num_layers, p.dropout, p.readout, len(self.outputs)
+            self.cell,
+            p.hidden_size,
+            p.num_layers,
+            p.dropout,
+            p.readout,
+            len(self.outputs),
+            p.head_hidden,
         )
         net.load_state_dict(blob["state"])
         self.net = net.to(self.device).eval()
