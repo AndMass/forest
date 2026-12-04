@@ -38,9 +38,10 @@ caffeinate -i uv run python scripts/compare_variant.py --model lstm --set joint_
 Non lanciarlo insieme al tuning o a un altro confronto: si dividerebbero la stessa GPU e la
 stessa memoria.
 
-**Durata.** Se hai già fatto il confronto di A1, l'attuale sull'orizzonte a 5 giorni è salvata:
-restano 9 reti per l'attuale a 1 giorno e 9 per la variante, circa 6 volte una prova del
-tuning. Altrimenti si aggiungono le 9 dell'attuale a 5 giorni.
+**Durata.** Con l'attenzione accesa (dal 4 dicembre 2026) l'attuale è la rete con
+l'attenzione e la variante è la stessa con i due orizzonti insieme. L'attuale a 5 giorni è già
+salvata dal confronto di A1: restano 9 reti per l'attuale a 1 giorno e 9 per la variante, circa
+6 volte una prova del tuning.
 
 ## Risultati
 

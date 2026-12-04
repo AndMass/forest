@@ -70,3 +70,24 @@ quale giorno sia l'ultimo e deve impararlo dal contenuto degli stati, e con lo s
 (5 epoche senza miglioramenti) questo la penalizzerebbe sui dati veri, dove contano molto gli
 ultimi giorni. Affiancata all'ultimo stato impara la regola in 20 epoche come `last`: il
 confronto misura così solo ciò che aggiunge guardare tutta la finestra.
+
+## Esito
+
+Confronto sul Mac del 4 dicembre 2026 (IC medio sui semi 42, 43 e 44; tra parentesi la
+deviazione tra i semi):
+
+| Cella | Attuale (`last`) | Attenzione | Guadagno |
+|-------|------------------|------------|----------|
+| LSTM | 0,040 (0,016) | 0,062 (0,002) | +0,022 |
+| GRU | 0,046 (0,007) | 0,063 (0,003) | +0,017 |
+
+L'attenzione vince su entrambe le celle ed è più stabile tra i semi; con l'attenzione le due
+celle arrivano quasi allo stesso punto. Su decisione dell'utente `readout: attention` è ora la
+configurazione attuale di LSTM e GRU. Gli anni di validazione sono anche anni di test di altri
+fold, quindi il guadagno vero è probabilmente un po' più piccolo: il giudice finale resta
+l'holdout.
+
+Conseguenze: `run_model.py` salva le previsioni in una cache nuova e va rilanciato; una ricerca
+del tuning avviata con `readout: last` non riparte (le impostazioni fisse sono cambiate) e va
+rifatta con l'attenzione; nei confronti successivi, come A3, il riferimento è la rete con
+l'attenzione.
