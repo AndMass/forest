@@ -4,12 +4,18 @@ One network per fold and horizon. It reads the last `lookback_days` log returns
 of a stock and predicts the log return to the close `horizon` days later; the
 predicted price is today's adjusted close times exp(predicted return). The
 validation year only decides when to stop training (early stopping).
+
+With `joint_horizons` (increment 21) one network per fold has an output for each of the
+horizons, trained together; with `network_dir` it is saved there and reused by the other
+horizons, like the TFT and DeepAR networks.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -17,6 +23,7 @@ import torch
 from torch import nn
 
 from forest.backtest.folds import Fold
+from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
 from forest.config import RecurrentConfig
 from forest.models.sequences import (
@@ -39,7 +46,13 @@ class RecurrentNet(nn.Module):
     of the states."""
 
     def __init__(
-        self, cell: str, hidden_size: int, num_layers: int, dropout: float, readout: str = "last"
+        self,
+        cell: str,
+        hidden_size: int,
+        num_layers: int,
+        dropout: float,
+        readout: str = "last",
+        outputs: int = 1,
     ):
         super().__init__()
         self.rnn = CELLS[cell](
@@ -50,7 +63,7 @@ class RecurrentNet(nn.Module):
             batch_first=True,
         )
         attention = readout == "attention"
-        self.head = nn.Linear(hidden_size * (2 if attention else 1), 1)
+        self.head = nn.Linear(hidden_size * (2 if attention else 1), outputs)
         self.score = nn.Linear(hidden_size, 1) if attention else None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
@@ -60,7 +73,7 @@ class RecurrentNet(nn.Module):
         else:
             weights = torch.softmax(self.score(out), dim=1)  # (batch, lookback, 1)
             state = torch.cat([out[:, -1], (weights * out).sum(dim=1)], dim=-1)
-        return self.head(state).squeeze(-1)
+        return self.head(state).squeeze(-1)  # (batch,) with one output, else (batch, outputs)
 
 
 class RecurrentForecaster:
@@ -77,46 +90,70 @@ class RecurrentForecaster:
         device: str = "cpu",
         seed: int = 42,
         on_epoch: Callable[[dict], None] | None = None,
+        horizons: Sequence[int] = (),
+        network_dir: Path | None = None,
     ):
+        if params.joint_horizons and not horizons:
+            raise ValueError(f"{cell}: joint_horizons needs the horizons to predict")
         self.name = cell
         self.params = params
         self.cell = cell
         self.device = torch.device(device)
         self.seed = seed
         self.on_epoch = on_epoch
+        self.horizons = tuple(horizons)
+        self.network_dir = network_dir
         self.net: RecurrentNet | None = None
-        self.scaler: Scaler | None = None
+        self.outputs: tuple[int, ...] = ()  # the horizon of each output of the network
+        self.scalers: list[Scaler] = []  # one per output: the targets are scaled separately
         self.training_log: dict = {}
 
     # -- training -------------------------------------------------------------------------
-    def _samples(self, history: Panel, first: pd.Timestamp, last: pd.Timestamp, horizon: int):
+    def _samples(
+        self, history: Panel, first: pd.Timestamp, last: pd.Timestamp, horizons: Sequence[int]
+    ):
+        """Input windows and targets (samples, horizons) of the samples with every target."""
         returns = log_returns(history.adj_close)
-        targets = log_targets(history.adj_close, horizon)
+        targets = [log_targets(history.adj_close, h) for h in horizons]
         dates = history.dates
         mask = np.asarray((dates >= first) & (dates <= last))
-        rows, cols = sample_positions(returns, targets, mask, self.params.lookback_days)
+        known = sum(targets)  # finite only where every target is
+        rows, cols = sample_positions(returns, known, mask, self.params.lookback_days)
         x = gather_windows(returns, rows, cols, self.params.lookback_days)
-        return x, targets[rows, cols]
+        return x, np.stack([t[rows, cols] for t in targets], axis=1)
 
     def _to_device(self, array: np.ndarray) -> torch.Tensor:
         return torch.from_numpy(array).to(self.device)
 
+    def _targets(self, y: np.ndarray) -> torch.Tensor:
+        z = np.stack([s.targets(y[:, k]) for k, s in enumerate(self.scalers)], axis=1)
+        return self._to_device(z).squeeze(-1)  # same shape as the network output
+
     def fit(self, history: Panel, fold: Fold, horizon: int) -> None:
         p = self.params
+        self.outputs = self.horizons if p.joint_horizons else (horizon,)
+        saved = None
+        if p.joint_horizons and self.network_dir is not None:
+            saved = self.network_dir / f"{fold_key(fold)}.pt"
+            if saved.exists():
+                self._load(saved)
+                return
         torch.manual_seed(self.seed)
         rng = np.random.default_rng(self.seed)
-        x_train, y_train = self._samples(history, fold.train_start, fold.train_end, horizon)
-        x_val, y_val = self._samples(history, fold.val_start, fold.val_end, horizon)
+        x_train, y_train = self._samples(history, fold.train_start, fold.train_end, self.outputs)
+        x_val, y_val = self._samples(history, fold.val_start, fold.val_end, self.outputs)
         if len(x_train) == 0:
             raise ValueError(f"{self.name}: no training samples for {fold.test_year}")
-        self.scaler = Scaler.fit(x_train, y_train)
-        xt = self._to_device(self.scaler.inputs(x_train))
-        yt = self._to_device(self.scaler.targets(y_train))
-        xv = self._to_device(self.scaler.inputs(x_val))
-        yv = self._to_device(self.scaler.targets(y_val))
+        self.scalers = [Scaler.fit(x_train, y_train[:, k]) for k in range(len(self.outputs))]
+        xt = self._to_device(self.scalers[0].inputs(x_train))
+        yt = self._targets(y_train)
+        xv = self._to_device(self.scalers[0].inputs(x_val))
+        yv = self._targets(y_val)
         del x_train, y_train, x_val, y_val
 
-        net = RecurrentNet(self.cell, p.hidden_size, p.num_layers, p.dropout, p.readout)
+        net = RecurrentNet(
+            self.cell, p.hidden_size, p.num_layers, p.dropout, p.readout, len(self.outputs)
+        )
         net = net.to(self.device)
         optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
         loss_fn = LOSSES[p.loss]()
@@ -170,6 +207,29 @@ class RecurrentForecaster:
         del xt, yt, xv, yv
         if self.device.type == "mps":
             torch.mps.empty_cache()  # give the shared memory back before the next fold
+        if saved is not None:
+            self._save(saved)
+
+    def _save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        state = {k: v.cpu() for k, v in self.net.state_dict().items()}
+        scalers = [asdict(s) for s in self.scalers]
+        torch.save({"state": state, "scalers": scalers, "log": self.training_log}, tmp)
+        tmp.replace(path)  # last: a network file on disk is always complete
+
+    def _load(self, path: Path) -> None:
+        """The network of the fold, trained for another horizon with the same settings: the
+        folder is under the cache of the settings (scripts/run_model.py)."""
+        p = self.params
+        blob = torch.load(path, map_location="cpu")
+        net = RecurrentNet(
+            self.cell, p.hidden_size, p.num_layers, p.dropout, p.readout, len(self.outputs)
+        )
+        net.load_state_dict(blob["state"])
+        self.net = net.to(self.device).eval()
+        self.scalers = [Scaler(**s) for s in blob["scalers"]]
+        self.training_log = {**blob["log"], "seconds": 0.0, "reused_network": True}
 
     def _forward(self, net: RecurrentNet, x: torch.Tensor) -> torch.Tensor:
         """Outputs on the device, in batches, without gradients."""
@@ -188,16 +248,43 @@ class RecurrentForecaster:
 
     # -- prediction -----------------------------------------------------------------------
     def predict(self, history: Panel, dates: pd.DatetimeIndex, horizon: int) -> pd.DataFrame:
-        if self.net is None or self.scaler is None:
+        if self.net is None:
             raise RuntimeError(f"{self.name}: call fit before predict")
+        k = self.outputs.index(horizon) if self.params.joint_horizons else 0
         adj = history.adj_close
         returns = log_returns(adj)
         mask = np.asarray(adj.index.isin(dates))
         rows, cols = sample_positions(returns, None, mask, self.params.lookback_days)
         x = gather_windows(returns, rows, cols, self.params.lookback_days)
-        z = self._forward(self.net, self._to_device(self.scaler.inputs(x))).cpu().numpy()
-        log_ret = self.scaler.to_log_return(z.astype(np.float64))
+        z = self._forward(self.net, self._to_device(self.scalers[0].inputs(x))).cpu().numpy()
+        z = z.reshape(-1, len(self.outputs))[:, k]
+        log_ret = self.scalers[k].to_log_return(z.astype(np.float64))
         out = np.full(adj.shape, np.nan)
         out[rows, cols] = adj.to_numpy(float)[rows, cols] * np.exp(log_ret)
         pred = pd.DataFrame(out, index=adj.index, columns=adj.columns)
         return pred.reindex(dates)
+
+
+@dataclass
+class RecurrentFactory:
+    """Builds a new RecurrentForecaster for each fold. With joint_horizons, set `network_dir`
+    to share the network of a fold between the horizons and across interrupted runs."""
+
+    params: RecurrentConfig
+    cell: str
+    horizons: Sequence[int]
+    device: str = "cpu"
+    seed: int = 42
+    on_epoch: Callable[[dict], None] | None = None
+    network_dir: Path | None = None
+
+    def __call__(self) -> RecurrentForecaster:
+        return RecurrentForecaster(
+            self.params,
+            self.cell,
+            self.device,
+            self.seed,
+            self.on_epoch,
+            self.horizons,
+            self.network_dir,
+        )

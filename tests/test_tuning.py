@@ -206,7 +206,7 @@ def test_tune_model_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, 
     panel, _ = random_panel
 
     class FakeRecurrent:
-        def __init__(self, params, cell, device, seed, on_epoch):
+        def __init__(self, params, cell, device, seed, on_epoch, horizons):
             self.params, self.on_epoch = params, on_epoch
 
         def fit(self, history, fold, horizon):

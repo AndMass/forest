@@ -49,6 +49,8 @@ models:
     readout: last               # incremento 20: last = la previsione parte dallo stato dell'ultimo
                                 # giorno; attention = dall'ultimo stato affiancato alla media
                                 # pesata degli stati dei 60 giorni
+    joint_horizons: false       # incremento 21: true = una rete per fold con un'uscita per ogni
+                                # orizzonte, addestrate insieme; false = una rete per orizzonte
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
     lookback_days: 60
@@ -61,6 +63,7 @@ models:
     max_epochs: 50
     patience: 5
     readout: last               # come l'LSTM
+    joint_horizons: false       # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting

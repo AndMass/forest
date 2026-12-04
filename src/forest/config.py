@@ -34,10 +34,10 @@ KNOWN_TUNING_METHODS = {"optuna_tpe"}
 KNOWN_TUNING_OBJECTIVES = {"information_coefficient"}
 TUNABLE_MODELS = RECURRENT_MODELS  # the other models get their search space later
 KNOWN_READOUTS = {"last", "attention"}
-# Architecture variants of LSTM and GRU (increment 20) and the value that switches them off.
+# Architecture variants of LSTM and GRU (increments 20-21) and the value that switches them off.
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
-VARIANTS_OFF = {"readout": "last"}
+VARIANTS_OFF = {"readout": "last", "joint_horizons": False}
 
 
 class ConfigError(ValueError):
@@ -100,7 +100,8 @@ class RecurrentConfig:
     loss: str
     max_epochs: int
     patience: int
-    readout: str  # "last": the state of the last day; "attention": weighted mean of every day
+    readout: str  # "last": the state of the last day; "attention": also the weighted mean
+    joint_horizons: bool  # one network with an output per horizon, instead of one per horizon
     device: str | None = None  # None: use compute.device
 
 
@@ -293,6 +294,7 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
         readout=raw["readout"],
+        joint_horizons=raw["joint_horizons"],
         device=raw.get("device"),
     )
 
@@ -546,6 +548,8 @@ def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
         errors.append(f"models.{name}.device must be null or one of {sorted(KNOWN_DEVICES)}")
     if rnn.readout not in KNOWN_READOUTS:
         errors.append(f"models.{name}.readout must be one of {sorted(KNOWN_READOUTS)}")
+    if not isinstance(rnn.joint_horizons, bool):
+        errors.append(f"models.{name}.joint_horizons must be true or false")
     return errors
 
 
