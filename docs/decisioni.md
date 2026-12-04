@@ -236,6 +236,7 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | Ambiente Python | uv: Python 3.12 in `.python-version`, librerie bloccate in `uv.lock` versionato (macOS arm64 e Linux x86_64), torch da PyPI. Gruppi di dipendenze `dev` e `models`, installati entrambi da `uv sync`; CI e cloud saltano `models`. Comandi con `uv run`, pip non più documentato | confermata |
 | Processo | Una PR per incremento, approvata dall'utente | confermata |
 | Vecchio codice | Eliminato, resta nella storia git | confermata |
+| Nomi dei file di risultato | Gli script di un solo modello (`run_model.py`, `tune_model.py`, `compare_variant.py`) scrivono file che cominciano con il nome del modello e un trattino basso, per il resto come prima: `lstm_summary_residual-true.csv`, `gru_trading_metrics.csv`. Le operazioni non ripetono il modello: `lstm_trades_rolling_h5.csv`. `results.csv`, `study.db` e `seeds.csv` salvati prima si rinominano da soli alla prima esecuzione, senza riaddestrare nulla; gli altri file già scritti restano col nome vecchio. Riferimenti, combinazioni, filtro di regime, report dei dati e pipeline live non cambiano (utente, 4 dicembre 2026) | confermata |
 
 ## Trading giornaliero con Directa (incrementi 14-18)
 

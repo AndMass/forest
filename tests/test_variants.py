@@ -185,22 +185,25 @@ def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypa
 
     script.main()
     out = tmp_path / "variants" / "lstm"
-    assert len(pd.read_csv(out / "results.csv")) == 2 * 3 * 3
-    table = pd.read_csv(out / "summary_readout-attention.csv").set_index("variante")
+    assert len(pd.read_csv(out / "lstm_results.csv")) == 2 * 3 * 3
+    table = pd.read_csv(out / "lstm_summary_readout-attention.csv").set_index("variante")
     assert table.loc["readout=attention", "orizzonte"] == 5
     assert table.loc["readout=attention", "ic_media"] == pytest.approx(1.0)
     assert table.loc["readout=attention", "vince"]
     assert "validazione 2018: IC" in capsys.readouterr().out
     assert built[0][0] == cfg.target.horizons_days
 
-    script.main()  # resumes: everything is already there
-    assert len(pd.read_csv(out / "results.csv")) == 18
+    (out / "lstm_results.csv").rename(out / "results.csv")  # name before the model prefix
+    trained = len(built)
+    script.main()  # resumes from the old file: everything is already there
+    assert len(built) == trained and not (out / "results.csv").exists()
+    assert len(pd.read_csv(out / "lstm_results.csv")) == 18
 
     joint = ["--set", "joint_horizons=true", "--horizons", "1", "5"]
     monkeypatch.setattr(sys, "argv", [*argv[:3], *joint])
     script.main()  # the current configuration on horizon 5 is already there
-    assert len(pd.read_csv(out / "results.csv")) == 18 + 3 * 9
-    table = pd.read_csv(out / "summary_joint-horizons-true.csv")
+    assert len(pd.read_csv(out / "lstm_results.csv")) == 18 + 3 * 9
+    table = pd.read_csv(out / "lstm_summary_joint-horizons-true.csv")
     assert sorted(table["orizzonte"]) == [1, 1, 5, 5]
     assert table.loc[table["variante"] != "attuale", "non_perde"].all()  # same predictions
     shared = [d for _, d in built[-18:]]  # the variant on both horizons: same networks

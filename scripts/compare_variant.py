@@ -11,10 +11,11 @@ tuning.years, with the seeds compute.seed and tuning.extra_seeds, and scored by 
 information coefficient (IC) on those years, as in a tuning trial: on tuning.horizon_days,
 or on the --horizons given.
 
-Results go to artifacts/variants/<model>/: results.csv, one row per settings, horizon, seed
-and year, saved as it goes (an interrupted run resumes, and the current configuration is
-trained only once for all the variants), summary_<variant>.csv, the comparison table, and
-networks/, the networks of joint_horizons shared by the horizons.
+Results go to artifacts/variants/<model>/, every file starting with the model name:
+<model>_results.csv, one row per settings, horizon, seed and year, saved as it goes (an
+interrupted run resumes, and the current configuration is trained only once for all the
+variants), <model>_summary_<variant>.csv, the comparison table, and networks/, the networks
+of joint_horizons shared by the horizons.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ from forest.backtest.panel import build_panel
 from forest.config import RECURRENT_MODELS, load_config, result_settings, validate
 from forest.data.prepare import load_development
 from forest.device import select_device
-from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
+from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR, renamed
 from forest.tuning import tuning_folds, validation_ic
 from forest.variants import CURRENT, run, summary
 
@@ -111,9 +112,10 @@ def main() -> None:
     }
     out.mkdir(parents=True, exist_ok=True)
     progress(f"{args.model} su {device}: {label} contro attuale, orizzonti {horizons}")
-    results = run(evaluate, settings, seeds, folds, out / "results.csv", progress)
+    results_path = renamed(out / "results.csv", out / f"{args.model}_results.csv")
+    results = run(evaluate, settings, seeds, folds, results_path, progress)
     table = summary(results, {name: k for name, (k, _) in settings.items()})
-    path = out / f"summary_{re.sub(r'[^A-Za-z0-9.]+', '-', label)}.csv"
+    path = out / f"{args.model}_summary_{re.sub(r'[^A-Za-z0-9.]+', '-', label)}.csv"
     table.to_csv(path, index=False)
     with pd.option_context("display.width", 200, "display.float_format", "{:.4f}".format):
         print(table.to_string(index=False))

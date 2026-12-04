@@ -8,7 +8,8 @@ Usage:
     python scripts/run_model.py --model neuralprophet
 
 Predictions of each fold are cached in artifacts/models/<model>/<settings>/, so an
-interrupted run picks up where it stopped. Results go to artifacts/backtests/<model>/.
+interrupted run picks up where it stopped. Results go to artifacts/backtests/<model>/, every
+file starting with the model name (lstm_trading_metrics.csv, lstm_trades_rolling_h5.csv, ...).
 """
 
 from __future__ import annotations
@@ -138,10 +139,13 @@ def main() -> None:
         progress,
     )
 
+    def result(name: str) -> Path:
+        return out_dir / f"{args.model}_{name}"
+
     out_dir.mkdir(parents=True, exist_ok=True)
-    report.training.to_csv(out_dir / "training_log.csv", index=False)
-    for name, res in report.engine_results.items():
-        res.trades.to_csv(out_dir / f"trades_{name}.csv", index=False)
+    report.training.to_csv(result("training_log.csv"), index=False)
+    for name, res in report.engine_results.items():  # name: <model>_<window>_h<horizon>
+        res.trades.to_csv(result(f"trades_{name.removeprefix(args.model + '_')}.csv"), index=False)
 
     trading, forecasts, equity, annual = (
         report.trading,
@@ -158,12 +162,12 @@ def main() -> None:
         equity = pd.concat([base.equity, equity], axis=1)
         annual = pd.concat([base.annual, annual], axis=1)
 
-    trading.to_csv(out_dir / "trading_metrics.csv", index=False)
-    forecasts.to_csv(out_dir / "forecast_metrics.csv", index=False)
-    equity.to_csv(out_dir / "equity.csv", index_label="date")
-    annual.to_csv(out_dir / "annual_returns.csv")
+    trading.to_csv(result("trading_metrics.csv"), index=False)
+    forecasts.to_csv(result("forecast_metrics.csv"), index=False)
+    equity.to_csv(result("equity.csv"), index_label="date")
+    annual.to_csv(result("annual_returns.csv"))
     labels = {**LABELS, **{c: c for c in report.equity.columns}}
-    plot_equity(equity, labels, out_dir / "equity.png", f"{args.model.upper()} e riferimenti")
+    plot_equity(equity, labels, result("equity.png"), f"{args.model.upper()} e riferimenti")
 
     cols = ["strategy", "final_value", "cagr", "sharpe", "max_drawdown", "turnover"]
     with pd.option_context("display.width", 200, "display.float_format", "{:.4f}".format):

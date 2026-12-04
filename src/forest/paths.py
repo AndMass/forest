@@ -28,3 +28,11 @@ RAW_DIR = DATA_DIR / "raw"  # OHLCV as downloaded
 PROCESSED_DIR = DATA_DIR / "processed"  # cleaned data available for development
 HOLDOUT_DIR = DATA_DIR / "holdout"  # sealed: read only in the final validation
 ARTIFACTS_DIR = ROOT / "artifacts"  # trained models, backtest results, reports
+
+
+def renamed(old: Path, new: Path) -> Path:
+    """`new`, after moving `old` there if only `old` exists: a file saved before results
+    carried the model name keeps being used, and nothing is computed again."""
+    if old.exists() and not new.exists():
+        old.rename(new)
+    return new

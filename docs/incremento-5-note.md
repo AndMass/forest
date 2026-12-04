@@ -51,9 +51,10 @@ Ottimizzazioni per il Mac (M2 Pro, 16 GB di memoria unificata):
 Nel cloud, su 4 CPU, un'epoca del 2012 (116.000 campioni) richiede circa 27 secondi; gli anni
 successivi hanno fino a 5 volte più campioni.
 
-I risultati finiscono in `artifacts/backtests/lstm/`: `trading_metrics.csv` e
-`forecast_metrics.csv` con l'LSTM accanto alle strategie di riferimento, `annual_returns.csv`,
-`equity.png`, `training_log.csv` (epoche e tempi per anno) e le operazioni di ogni strategia.
+I risultati finiscono in `artifacts/backtests/lstm/`: `lstm_trading_metrics.csv` e
+`lstm_forecast_metrics.csv` con l'LSTM accanto alle strategie di riferimento,
+`lstm_annual_returns.csv`, `lstm_equity.png`, `lstm_training_log.csv` (epoche e tempi per anno)
+e le operazioni di ogni strategia. Ogni file comincia con il nome del modello.
 
 ## Prova nel cloud (solo 2012, expanding, orizzonte 1 giorno)
 

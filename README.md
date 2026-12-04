@@ -71,7 +71,9 @@ delle varianti di architettura in [docs/incremento-20-note.md](docs/incremento-2
 [docs/incremento-24-note.md](docs/incremento-24-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
-da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`.
+da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
+risultato di un modello comincia con il suo nome, per esempio `lstm_trading_metrics.csv` o
+`gru_summary_residual-true.csv`.
 
 ```bash
 uv run python scripts/run_combinations.py        # media, stacking e filtro BOCPD sulle previsioni salvate

@@ -236,14 +236,18 @@ def test_tune_model_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, 
 
     script.main()
     out = tmp_path / "tuning" / "lstm"
-    assert len(pd.read_csv(out / "trials.csv")) == 3
-    assert len(pd.read_csv(out / "seeds.csv")) >= 2  # best and current, 2 seeds each
-    table = pd.read_csv(out / "summary.csv")
+    assert len(pd.read_csv(out / "lstm_trials.csv")) == 3
+    assert len(pd.read_csv(out / "lstm_seeds.csv")) >= 2  # best and current, 2 seeds each
+    table = pd.read_csv(out / "lstm_summary.csv")
     assert table["attuale"].sum() == 1 and table["semi"].eq(3).all()
     assert "validazione 2018: IC" in capsys.readouterr().out
 
-    script.main()  # resumes: everything is already there
-    assert len(pd.read_csv(out / "trials.csv")) == 3
+    for name in ("study.db", "seeds.csv"):  # names before the model prefix
+        (out / f"lstm_{name}").rename(out / name)
+    script.main()  # resumes from the old files: everything is already there
+    assert "prova con seme" not in capsys.readouterr().out
+    assert not (out / "study.db").exists() and not (out / "seeds.csv").exists()
+    assert len(pd.read_csv(out / "lstm_trials.csv")) == 3
 
     changed = with_tuning(small, years=(2014, 2018))
     monkeypatch.setattr(script, "load_config", lambda: changed)

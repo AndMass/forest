@@ -55,8 +55,8 @@ uv run python scripts/run_model.py --model deepar --years 2012 --windows expandi
 uv run python scripts/run_model.py --model deepar   # tutto: 2 finestre x 2 orizzonti x 13 anni = 25 reti
 ```
 
-Il comando stampa ogni epoca con il tempo trascorso, e `training_log.csv` riporta il numero di
-finestre di training di ogni fold. Se si interrompe, rilanciarlo riprende dalla cache.
+Il comando stampa ogni epoca con il tempo trascorso, e `deepar_training_log.csv` riporta il numero
+di finestre di training di ogni fold. Se si interrompe, rilanciarlo riprende dalla cache.
 
 **Durata.** Ogni epoca passa tutto il training, come l'LSTM, quindi le epoche si allungano
 con gli anni: il 2024 expanding ha almeno quattro volte le finestre del 2012. Per avere epoche
@@ -95,4 +95,4 @@ guadagno atteso è su MPS e va misurato sul Mac.
 - MPS non si può provare nel cloud. Se il training su MPS si ferma con un errore, si rilancia
   con `--device cpu` e si segnala l'errore.
 - I risultati finiscono in `artifacts/backtests/deepar/`, con gli stessi file degli altri
-  modelli. `training_log.csv` segna con `reused_network` le reti riusate per l'orizzonte 5.
+  modelli. `deepar_training_log.csv` segna con `reused_network` le reti riusate per l'orizzonte 5.
