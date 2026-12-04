@@ -70,8 +70,19 @@ def validation_scores(
     return scores
 
 
+def _label(value: Any) -> Any:
+    """Optuna stores only numbers and text: a tuple of layer sizes is stored as its text."""
+    return str(list(value)) if isinstance(value, tuple) else value
+
+
 def current_params(base: Any, space: Mapping[str, Sequence]) -> dict[str, Any]:
-    return {key: getattr(base, key) for key in space}
+    """The current configuration as Optuna stores it."""
+    return {key: _label(getattr(base, key)) for key in space}
+
+
+def chosen_settings(space: Mapping[str, Sequence], params: Mapping[str, Any]) -> dict[str, Any]:
+    """The settings that a trial's params stand for."""
+    return {key: next(v for v in space[key] if _label(v) == p) for key, p in params.items()}
 
 
 def search(
@@ -93,8 +104,11 @@ def search(
 
     def objective(trial) -> float:
         start = time.perf_counter()
-        chosen = {key: trial.suggest_categorical(key, list(vals)) for key, vals in space.items()}
-        scores = evaluate(replace(base, **chosen))
+        chosen = {
+            key: trial.suggest_categorical(key, [_label(v) for v in vals])
+            for key, vals in space.items()
+        }
+        scores = evaluate(replace(base, **chosen_settings(space, chosen)))
         for year, ic in scores.items():
             trial.set_user_attr(f"ic_{year}", ic)
         trial.set_user_attr("minutes", (time.perf_counter() - start) / 60)
@@ -136,7 +150,7 @@ def rerun_seeds(
         for seed in seeds:
             if (trial.number, seed) in done:
                 continue
-            scores = evaluate(replace(base, **trial.params), seed)
+            scores = evaluate(replace(base, **chosen_settings(space, trial.params)), seed)
             ics = {f"ic_{year}": ic for year, ic in scores.items()}
             rows.append(
                 {"trial": trial.number, "seed": seed, **ics, "ic": np.mean(list(scores.values()))}

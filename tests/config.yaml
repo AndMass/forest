@@ -135,6 +135,11 @@ tuning:
       num_layers: [1, 2, 3]
       dropout: [0.0, 0.2, 0.4]
       learning_rate: [0.0003, 0.001, 0.003]
+    neuralprophet:
+      lookback_days: [20, 60, 120]
+      ar_layers: [[], [32], [32, 32], [64, 64]]
+      learning_rate: [0.0003, 0.001, 0.003]
+      newer_samples_weight: [1.0, 2.0]
 combinations:
   methods:
   - mean

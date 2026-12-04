@@ -3,6 +3,7 @@
 Usage:
     uv run python scripts/tune_model.py --model lstm
     uv run python scripts/tune_model.py --model gru
+    uv run python scripts/tune_model.py --model neuralprophet
 
 Each trial trains the model on the folds whose validation years are tuning.years
 (configs/default.yaml) and scores its information coefficient on those years. The first
@@ -45,7 +46,6 @@ def main() -> None:
     tu = cfg.tuning
     if args.model not in tu.space:
         sys.exit(f"tuning.space non ha valori da provare per {args.model}")
-    from forest.models.recurrent import RecurrentForecaster
 
     base = getattr(cfg.models, args.model)
     space = tu.space[args.model]
@@ -67,13 +67,21 @@ def main() -> None:
             f"validazione {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
         )
 
+    def forecaster(params, seed: int):
+        if args.model == "neuralprophet":
+            from forest.models.neural_prophet import NeuralProphetForecaster
+
+            return NeuralProphetForecaster(params, device, seed, on_epoch)
+        from forest.models.recurrent import RecurrentForecaster
+
+        horizons = cfg.target.horizons_days
+        return RecurrentForecaster(params, args.model, device, seed, on_epoch, horizons)
+
     def evaluate(params, seed: int) -> dict[int, float]:
         chosen = ", ".join(f"{k} {getattr(params, k)}" for k in space)
         progress(f"prova con seme {seed}: {chosen}")
         return validation_scores(
-            lambda: RecurrentForecaster(
-                params, args.model, device, seed, on_epoch, cfg.target.horizons_days
-            ),
+            lambda: forecaster(params, seed),
             panel,
             folds,
             tu.horizon_days,
