@@ -103,6 +103,28 @@ models:
     patience: 5
     newer_samples_weight: 1.0
     device: cpu
+tuning:
+  method: optuna_tpe
+  objective: information_coefficient
+  window: rolling
+  horizon_days: 5
+  years: [2014, 2018, 2021]
+  trials: 20
+  top_rerun: 3
+  extra_seeds: [43, 44]
+  space:
+    lstm:
+      lookback_days: [20, 60, 120]
+      hidden_size: [32, 64, 128]
+      num_layers: [1, 2, 3]
+      dropout: [0.0, 0.2, 0.4]
+      learning_rate: [0.0003, 0.001, 0.003]
+    gru:
+      lookback_days: [20, 60, 120]
+      hidden_size: [32, 64, 128]
+      num_layers: [1, 2, 3]
+      dropout: [0.0, 0.2, 0.4]
+      learning_rate: [0.0003, 0.001, 0.003]
 combinations:
   methods:
   - mean
