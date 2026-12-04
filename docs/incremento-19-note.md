@@ -59,7 +59,13 @@ più 6-8 ripetizioni: moltiplica il tempo della prova 0 per circa 27. È una sti
 durata è troppa, interrompi con Ctrl-C e ne parliamo.
 
 **Interruzioni.** Rilanciare lo stesso comando riprende da dove si era fermato: si perde solo
-la prova in corso.
+la prova in corso. Una ricerca ripresa usa il seme 42 più il numero di prove già fatte, così non
+ripete i valori casuali delle prime prove; per questo non è identica a una ricerca mai interrotta.
+Una prova fallita resta in `<modello>_trials.csv` con lo stato `FAIL` e non entra nella classifica.
+
+**Memoria.** Validazione e previsioni passano alla rete blocchi grandi quanto quelli
+dell'addestramento (`batch_size`): con blocchi più grandi la prova con 120 giorni, 128 unità e
+3 strati aveva esaurito la memoria MPS del Mac.
 
 **GRU.** Dopo l'LSTM, lo stesso comando con `--model gru`, in una cartella separata.
 

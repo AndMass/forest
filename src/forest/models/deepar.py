@@ -302,7 +302,7 @@ class DeepARForecaster:
         device = torch.device(self.device)
         net = self.net.to(device).eval()
         parts = []
-        loader = pf_train.dataloader(ds, False, self.settings.predict_batch_size, 0)
+        loader = pf_train.dataloader(ds, False, self.settings.batch_size, 0)
         for x, _ in loader:
             x = net.transfer_batch_to_device(x, device, 0)
             parts.append(net.mean_path(x).cpu())
