@@ -161,7 +161,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 22 | Architettura di LSTM e GRU, A2: testa più profonda | completato: non adottata, perde |
 | 23 | Architettura di LSTM e GRU, A4: collegamenti residui e normalizzazione | completato: non adottata, non vince |
 | 24 | Architettura di LSTM e GRU, A5: lettura bidirezionale | completato: non adottata, vince di poco solo sul GRU |
-| 25 | Schemi delle architetture: LSTM e GRU | in revisione |
+| 25 | Schemi delle architetture: LSTM e GRU | completato |
 | 26 | Schemi delle architetture: TFT, DeepAR, NeuralProphet e vista d'insieme | |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
