@@ -56,6 +56,7 @@ uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true 
 uv run python scripts/compare_variant.py --model lstm --set head_hidden=64
 uv run python scripts/compare_variant.py --model lstm --set residual=true
 uv run python scripts/compare_variant.py --model lstm --set bidirectional=true
+uv run python scripts/screen_features.py         # filtro rapido delle feature in ingresso, senza reti
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
@@ -71,6 +72,8 @@ delle varianti di architettura in [docs/incremento-20-note.md](docs/incremento-2
 [docs/incremento-24-note.md](docs/incremento-24-note.md).
 Gli schemi delle reti, con dimensioni e parametri, sono in
 [docs/architetture.md](docs/architetture.md).
+Le feature in ingresso oltre ai rendimenti e il loro filtro rapido sono spiegati in
+[docs/incremento-27-note.md](docs/incremento-27-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
@@ -164,6 +167,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 24 | Architettura di LSTM e GRU, A5: lettura bidirezionale | completato: non adottata, vince di poco solo sul GRU |
 | 25 | Schemi delle architetture: LSTM e GRU | completato |
 | 26 | Schemi delle architetture: TFT, DeepAR, NeuralProphet e vista d'insieme | completato |
+| 27 | Feature in ingresso: libreria delle feature e filtro rapido senza reti | in revisione |
 | 28 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
