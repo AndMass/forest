@@ -210,8 +210,10 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | A3, campioni | Quelli con entrambi gli obiettivi noti: grazie allo stacco di 5 giorni sono praticamente gli stessi di una rete per orizzonte | confermata |
 | A3, quando si adotta | Il vantaggio principale è dimezzare il tempo del Mac: A3 si adotta se su nessuno dei due orizzonti perde più della deviazione tra i semi (la maggiore delle due), invece di dover vincere. Si misura anche l'orizzonte a 1 giorno | confermata |
 | A3, rete condivisa | Accesa, `run_model.py` addestra una rete per fold, la salva e la usa per entrambi gli orizzonti, come per TFT e DeepAR | confermata |
+| A3, esito | Confronto sul Mac dell'utente con l'attenzione accesa (anni di validazione 2014, 2018, 2021, rolling, semi 42-44). A 5 giorni: LSTM IC 0,055 contro 0,062 (perde oltre il rumore di 0,002), GRU 0,062 contro 0,063 (entro il rumore). A 1 giorno: pari su entrambe le celle. Su entrambe la rete unica perde a 5 giorni: `joint_horizons` resta spenta per LSTM e GRU (utente, 4 dicembre 2026) | confermata |
 | A2, testa più profonda | `head_hidden: 64`. Tra lo stato letto dalla rete (con l'attenzione: ultimo stato e media pesata) e l'uscita, uno strato nascosto da 64 unità con ReLU, poi il dropout della rete (oggi 0,2) e l'uscita. `head_hidden: 0` = uscita lineare come prima. Un numero e non una lista: la variante è un solo strato | confermata |
 | A2, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
+| A2, esito | Confronto sul Mac dell'utente con l'attenzione accesa (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44): LSTM IC 0,045 contro 0,062 (deviazione tra i semi 0,011 contro 0,002), GRU 0,057 contro 0,063 (0,002 contro 0,003). Perde su entrambe le celle: `head_hidden` resta 0 | confermata |
 
 ## Calcolo e codice
 

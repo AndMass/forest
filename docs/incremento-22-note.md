@@ -33,3 +33,16 @@ cella, circa 3 volte una prova del tuning.
 In `artifacts/variants/<modello>/summary_head-hidden-64.csv`: l'attuale e la variante, con
 `ic_media`, `ic_dev_std`, `guadagno` e `vince`. Se vince, decidi tu se accendere
 `head_hidden: 64` in `default.yaml`.
+
+## Esito
+
+Confronto sul Mac del 4 dicembre 2026, con l'attenzione accesa (IC medio a 5 giorni sui semi 42,
+43 e 44; tra parentesi la deviazione tra i semi):
+
+| Cella | Attuale | Testa da 64 | Guadagno |
+|-------|---------|-------------|----------|
+| LSTM | 0,0619 (0,0017) | 0,0451 (0,0110) | −0,0168 |
+| GRU | 0,0631 (0,0025) | 0,0572 (0,0022) | −0,0059 |
+
+La testa più profonda perde su entrambe le celle, oltre il rumore tra i semi, e rende l'LSTM
+molto meno stabile. `head_hidden` resta 0 per LSTM e GRU; il codice resta, spento.

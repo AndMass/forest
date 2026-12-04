@@ -49,3 +49,23 @@ In `artifacts/variants/lstm/summary_joint-horizons-true.csv`: per ogni orizzonte
 variante, con `ic_media`, `ic_dev_std`, `guadagno`, `vince` e `non_perde`. Se `non_perde` è
 vero su entrambi, decidi tu se accendere `joint_horizons: true` in `default.yaml`; poi si rifà
 il walk-forward completo con `scripts/run_model.py`, in una cache separata.
+
+## Esito
+
+Confronto sul Mac del 4 dicembre 2026, con l'attenzione accesa (IC medio sui semi 42, 43 e 44;
+tra parentesi la deviazione tra i semi):
+
+| Cella | Orizzonte | Attuale | Due orizzonti | Guadagno | Non perde |
+|-------|-----------|---------|---------------|----------|-----------|
+| LSTM | 1 giorno | 0,0545 (0,0016) | 0,0547 (0,0024) | +0,0002 | sì |
+| LSTM | 5 giorni | 0,0619 (0,0017) | 0,0551 (0,0020) | −0,0068 | no |
+| GRU | 1 giorno | 0,0533 (0,0027) | 0,0546 (0,0031) | +0,0013 | sì |
+| GRU | 5 giorni | 0,0631 (0,0025) | 0,0618 (0,0033) | −0,0013 | sì |
+
+Su entrambe le celle la rete unica guadagna un poco a 1 giorno e perde a 5: la perdita comune
+sposta la rete verso l'orizzonte breve. Per l'LSTM la perdita a 5 giorni supera il rumore tra i
+semi, per il GRU no.
+
+Su decisione dell'utente `joint_horizons` resta spenta per LSTM e GRU: il risparmio di tempo
+riguarda solo il walk-forward completo, l'orizzonte a 5 giorni è quello che conta, e così LSTM e GRU
+restano uguali tranne la cella. Il codice resta, spento, per eventuali prove future.
