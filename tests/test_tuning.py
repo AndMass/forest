@@ -292,7 +292,8 @@ def tune_model_script(cfg, panel, tmp_path, monkeypatch, model):
     dev = pd.DataFrame({"date": panel.dates})
     monkeypatch.setattr(script, "load_config", lambda: cfg)
     monkeypatch.setattr(script, "load_development", lambda *_: dev)
-    monkeypatch.setattr(script, "build_panel", lambda _: panel)
+    monkeypatch.setattr(script, "load_development_benchmark", lambda *_: None)
+    monkeypatch.setattr(script, "build_panel", lambda *_: panel)
     monkeypatch.setattr(script, "ARTIFACTS_DIR", tmp_path)
     monkeypatch.setattr(sys, "argv", ["tune_model.py", "--model", model])
     return script
@@ -303,8 +304,8 @@ def fake_recurrent(monkeypatch):
         sys.modules,
         "forest.models.recurrent",
         types.SimpleNamespace(
-            RecurrentForecaster=lambda params, cell, device, seed, on_epoch, horizons: FakeNet(
-                params, on_epoch
+            RecurrentForecaster=lambda params, cell, device, seed, on_epoch, horizons, features: (
+                FakeNet(params, on_epoch)
             )
         ),
     )

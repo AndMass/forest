@@ -1,12 +1,13 @@
 """Input windows and targets for the sequence models (numpy only, no torch).
 
 A sample is a (date t, ticker) pair:
-- input: the last `lookback` daily log returns of the adjusted close, up to t;
+- input: the last `lookback` daily log returns of the adjusted close, up to t, and of
+  each input feature (increment 29), one channel each;
 - target: the log return from the close of t to the close of t + horizon.
 
 A sample is usable only if all its inputs are known; for training, the target
 must be known too. Inputs and targets are standardized with statistics of the
-training samples only.
+training samples only, each input channel by its own.
 """
 
 from __future__ import annotations
@@ -68,18 +69,24 @@ def gather_windows(
 
 @dataclass(frozen=True)
 class Scaler:
-    x_mean: float
-    x_std: float
+    x_mean: tuple[float, ...]  # one per input channel
+    x_std: tuple[float, ...]
     y_mean: float
     y_std: float
 
     @classmethod
     def fit(cls, x: np.ndarray, y: np.ndarray) -> Scaler:
-        x_std, y_std = float(np.std(x)), float(np.std(y))
-        return cls(float(np.mean(x)), x_std or 1.0, float(np.mean(y)), y_std or 1.0)
+        """x: (samples, lookback, channels)."""
+        channels = [x[..., c] for c in range(x.shape[-1])]
+        x_mean = tuple(float(np.mean(v)) for v in channels)
+        x_std = tuple(float(np.std(v)) or 1.0 for v in channels)
+        y_std = float(np.std(y))
+        return cls(x_mean, x_std, float(np.mean(y)), y_std or 1.0)
 
     def inputs(self, x: np.ndarray) -> np.ndarray:
-        return ((x - self.x_mean) / self.x_std).astype(np.float32)
+        # The statistics in the dtype of x: float32 arithmetic, as with one scalar per scale.
+        mean, std = np.asarray(self.x_mean, x.dtype), np.asarray(self.x_std, x.dtype)
+        return ((x - mean) / std).astype(np.float32)
 
     def targets(self, y: np.ndarray) -> np.ndarray:
         return ((y - self.y_mean) / self.y_std).astype(np.float32)

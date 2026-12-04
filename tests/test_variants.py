@@ -40,6 +40,9 @@ def cfg():
         ("head_hidden", -1),
         ("residual", "yes"),
         ("bidirectional", "yes"),
+        ("features", ("volumes",)),
+        ("features", ("momentum", "momentum")),
+        ("input_scale", "stock"),
     ],
 )
 def test_bad_variant_settings_are_rejected(cfg, model, field, value):
@@ -58,7 +61,10 @@ def test_bidirectional_and_residual_together_are_rejected(cfg, model):
 def test_variants_switched_off_keep_the_cache_keys_of_before(cfg):
     """Caches of run_model.py and tuning studies made before increment 20 stay valid."""
     base = cfg.models.lstm
-    variants = ("device", "readout", "joint_horizons", "head_hidden", "residual", "bidirectional")
+    variants = (
+        *("device", "readout", "joint_horizons", "head_hidden", "residual", "bidirectional"),
+        *("features", "input_scale"),  # increment 29
+    )
     before = {k: v for k, v in asdict(base).items() if k not in variants}
     assert result_settings(base) == before
     raw = json.dumps({**before, "seed": 42, "data": "d", "device": "cpu"}, sort_keys=True)
@@ -72,11 +78,23 @@ def test_variants_switched_off_keep_the_cache_keys_of_before(cfg):
         dict(head_hidden=64),
         dict(residual=True),
         dict(bidirectional=True),
+        dict(features=("volatility",)),
+        dict(input_scale="window"),
     )
     for change in changes:
         variant = replace(base, **change)
         assert result_settings(variant).items() >= change.items()
         assert run_model.settings_key(variant, 42, "d", "cpu") != old_key
+
+
+def test_feature_windows_enter_the_cache_key_only_with_features(cfg):
+    base = cfg.models.lstm
+    assert result_settings(base, cfg.features) == result_settings(base)
+    on = replace(base, features=("volatility",))
+    windows = result_settings(on, cfg.features)["feature_windows"]
+    assert set(windows) == {"volatility_days", "momentum_days", "volume_days"}
+    longer = replace(cfg.features, volatility_days=cfg.features.volatility_days + 1)
+    assert result_settings(on, longer) != result_settings(on, cfg.features)
 
 
 def fake_evaluate(calls):
@@ -155,7 +173,7 @@ def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypa
     built = []
 
     class FakeRecurrent:
-        def __init__(self, params, cell, device, seed, on_epoch, horizons, network_dir):
+        def __init__(self, params, cell, device, seed, on_epoch, horizons, network_dir, features):
             self.params, self.on_epoch = params, on_epoch
             built.append((horizons, network_dir))
 
@@ -178,7 +196,8 @@ def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypa
     dev = pd.DataFrame({"date": panel.dates})
     monkeypatch.setattr(script, "load_config", lambda: cfg)
     monkeypatch.setattr(script, "load_development", lambda *_: dev)
-    monkeypatch.setattr(script, "build_panel", lambda _: panel)
+    monkeypatch.setattr(script, "load_development_benchmark", lambda *_: None)
+    monkeypatch.setattr(script, "build_panel", lambda *_: panel)
     monkeypatch.setattr(script, "ARTIFACTS_DIR", tmp_path)
     argv = ["compare_variant.py", "--model", "lstm", "--set", "readout=attention"]
     monkeypatch.setattr(sys, "argv", argv)

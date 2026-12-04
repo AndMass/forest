@@ -21,7 +21,7 @@ from forest.config import Config, FeaturesConfig
 
 # Groups of the ablation: each is tried alone next to the returns.
 GROUPS = {
-    "prezzo": ("volatility", "momentum", "distance_high"),
+    "prezzo": ("volatility", "momentum"),
     "relativo": ("relative_return",),
     "indice": ("index_return",),
     "volumi": ("volume_ratio", "turnover"),
@@ -49,14 +49,14 @@ def feature(panel: Panel, name: str, cfg: FeaturesConfig) -> pd.DataFrame:
         return _log(_log(adj / adj.shift(1)).rolling(n, min_periods=n).std())
     if name == "momentum":
         return _log(adj / adj.shift(cfg.momentum_days))
-    if name == "distance_high":
-        n = cfg.high_days
-        return _log(adj / adj.rolling(n, min_periods=n).max())
     if name == "relative_return":
         returns = _log(adj / adj.shift(1))
         return returns.sub(returns.mean(axis=1), axis=0)  # mean of the stocks with a return
     if name == "index_return":
-        returns = _log(panel.market / panel.market.shift(1)).to_numpy()
+        # A day without the index (two in 2007-2024 on Yahoo) keeps the level of the day
+        # before: a zero return, not a gap that would leave out every window across it.
+        market = panel.market.ffill()
+        returns = _log(market / market.shift(1)).to_numpy()
         return pd.DataFrame(
             np.repeat(returns[:, None], adj.shape[1], axis=1), index=adj.index, columns=adj.columns
         )

@@ -21,7 +21,7 @@ def test_result_files_start_with_the_model_name(random_panel, tmp_path, monkeypa
 
     monkeypatch.setattr(script, "make_factory", make_factory)
     monkeypatch.setattr(script, "load_development", lambda *_: pd.DataFrame({"date": panel.dates}))
-    monkeypatch.setattr(script, "build_panel", lambda _: panel)
+    monkeypatch.setattr(script, "build_panel", lambda *_: panel)
     monkeypatch.setattr(script, "load_development_benchmark", lambda *_: benchmark)
     monkeypatch.setattr(script, "ARTIFACTS_DIR", tmp_path)
     argv = ["run_model.py", "--model", "lstm", "--years", "2024", "--windows", "rolling"]

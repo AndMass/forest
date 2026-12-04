@@ -60,6 +60,10 @@ models:
                                 # ogni strato si somma alla sua uscita, poi LayerNorm
     bidirectional: false        # incremento 24: true = ogni strato legge la finestra anche
                                 # all'indietro; non si combina con residual
+    features: []                # incremento 29: feature in ingresso accanto ai rendimenti, nomi
+                                # in src/forest/features.py; [] = solo i rendimenti
+    input_scale: global         # incremento 29: global = una scala per tutti i titoli; window =
+                                # ogni finestra divisa per la deviazione dei suoi rendimenti
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
     lookback_days: 60
@@ -76,6 +80,8 @@ models:
     head_hidden: 0              # come l'LSTM
     residual: false             # come l'LSTM
     bidirectional: false        # come l'LSTM
+    features: []                # come l'LSTM
+    input_scale: global         # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting
@@ -177,7 +183,6 @@ features:                       # incremento 27: variabili in ingresso oltre ai 
                                 # per ogni giorno con i soli dati fino alla sua chiusura
   volatility_days: 20           # volatility: log della deviazione dei rendimenti di 20 giorni
   momentum_days: 252            # momentum: rendimento logaritmico degli ultimi 12 mesi
-  high_days: 252                # distance_high: distanza dal massimo delle ultime 52 settimane
   volume_days: 20               # volume_ratio e turnover: mediana su 20 giorni
   screen:                       # filtro rapido, senza reti (scripts/screen_features.py)
     years: [2007, 2013]         # primo e ultimo anno: prima del primo anno di tuning.years

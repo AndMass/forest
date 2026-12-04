@@ -8,6 +8,11 @@ validation year only decides when to stop training (early stopping).
 With `joint_horizons` (increment 21) one network per fold has an output for each of the
 horizons, trained together; with `network_dir` it is saved there and reused by the other
 horizons, like the TFT and DeepAR networks.
+
+With `features` (increment 29) every day of the window also carries the input features
+(forest.features), one channel each, after the returns. With `input_scale: window` the
+returns of each window and its target are divided by the deviation of those returns, as in
+DeepAR, and the log of that deviation is a last channel; the prediction is scaled back.
 """
 
 from __future__ import annotations
@@ -25,7 +30,8 @@ from torch import nn
 from forest.backtest.folds import Fold
 from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
-from forest.config import RecurrentConfig
+from forest.config import FeaturesConfig, RecurrentConfig
+from forest.features import feature
 from forest.models.sequences import (
     Scaler,
     gather_windows,
@@ -48,7 +54,8 @@ class RecurrentNet(nn.Module):
     the sum (LayerNorm); the first layer reads one number a day and stays as it is. With
     `bidirectional` (increment 24) every layer also reads the window backwards: the state of
     a day holds both directions, and the last state is the forward state of the last day next
-    to the backward state of the first day, the two complete readings of the window."""
+    to the backward state of the first day, the two complete readings of the window. The
+    first layer reads `input_size` numbers a day: the return, then the input features."""
 
     def __init__(
         self,
@@ -61,11 +68,12 @@ class RecurrentNet(nn.Module):
         head_hidden: int = 0,
         residual: bool = False,
         bidirectional: bool = False,
+        input_size: int = 1,
     ):
         super().__init__()
         layers = 1 if residual else num_layers
         self.rnn = CELLS[cell](
-            input_size=1,
+            input_size=input_size,
             hidden_size=hidden_size,
             num_layers=layers,
             dropout=dropout if layers > 1 else 0.0,
@@ -92,8 +100,8 @@ class RecurrentNet(nn.Module):
             self.head = nn.Linear(width, outputs)
         self.score = nn.Linear(states, 1) if attention else None
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
-        out, _ = self.rnn(x.unsqueeze(-1))  # (batch, lookback, hidden), 2 x hidden if bidirectional
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback, channels)
+        out, _ = self.rnn(x)  # (batch, lookback, hidden), 2 x hidden if bidirectional
         for layer, norm in zip(self.layers, self.norms, strict=True):
             out = norm(out + layer(self.dropout(out))[0])
         last = out[:, -1]
@@ -124,9 +132,12 @@ class RecurrentForecaster:
         on_epoch: Callable[[dict], None] | None = None,
         horizons: Sequence[int] = (),
         network_dir: Path | None = None,
+        features: FeaturesConfig | None = None,
     ):
         if params.joint_horizons and not horizons:
             raise ValueError(f"{cell}: joint_horizons needs the horizons to predict")
+        if params.features and features is None:
+            raise ValueError(f"{cell}: input features need the features settings")
         self.name = cell
         self.params = params
         self.cell = cell
@@ -135,24 +146,57 @@ class RecurrentForecaster:
         self.on_epoch = on_epoch
         self.horizons = tuple(horizons)
         self.network_dir = network_dir
+        self.features = features
         self.net: RecurrentNet | None = None
         self.outputs: tuple[int, ...] = ()  # the horizon of each output of the network
         self.scalers: list[Scaler] = []  # one per output: the targets are scaled separately
         self.training_log: dict = {}
 
+    # -- inputs ---------------------------------------------------------------------------
+    def _channels(self, history: Panel) -> list[np.ndarray]:
+        """The daily returns, then each input feature: dates x tickers."""
+        returns = log_returns(history.adj_close)
+        values = [feature(history, name, self.features) for name in self.params.features]
+        return [returns, *(v.to_numpy(float) for v in values)]
+
+    def _input_size(self) -> int:
+        return 1 + len(self.params.features) + (self.params.input_scale == "window")
+
+    def _windows(self, channels: list[np.ndarray], mask: np.ndarray, targets=None):
+        """Windows (samples, lookback, channels) of the samples dated where `mask` is True whose
+        channels are all known (and targets, if given), with their rows, columns and scale.
+        The scale is 1 with input_scale global. With window it is the deviation of the
+        sample's own returns, which divides them, and its log is a last channel; windows whose
+        returns never move have no scale and are left out."""
+        lookback = self.params.lookback_days
+        rows, cols = sample_positions(sum(channels), targets, mask, lookback)
+        x = np.stack([gather_windows(c, rows, cols, lookback) for c in channels], axis=-1)
+        if self.params.input_scale == "global":
+            return x, rows, cols, np.ones(len(x), np.float32)
+        scale = x[..., 0].std(axis=1)
+        keep = scale > 0
+        x, rows, cols, scale = x[keep], rows[keep], cols[keep], scale[keep]
+        x[..., 0] /= scale[:, None]
+        log_scale = np.repeat(np.log(scale)[:, None, None], lookback, axis=1)
+        return np.concatenate([x, log_scale], axis=-1), rows, cols, scale
+
     # -- training -------------------------------------------------------------------------
     def _samples(
-        self, history: Panel, first: pd.Timestamp, last: pd.Timestamp, horizons: Sequence[int]
+        self,
+        history: Panel,
+        channels: list[np.ndarray],
+        first: pd.Timestamp,
+        last: pd.Timestamp,
+        horizons: Sequence[int],
     ):
-        """Input windows and targets (samples, horizons) of the samples with every target."""
-        returns = log_returns(history.adj_close)
+        """Input windows and targets (samples, horizons) of the samples with every target;
+        with input_scale window the targets are divided by the scale of their window."""
         targets = [log_targets(history.adj_close, h) for h in horizons]
         dates = history.dates
         mask = np.asarray((dates >= first) & (dates <= last))
         known = sum(targets)  # finite only where every target is
-        rows, cols = sample_positions(returns, known, mask, self.params.lookback_days)
-        x = gather_windows(returns, rows, cols, self.params.lookback_days)
-        return x, np.stack([t[rows, cols] for t in targets], axis=1)
+        x, rows, cols, scale = self._windows(channels, mask, known)
+        return x, np.stack([t[rows, cols] for t in targets], axis=1) / scale[:, None]
 
     def _to_device(self, array: np.ndarray) -> torch.Tensor:
         return torch.from_numpy(array).to(self.device)
@@ -172,8 +216,12 @@ class RecurrentForecaster:
                 return
         torch.manual_seed(self.seed)
         rng = np.random.default_rng(self.seed)
-        x_train, y_train = self._samples(history, fold.train_start, fold.train_end, self.outputs)
-        x_val, y_val = self._samples(history, fold.val_start, fold.val_end, self.outputs)
+        channels = self._channels(history)
+        x_train, y_train = self._samples(
+            history, channels, fold.train_start, fold.train_end, self.outputs
+        )
+        x_val, y_val = self._samples(history, channels, fold.val_start, fold.val_end, self.outputs)
+        del channels
         if len(x_train) == 0:
             raise ValueError(f"{self.name}: no training samples for {fold.test_year}")
         self.scalers = [Scaler.fit(x_train, y_train[:, k]) for k in range(len(self.outputs))]
@@ -193,6 +241,7 @@ class RecurrentForecaster:
             p.head_hidden,
             p.residual,
             p.bidirectional,
+            self._input_size(),
         )
         net = net.to(self.device)
         optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
@@ -273,6 +322,7 @@ class RecurrentForecaster:
             p.head_hidden,
             p.residual,
             p.bidirectional,
+            self._input_size(),
         )
         net.load_state_dict(blob["state"])
         self.net = net.to(self.device).eval()
@@ -302,13 +352,11 @@ class RecurrentForecaster:
             raise RuntimeError(f"{self.name}: call fit before predict")
         k = self.outputs.index(horizon) if self.params.joint_horizons else 0
         adj = history.adj_close
-        returns = log_returns(adj)
         mask = np.asarray(adj.index.isin(dates))
-        rows, cols = sample_positions(returns, None, mask, self.params.lookback_days)
-        x = gather_windows(returns, rows, cols, self.params.lookback_days)
+        x, rows, cols, scale = self._windows(self._channels(history), mask)
         z = self._forward(self.net, self._to_device(self.scalers[0].inputs(x))).cpu().numpy()
         z = z.reshape(-1, len(self.outputs))[:, k]
-        log_ret = self.scalers[k].to_log_return(z.astype(np.float64))
+        log_ret = self.scalers[k].to_log_return(z.astype(np.float64)) * scale
         out = np.full(adj.shape, np.nan)
         out[rows, cols] = adj.to_numpy(float)[rows, cols] * np.exp(log_ret)
         pred = pd.DataFrame(out, index=adj.index, columns=adj.columns)
@@ -327,6 +375,7 @@ class RecurrentFactory:
     seed: int = 42
     on_epoch: Callable[[dict], None] | None = None
     network_dir: Path | None = None
+    features: FeaturesConfig | None = None
 
     def __call__(self) -> RecurrentForecaster:
         return RecurrentForecaster(
@@ -337,4 +386,5 @@ class RecurrentFactory:
             self.on_epoch,
             self.horizons,
             self.network_dir,
+            self.features,
         )

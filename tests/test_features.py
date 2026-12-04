@@ -77,7 +77,7 @@ def small_panel() -> Panel:
 
 
 def test_values(cfg):
-    fe = replace(cfg.features, volatility_days=3, momentum_days=2, high_days=3, volume_days=2)
+    fe = replace(cfg.features, volatility_days=3, momentum_days=2, volume_days=2)
     p = small_panel()
     a = p.close["A"].to_numpy()
     r = np.log(a[1:] / a[:-1])
@@ -91,10 +91,6 @@ def test_values(cfg):
     assert np.isnan(f("volatility", "B")).all()  # price never moves: no finite log
     assert f("momentum")[2] == pytest.approx(np.log(12 / 10))
     assert np.isnan(f("momentum")[:2]).all()
-    high = f("distance_high")
-    assert np.isnan(high[:2]).all()
-    assert high[2] == pytest.approx(0.0)
-    assert high[3] == pytest.approx(np.log(11 / 12))
     rel = feature(p, "relative_return", fe)
     assert rel["A"].iloc[1] == pytest.approx(np.log(1.1) / 2)
     assert rel.iloc[1:].sum(axis=1).to_numpy() == pytest.approx(0.0)
@@ -110,6 +106,15 @@ def test_values(cfg):
     assert f("intraday")[1] == pytest.approx(np.log(11 / 10))
     assert f("gap")[1] == pytest.approx(np.log(10 / 10))
     assert f("gap")[3] == pytest.approx(np.log(12 / 12))
+
+
+def test_index_return_across_a_day_without_the_index(cfg):
+    p = small_panel()
+    market = p.market.copy()
+    market.iloc[3] = np.nan  # 101 missing: the index stays at 102 that day
+    index = feature(replace(p, market=market), "index_return", cfg.features)["A"]
+    assert index.iloc[3] == 0.0
+    assert index.iloc[4] == pytest.approx(np.log(103 / 102))
 
 
 def test_gap_ignores_the_dividend(cfg):
@@ -225,5 +230,5 @@ def test_script(cfg, monkeypatch, tmp_path, capsys):
     script.main()
     out = tmp_path / "features"
     assert list(pd.read_csv(out / "screen_ic.csv")["feature"]) == list(SCREENED)
-    assert pd.read_csv(out / "screen_correlations.csv", index_col=0).shape == (8, 8)
+    assert pd.read_csv(out / "screen_correlations.csv", index_col=0).shape == (7, 7)
     assert "2007-2013" in capsys.readouterr().out

@@ -4,6 +4,7 @@
 Usage:
     uv run python scripts/compare_variant.py --model lstm --set readout=attention
     uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5
+    uv run python scripts/compare_variant.py --model lstm --set "features=[volatility,momentum]"
 
 The current configuration is models.<model> of configs/default.yaml; the variant is the
 same with the --set changes. Both are trained on the folds whose validation years are
@@ -33,7 +34,7 @@ import yaml
 
 from forest.backtest.panel import build_panel
 from forest.config import RECURRENT_MODELS, load_config, result_settings, validate
-from forest.data.prepare import load_development
+from forest.data.prepare import load_development, load_development_benchmark
 from forest.device import select_device
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR, renamed
 from forest.tuning import tuning_folds, validation_ic
@@ -68,7 +69,7 @@ def main() -> None:
 
     device = select_device(base.device or cfg.compute.device)
     dev = load_development(PROCESSED_DIR, HOLDOUT_DIR)
-    panel = build_panel(dev)
+    panel = build_panel(dev, load_development_benchmark(PROCESSED_DIR, HOLDOUT_DIR))
     folds = tuning_folds(panel.dates, cfg)
     val_year = {f.test_year: f.val_start.year for f in folds}
     seeds = [cfg.compute.seed, *tu.extra_seeds]
@@ -90,7 +91,7 @@ def main() -> None:
         same = {"data": data_tag, "device": device, "window": tu.window}
         if horizon is not None:
             same["horizon"] = horizon
-        raw = json.dumps({**result_settings(params), **same}, sort_keys=True)
+        raw = json.dumps({**result_settings(params, cfg.features), **same}, sort_keys=True)
         return hashlib.sha1(raw.encode()).hexdigest()[:10]
 
     out = ARTIFACTS_DIR / "variants" / args.model
@@ -98,8 +99,9 @@ def main() -> None:
     def evaluate(params, seed: int, fold, horizon: int) -> float:
         def make():
             networks = out / "networks" / key(params) / f"seed{seed}"  # joint_horizons only
+            horizons = cfg.target.horizons_days
             return RecurrentForecaster(
-                params, args.model, device, seed, on_epoch, cfg.target.horizons_days, networks
+                params, args.model, device, seed, on_epoch, horizons, networks, cfg.features
             )
 
         return validation_ic(make, panel, fold, horizon)
