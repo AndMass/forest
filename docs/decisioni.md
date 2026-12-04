@@ -231,18 +231,18 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 
 ## Schemi delle architetture (incrementi 25 e 26)
 
-Intervista del 4 dicembre 2026, risposte dell'utente lo stesso giorno. Gli schemi sono in
-[architetture.md](architetture.md).
+Intervista del 4 dicembre 2026, risposte dell'utente lo stesso giorno, tutte confermate il 4
+dicembre 2026. Gli schemi sono in [architetture.md](architetture.md).
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Modelli | Uno schema per ognuno dei cinque modelli di previsione (LSTM, GRU, TFT, DeepAR, NeuralProphet) e una vista d'insieme: dati, modelli, combinazioni, filtro BOCPD, classifica e portafoglio. Il BOCPD non è una rete e compare solo nella vista d'insieme | confermata |
 | Dettaglio | Schemi a blocchi con la forma dei dati e i parametri di ogni blocco, etichette in italiano. LSTM e GRU completi, perché sono reti nostre; TFT e DeepAR con i blocchi principali di pytorch-forecasting. I parametri si contano creando le reti, senza addestrarle | confermata |
 | Formato | Diagrammi Mermaid in `docs/architetture.md`, collegato dal README: GitHub li disegna da solo e non servono librerie nuove | confermata |
-| Iperparametri | Compaiono solo quelli che cambiano la forma della rete: giorni della finestra, unità, strati, ingressi e uscite. Learning rate, batch, epoche, perdita e dropout restano fuori | da confermare |
-| Tempi | Si disegna subito la configurazione attuale. Se la ricerca degli iperparametri o le nuove variabili in ingresso cambiano la forma di una rete, il suo schema si aggiorna | da confermare |
+| Iperparametri | Compaiono solo quelli che cambiano la forma della rete: giorni della finestra, unità, strati, ingressi e uscite. Learning rate, batch, epoche, perdita e dropout restano fuori | confermata |
+| Tempi | Si disegna subito la configurazione attuale. Se la ricerca degli iperparametri o le nuove variabili in ingresso cambiano la forma di una rete, il suo schema si aggiorna | confermata |
 | LSTM e GRU | Due schemi separati, uno per cella (utente, 4 dicembre 2026) | confermata |
-| Incrementi | 25: LSTM e GRU, per fissare stile e dettaglio. 26: TFT, DeepAR, NeuralProphet e vista d'insieme | da confermare |
+| Incrementi | 25: LSTM e GRU, per fissare stile e dettaglio. 26: TFT, DeepAR, NeuralProphet e vista d'insieme | confermata |
 
 ## Calcolo e codice
 
