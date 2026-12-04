@@ -236,7 +236,7 @@ Intervista del 4 dicembre 2026, risposte dell'utente lo stesso giorno. Gli schem
 | Formato | Diagrammi Mermaid in `docs/architetture.md`, collegato dal README: GitHub li disegna da solo e non servono librerie nuove | confermata |
 | Iperparametri | Compaiono solo quelli che cambiano la forma della rete: giorni della finestra, unità, strati, ingressi e uscite. Learning rate, batch, epoche, perdita e dropout restano fuori | da confermare |
 | Tempi | Si disegna subito la configurazione attuale. Se la ricerca degli iperparametri o le nuove variabili in ingresso cambiano la forma di una rete, il suo schema si aggiorna | da confermare |
-| LSTM e GRU | Un solo schema con i parametri di entrambe le celle, perché la struttura è la stessa | da confermare |
+| LSTM e GRU | Due schemi separati, uno per cella (utente, 4 dicembre 2026) | confermata |
 | Incrementi | 25: LSTM e GRU, per fissare stile e dettaglio. 26: TFT, DeepAR, NeuralProphet e vista d'insieme | da confermare |
 
 ## Calcolo e codice
