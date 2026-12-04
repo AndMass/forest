@@ -32,7 +32,9 @@ def cfg():
 
 
 @pytest.mark.parametrize("model", ["lstm", "gru"])
-@pytest.mark.parametrize("field, value", [("readout", "mean"), ("joint_horizons", "yes")])
+@pytest.mark.parametrize(
+    "field, value", [("readout", "mean"), ("joint_horizons", "yes"), ("head_hidden", -1)]
+)
 def test_bad_variant_settings_are_rejected(cfg, model, field, value):
     params = replace(getattr(cfg.models, model), **{field: value})
     with pytest.raises(ConfigError, match=f"models.{model}.{field}"):
@@ -42,7 +44,7 @@ def test_bad_variant_settings_are_rejected(cfg, model, field, value):
 def test_variants_switched_off_keep_the_cache_keys_of_before(cfg):
     """Caches of run_model.py and tuning studies made before increment 20 stay valid."""
     base = cfg.models.lstm
-    variants = ("device", "readout", "joint_horizons")
+    variants = ("device", "readout", "joint_horizons", "head_hidden")
     before = {k: v for k, v in asdict(base).items() if k not in variants}
     assert result_settings(base) == before
     raw = json.dumps({**before, "seed": 42, "data": "d", "device": "cpu"}, sort_keys=True)
@@ -50,7 +52,7 @@ def test_variants_switched_off_keep_the_cache_keys_of_before(cfg):
     run_model = load_script("run_model")
     assert run_model.settings_key(base, 42, "d", "cpu") == old_key
 
-    for change in (dict(readout="attention"), dict(joint_horizons=True)):
+    for change in (dict(readout="attention"), dict(joint_horizons=True), dict(head_hidden=64)):
         variant = replace(base, **change)
         assert result_settings(variant).items() >= change.items()
         assert run_model.settings_key(variant, 42, "d", "cpu") != old_key

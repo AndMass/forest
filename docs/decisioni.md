@@ -190,9 +190,9 @@ Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confer
 | Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | confermata |
 | Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | confermata |
 
-## Architettura di LSTM e GRU (incrementi 20 e 21)
+## Architettura di LSTM e GRU (incrementi 20, 21 e 22)
 
-Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026; A3 confermata lo stesso giorno. Le varianti sono
+Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026; A3 e A2 confermate lo stesso giorno. Le varianti sono
 impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 
 | Decisione | Valore | Stato |
@@ -210,6 +210,8 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | A3, campioni | Quelli con entrambi gli obiettivi noti: grazie allo stacco di 5 giorni sono praticamente gli stessi di una rete per orizzonte | confermata |
 | A3, quando si adotta | Il vantaggio principale è dimezzare il tempo del Mac: A3 si adotta se su nessuno dei due orizzonti perde più della deviazione tra i semi (la maggiore delle due), invece di dover vincere. Si misura anche l'orizzonte a 1 giorno | confermata |
 | A3, rete condivisa | Accesa, `run_model.py` addestra una rete per fold, la salva e la usa per entrambi gli orizzonti, come per TFT e DeepAR | confermata |
+| A2, testa più profonda | `head_hidden: 64`. Tra lo stato letto dalla rete (con l'attenzione: ultimo stato e media pesata) e l'uscita, uno strato nascosto da 64 unità con ReLU, poi il dropout della rete (oggi 0,2) e l'uscita. `head_hidden: 0` = uscita lineare come prima. Un numero e non una lista: la variante è un solo strato | confermata |
+| A2, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
 
 ## Calcolo e codice
 
