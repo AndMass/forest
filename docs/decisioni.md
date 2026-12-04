@@ -271,6 +271,27 @@ Confermate dall'utente il 4 dicembre 2026.
 | Campione del filtro rapido | Gli stessi titoli e giorni per tutte le feature: titoli acquistabili, nei giorni del 2007-2013 in cui il rendimento futuro e tutte le feature sono noti. In pratica comincia a fine 2008, perché un titolo diventa acquistabile dopo due anni di storia. Il rendimento a 5 giorni non va mai oltre il 31 dicembre 2013. Giorni con meno di 5 titoli esclusi, come nell'IC del tuning | confermata |
 | Indice e relativo nel filtro | Esclusi dal filtro, li giudica solo l'ablazione. Il rendimento dell'indice è uguale per tutti i titoli del giorno e non li ordina; il rendimento relativo ordina i titoli del giorno esattamente come il rendimento del giorno, che le reti leggono già | confermata |
 
+### Incremento 29: ingresso a più canali di LSTM e GRU
+
+Intervista del 4 dicembre 2026 dopo il filtro rapido, risposta dell'utente lo stesso giorno
+("ok"). Le impostazioni sono `features` e `input_scale` in `models.lstm` e `models.gru`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Esito del filtro rapido | `distance_high` esce dal catalogo: dice quasi la stessa cosa del momentum (correlazione di rango 0,74) con un IC un po' più basso (0,029 contro 0,031). Restano nove feature | confermata |
+| Ablazione | Sei varianti dell'LSTM, ciascuna confrontata con la configurazione attuale (lettura con l'attenzione) da `compare_variant.py`, nell'ordine: prezzo, giorno, volumi, scala per titolo, indice, relativo. La configurazione attuale è già in cache sul Mac. Il GRU prova solo i gruppi vincenti e la combinazione finale | confermata |
+| Scala per titolo | `input_scale: window`, come DeepAR: i rendimenti di ogni finestra e il suo obiettivo si dividono per la deviazione di quei rendimenti, la previsione si riporta alla scala del titolo e il log della deviazione entra come canale in più. `global`, il valore di default, è la rete di oggi | confermata |
+| Interruttori | L'elenco `features` (vuoto di default) e `input_scale` (`global` di default). Spenti restano fuori dalle chiavi dei risultati, così cache e studi del tuning restano validi. Non entrano nello spazio di ricerca del tuning | confermata |
+
+#### Scelte di dettaglio dell'incremento 29
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Deviazione della finestra | Deviazione standard dei rendimenti della finestra stessa (tutti i 60 giorni, divisore n). Una finestra con deviazione zero, un prezzo fermo per tutta la finestra, non ha scala ed è esclusa, in training e in previsione. Il log della deviazione è uguale per tutti i giorni della finestra e si standardizza con le statistiche del training come gli altri canali (DeepAR usa log(deviazione / 2%): dopo la standardizzazione è la stessa cosa) | da confermare |
+| Cosa si scala per finestra | Solo i rendimenti e l'obiettivo. Le feature hanno la loro standardizzazione canale per canale col training; la rete le mette in relazione con la scala grazie al canale della deviazione | da confermare |
+| Giorni senza FTSE MIB | Un giorno di borsa senza l'indice (su Yahoo due nel 2006-2024: 31 dicembre 2015 e 27 settembre 2019) tiene il livello del giorno prima: rendimento zero quel giorno. Altrimenti `index_return` avrebbe un buco e ogni buco toglierebbe a tutti i titoli i campioni dei 60 giorni dopo | da confermare |
+| Chiavi dei risultati | Con le feature accese entrano nella chiave dei risultati anche le finestre delle feature (`volatility_days`, `momentum_days`, `volume_days`): se cambiano, la rete si riaddestra invece di riusare risultati calcolati con finestre diverse | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
