@@ -222,6 +222,7 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | A5, ultimo stato e attenzione | L'ultimo stato è lo stato in avanti dell'ultimo giorno affiancato allo stato all'indietro del primo giorno, le due letture complete della finestra. L'attenzione resta com'è, sugli stati delle due direzioni | confermata |
 | A5, interruttore | Vero o falso. Non si combina con `residual`: accenderli entrambi è un errore di configurazione | confermata |
 | A5, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte, uscita lineare, senza residui), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
+| A5, esito | Confronto sul Mac dell'utente con l'attenzione accesa (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44): GRU IC 0,066 contro 0,063 (deviazione tra i semi 0,001 contro 0,003, vince di poco), LSTM 0,062 contro 0,062 (pari). `bidirectional` resta spento per LSTM e GRU: margine sottile e tempo doppio (utente, 4 dicembre 2026). Serie chiusa: l'architettura finale è la rete con l'attenzione, le altre varianti restano spente | confermata |
 
 ## Calcolo e codice
 

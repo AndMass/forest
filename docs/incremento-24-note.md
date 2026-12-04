@@ -38,3 +38,23 @@ cella, ognuna circa il doppio di quelle di prima, quindi circa 6 volte una prova
 In `artifacts/variants/<modello>/summary_bidirectional-true.csv`: l'attuale e la variante, con
 `ic_media`, `ic_dev_std`, `guadagno` e `vince`. Se vince, decidi tu se accendere
 `bidirectional: true` in `default.yaml`.
+
+## Esito
+
+Confronto sul Mac del 4 dicembre 2026, con l'attenzione accesa (IC medio a 5 giorni sui semi 42,
+43 e 44; tra parentesi la deviazione tra i semi):
+
+| Cella | Attuale | Bidirezionale | Guadagno |
+|-------|---------|---------------|----------|
+| LSTM | 0,0619 (0,0017) | 0,0623 (0,0034) | +0,0004 |
+| GRU | 0,0631 (0,0025) | 0,0658 (0,0010) | +0,0027 |
+
+Sul GRU vince di poco (il guadagno supera di 0,0002 la deviazione tra i semi) ed è più stabile
+tra i semi; sull'LSTM pareggia.
+
+Su decisione dell'utente `bidirectional` resta spento per LSTM e GRU: il margine sul GRU è
+sottile e il tempo di addestramento raddoppierebbe. Il codice resta, spento.
+
+Con A5 la serie delle varianti di architettura è chiusa. L'architettura finale di LSTM e GRU è
+la rete di prima con l'attenzione accesa (`readout: attention`); `joint_horizons`, `head_hidden`,
+`residual` e `bidirectional` restano spenti.
