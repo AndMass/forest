@@ -35,7 +35,7 @@ from forest.live.config import IMPLEMENTED_MODES, LiveConfig
 from forest.live.journal import Journal
 from forest.live.market import MarketData
 from forest.live.orders import Order, orders_table
-from forest.live.planner import Plan, plan_orders, strategy_scores
+from forest.live.planner import Plan, plan_orders, strategy_scores, strategy_top_n
 from forest.live.safety import check_orders
 
 log = logging.getLogger("forest.live")
@@ -109,6 +109,12 @@ class Pipeline:
         if live.mode not in IMPLEMENTED_MODES:
             raise PipelineError(
                 f"la modalità {live.mode!r} arriva con l'incremento 16; per ora solo 'paper'"
+            )
+        missing = sorted(set(live.hold) - set(market.panel.tickers)) if market else []
+        if live.strategy == "buy_and_hold" and missing:
+            raise PipelineError(
+                f"{', '.join(missing)} non è nei dati: per un ETF lancia "
+                "download_data.py --etfs-only e poi prepare_data.py"
             )
         self.live, self.cfg, self.market = live, cfg, market
         self.dir = live.mode_dir
@@ -192,15 +198,15 @@ class Pipeline:
         )
         bt = self.cfg.backtest
         if due:
-            scores = strategy_scores(
-                self.live.strategy, market, day, self.cfg.baselines.momentum_lookback_days
-            )
+            live = self.live
+            lookback = self.cfg.baselines.momentum_lookback_days
+            scores = strategy_scores(live.strategy, market, day, lookback, live.hold)
             plan = plan_orders(
                 account,
                 market,
                 day,
                 scores,
-                top_n=bt.top_n,
+                top_n=strategy_top_n(live.strategy, live.hold, bt.top_n),
                 capital_eur=self.live.capital_eur,
                 limit_offset=self.live.orders.limit_offset,
                 costs=bt.costs,
@@ -221,6 +227,7 @@ class Pipeline:
                 self.live.limits,
                 self.live.orders.limit_offset,
                 bt.costs,
+                self.cfg.data.etfs,
             )
         status = BLOCKED if violations else PENDING if plan.orders else NO_ORDERS
         prop = Proposal(
@@ -329,6 +336,7 @@ class Pipeline:
             self.live.limits,
             self.live.orders.limit_offset,
             self.cfg.backtest.costs,
+            self.cfg.data.etfs,
         )
         if violations:
             prop.status, prop.violations = BLOCKED, violations

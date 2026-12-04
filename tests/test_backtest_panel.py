@@ -51,3 +51,10 @@ def test_build_panel_without_benchmark():
     panel = build_panel(dev)
     assert panel.market is None and panel.until(dates[0]).market is None
     assert panel.volume.shape == panel.close.shape
+
+
+def test_build_panel_without_high_low_volume():
+    """The live market builds its panel from fewer columns."""
+    dev, _ = long_table()
+    panel = build_panel(dev.drop(columns=["high", "low", "volume"]))
+    assert panel.high is None and panel.low is None and panel.volume is None

@@ -53,9 +53,11 @@ class BacktestResult:
     totals: dict = field(default_factory=dict)
 
 
-def affordable_shares(wanted: int, price: float, cash: float, costs: CostsConfig) -> int:
+def affordable_shares(
+    wanted: int, price: float, cash: float, costs: CostsConfig, ticker: str = ""
+) -> int:
     """Most shares, up to `wanted`, whose price, commission and Tobin tax fit in `cash`."""
-    unit = price * (1 + costs.financial_transaction_tax)
+    unit = price * (1 + costs.ftt(ticker))
     n = min(wanted, int(cash // unit))
     while n > 0:
         if n * unit + costs.commission(n * price) <= cash:
@@ -133,12 +135,12 @@ def simulate(
             price = open_[i, j]
             if not np.isfinite(price) or price <= 0 or j in shares:
                 continue
-            n = affordable_shares(wanted, price, cash, co)
+            n = affordable_shares(wanted, price, cash, co, tickers[j])
             if n == 0:
                 continue
             value = n * price
             commission = co.commission(value)
-            ftt = value * co.financial_transaction_tax
+            ftt = value * co.ftt(tickers[j])
             cash -= value + commission + ftt
             shares[j] = n
             basis[j] = value + commission

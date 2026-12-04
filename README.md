@@ -103,7 +103,7 @@ Scrive regimi, periodi fuori mercato e confronto con e senza filtro in
 uv run python scripts/live.py plan --date 2024-06-03   # proposta della sera: classifica e ordini
 uv run python scripts/live.py confirm                  # mostra la proposta e chiede si/no
 uv run python scripts/live.py send                     # invia gli ordini confermati
-uv run python scripts/live.py replay --start 2024-01-02 --end 2024-12-18  # molti giorni di fila
+uv run python scripts/live.py replay --start 2022-01-03 --end 2024-12-18  # molti giorni di fila
 uv run python scripts/live.py stop --reason "..."      # kill switch: annulla e blocca tutto
 uv run python scripts/live.py check-directa            # legge il conto Directa da Darwin, senza ordini
 ```
@@ -113,7 +113,8 @@ Per ora c'è il broker simulato, sui dati di sviluppo, e la lettura del conto Di
 soldi veri, niente dati dal 2025. Registro degli ordini, proposte e log stanno in `~/forest-live`, fuori dal
 repository. Flusso, limiti di sicurezza e kill switch sono spiegati in
 [docs/incremento-14-note.md](docs/incremento-14-note.md). Si passa ai soldi veri solo dopo la
-validazione sull'holdout e la conferma esplicita dell'utente.
+validazione sull'holdout e la conferma esplicita dell'utente. La strategia di prova è un ETF sul
+FTSE MIB comprato e tenuto con 1.000 € ([docs/incremento-28-note.md](docs/incremento-28-note.md)).
 
 ## Struttura
 
@@ -167,5 +168,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 25 | Schemi delle architetture: LSTM e GRU | completato |
 | 26 | Schemi delle architetture: TFT, DeepAR, NeuralProphet e vista d'insieme | completato |
 | 27 | Feature in ingresso: libreria delle feature e filtro rapido senza reti | in revisione |
+| 28 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).

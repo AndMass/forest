@@ -51,8 +51,9 @@ def _rows(table: pd.DataFrame | pd.Series | None, rows: slice):
 
 
 def build_panel(dev: pd.DataFrame, benchmark: pd.DataFrame | None = None) -> Panel:
-    """Pivot the long development table on the common trading calendar. The benchmark
-    (FTSE MIB, from load_development_benchmark) is optional: only the features read it."""
+    """Pivot the long development table on the common trading calendar. High, low, volume
+    and the benchmark (FTSE MIB, from load_development_benchmark) are optional: only the
+    features read them, and a table without them (the live market) builds a panel without."""
     dates = pd.DatetimeIndex(np.sort(dev["date"].unique()))
     tickers = pd.Index(np.sort(dev["ticker"].unique()))
 
@@ -69,10 +70,8 @@ def build_panel(dev: pd.DataFrame, benchmark: pd.DataFrame | None = None) -> Pan
         adj_close=wide("adj_close"),
         dividends=wide("dividends").fillna(0.0),
         tradable=wide("tradable").fillna(0.0).astype(bool),
-        high=wide("high"),
-        low=wide("low"),
-        volume=wide("volume"),
         market=market,
+        **{col: wide(col) for col in ("high", "low", "volume") if col in dev.columns},
     )
 
 

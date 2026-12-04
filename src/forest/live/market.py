@@ -4,6 +4,8 @@ In this increment the only source is `replay`: the cleaned development data, rea
 through `load_development`, which refuses any date of the sealed holdout. The
 pipeline pretends that the chosen day is today and sees only what was known at its
 close. Today's data from Yahoo arrive with increment 18, after the holdout validation.
+The ETFs of `data.etfs` sit next to the stocks; an ETF can be bought on any day it has
+a price, since its liquidity comes from market makers rather than from exchange volume.
 """
 
 from __future__ import annotations
@@ -14,7 +16,9 @@ from pathlib import Path
 import pandas as pd
 
 from forest.backtest.panel import Panel, build_panel
-from forest.data.prepare import load_development
+from forest.data.prepare import load_development, load_development_etfs
+
+COLUMNS = ["date", "ticker", "open", "close", "adj_close", "dividends", "tradable", "volume"]
 
 
 @dataclass(frozen=True)
@@ -46,7 +50,10 @@ class MarketData:
         return MarketData(panel=self.panel.until(day), volume=self.volume.loc[:day])
 
 
-def market_from_development(dev: pd.DataFrame) -> MarketData:
+def market_from_development(dev: pd.DataFrame, etfs: pd.DataFrame | None = None) -> MarketData:
+    if etfs is not None and len(etfs):
+        etfs = etfs.assign(tradable=etfs["close"].gt(0))
+        dev = pd.concat([dev[COLUMNS], etfs[COLUMNS]], ignore_index=True)
     panel = build_panel(dev)
     volume = dev.pivot(index="date", columns="ticker", values="volume")
     volume = volume.reindex(index=panel.dates, columns=panel.tickers).astype(float)
@@ -54,4 +61,7 @@ def market_from_development(dev: pd.DataFrame) -> MarketData:
 
 
 def load_replay_market(processed_dir: Path, holdout_dir: Path) -> MarketData:
-    return market_from_development(load_development(processed_dir, holdout_dir))
+    return market_from_development(
+        load_development(processed_dir, holdout_dir),
+        load_development_etfs(processed_dir, holdout_dir),
+    )

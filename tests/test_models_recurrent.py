@@ -103,6 +103,21 @@ def test_missing_history_gives_no_prediction(params, panel, fold, cell):
     assert np.isnan(pred.loc[day[0], "S2"]) and pred.loc[day[0], "S1"] > 0
 
 
+def test_no_batch_larger_than_the_training_one(params, panel, fold, cell, monkeypatch):
+    """Validation and prediction too: larger batches ran out of MPS memory on the Mac."""
+    sizes = []
+    forward = RecurrentNet.forward
+
+    def recording(net, x):
+        sizes.append(len(x))
+        return forward(net, x)
+
+    monkeypatch.setattr(RecurrentNet, "forward", recording)
+    model = fitted(replace(params, batch_size=64), panel, fold, cell=cell)
+    model.predict(panel, panel.dates[panel.dates >= fold.test_start], 1)
+    assert max(sizes) == 64
+
+
 def test_attention_adds_a_score_and_widens_the_head(cell):
     def size(net):
         return sum(p.numel() for p in net.parameters())

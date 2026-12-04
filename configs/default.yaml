@@ -10,6 +10,8 @@ data:
   min_median_turnover_eur: 100000   # filtro di liquidità (controvalore mediano giornaliero)
   price_column: adj_close       # i modelli usano solo la chiusura aggiustata; OHLCV salvato comunque
   benchmark: FTSEMIB.MI         # indice FTSE MIB su Yahoo (indice di prezzo, senza dividendi)
+  etfs: [MIBA.MI]               # ETF scaricati accanto alle azioni, sigillati allo stesso modo; niente
+                                # Tobin tax. MIBA = Amundi FTSE MIB UCITS ETF Acc (FR0014002H76)
 
 holdout:
   start: "2025-01-01"           # tutto da qui in poi è sigillato fino all'ok finale dell'utente
@@ -271,9 +273,11 @@ live:                           # incremento 14: pipeline giornaliera di trading
                                 # tuo ok esplicito, e non prima della validazione sull'holdout
   data: replay                  # replay: dati di sviluppo fino al giorno scelto, mai dati dal 2025.
                                 # I dati di oggi da Yahoo arrivano con l'incremento 18
-  strategy: momentum            # classifica di prova, senza training; i modelli dopo gli incrementi 12-13
-  horizon_days: 5               # ribilanciamento ogni 5 sedute, come momentum_h5 nel backtest
-  capital_eur: 10000            # capitale massimo gestito: il portafoglio si divide su questo valore
+  strategy: buy_and_hold        # strategia di prova, senza training: compra `hold` e lo tiene.
+                                # momentum: i primi backtest.top_n del momentum. I modelli dopo il 13
+  hold: [MIBA.MI]               # buy_and_hold: comprati in parti uguali e mai venduti
+  horizon_days: 5               # controllo ogni 5 sedute; con buy_and_hold compra solo ciò che manca
+  capital_eur: 1000             # capitale massimo gestito: il portafoglio si divide su questo valore
   state_dir: ~/forest-live      # sul Mac, fuori dal repository: registro ordini, proposte, log, STOP
   orders:
     type: limit                 # ordini limite, mai al mercato
@@ -282,12 +286,12 @@ live:                           # incremento 14: pipeline giornaliera di trading
   schedule:                     # orari di Milano; li usano gli incrementi 16 e 17
     plan_after: "18:30"         # la pipeline gira la sera, dopo i dati del giorno
     send_window: ["08:30", "08:55"]  # invio prima dell'asta di apertura delle 9:00
-  limits:                       # tarati su 10.000 €; una violazione blocca tutti gli ordini del giorno
-    max_order_eur: 1500         # controvalore massimo di un ordine
+  limits:                       # tarati su 1.000 €; una violazione blocca tutti gli ordini del giorno
+    max_order_eur: 1200         # controvalore massimo di un ordine: l'ETF intero, anche cresciuto del 20%
     max_orders_per_day: 20
-    max_daily_value_eur: 10000  # acquisti più vendite in un giorno
+    max_daily_value_eur: 2400   # acquisti più vendite in un giorno
     max_daily_move: 0.25        # blocco se un titolo ordinato si è mosso più del 25% nell'ultima seduta
-    max_volume_share: 0.01      # blocco se la quantità supera l'1% del volume medio giornaliero
+    max_volume_share: 0.01      # blocco se la quantità supera l'1% del volume medio (non per gli ETF)
     volume_window_days: 20      # sedute su cui si misura il volume medio
   directa:                      # incremento 15: Darwin aperto e collegato sul Mac, porte locali dell'API
     host: 127.0.0.1             # solo il computer stesso: il codice rifiuta indirizzi esterni

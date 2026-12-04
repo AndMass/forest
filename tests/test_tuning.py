@@ -298,10 +298,7 @@ def tune_model_script(cfg, panel, tmp_path, monkeypatch, model):
     return script
 
 
-def test_tune_model_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, capsys):
-    """The script on fake data with a fake network, so it runs without torch."""
-    pytest.importorskip("optuna")
-    panel, _ = random_panel
+def fake_recurrent(monkeypatch):
     monkeypatch.setitem(
         sys.modules,
         "forest.models.recurrent",
@@ -311,6 +308,13 @@ def test_tune_model_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, 
             )
         ),
     )
+
+
+def test_tune_model_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, capsys):
+    """The script on fake data with a fake network, so it runs without torch."""
+    pytest.importorskip("optuna")
+    panel, _ = random_panel
+    fake_recurrent(monkeypatch)
     small = with_tuning(cfg, trials=3, top_rerun=1)
     script = tune_model_script(small, panel, tmp_path, monkeypatch, "lstm")
 
@@ -398,3 +402,17 @@ def test_tune_model_script_runs_tft(cfg, random_panel, tmp_path, monkeypatch):
     assert table["attuale"].sum() == 1 and table["semi"].eq(3).all()
     assert table.loc[table["attuale"], "lstm_layers"].item() == 1
     assert {pred_len for _, pred_len in seen} == {max(cfg.target.horizons_days)}
+
+
+def test_a_resumed_search_draws_new_values(cfg, random_panel, tmp_path, monkeypatch):
+    """With the same seed a new process would repeat the random values of the first trials:
+    on the Mac trial 2 ran out of memory and would have come back as trial 4."""
+    pytest.importorskip("optuna")
+    panel, _ = random_panel
+    fake_recurrent(monkeypatch)
+    for trials in (3, 5):  # interrupted after 3 trials, then resumed
+        small = with_tuning(cfg, trials=trials, top_rerun=0)
+        tune_model_script(small, panel, tmp_path, monkeypatch, "lstm").main()
+    table = pd.read_csv(tmp_path / "tuning" / "lstm" / "lstm_trials.csv")
+    drawn = table.filter(like="params_").to_dict("records")
+    assert len(drawn) == 5 and drawn[3] != drawn[1] and drawn[4] != drawn[2]
