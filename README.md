@@ -158,6 +158,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 21 | Architettura di LSTM e GRU, A3: due orizzonti in una rete | completato: non adottata, a 5 giorni perde |
 | 22 | Architettura di LSTM e GRU, A2: testa più profonda | completato: non adottata, perde |
 | 23 | Architettura di LSTM e GRU, A4: collegamenti residui e normalizzazione | completato: non adottata, non vince |
-| 24 | Architettura di LSTM e GRU, A5: lettura bidirezionale | in revisione |
+| 24 | Architettura di LSTM e GRU, A5: lettura bidirezionale | completato: non adottata, vince di poco solo sul GRU |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
