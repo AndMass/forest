@@ -45,8 +45,7 @@ dell'ETF mancano, la pipeline lo dice e indica i due comandi qui sopra.
 Prima degli ordini veri (incremento 16) va controllato con `check-directa` che il codice Directa
 dell'ETF sia `MIBA`: gli ETF stanno in una tabella di Darwin diversa da quella delle azioni.
 
-## Da decidere
+## Limiti di sicurezza
 
-I limiti di sicurezza sono ancora tarati su 10.000 € (1.500 € per ordine, 10.000 € al giorno).
-Con l'ETF l'ordine è uno solo da circa 1.000 €: proposta da confermare, 1.200 € per ordine
-(l'ETF intero anche cresciuto del 20%) e 2.400 € al giorno.
+Tarati su 1.000 €: al massimo 1.200 € per ordine (l'ETF intero, anche cresciuto del 20%) e 2.400 €
+al giorno, invece di 1.500 € e 10.000 €. Con l'ETF c'è un solo ordine da circa 1.000 €.

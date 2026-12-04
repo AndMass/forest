@@ -272,7 +272,7 @@ regola sul passaggio ai soldi veri).
 | Orari | La pipeline gira la sera dopo le 18:30 sui dati del giorno; la conferma arriva la sera o la mattina; gli ordini partono tra le 8:30 e le 8:55 per l'asta di apertura, come il backtest (decisione sulla chiusura, esecuzione all'apertura) | confermata |
 | Ordini | Solo ordini limite validi un giorno: acquisto al massimo +1% sulla chiusura, vendita al minimo -1%. Quelli non eseguiti scadono a fine giornata | confermata |
 | Dati | Yahoo, la stessa fonte dei modelli, in una cartella `data/live/` separata dallo sviluppo (incremento 18). Darwin serve solo per ordini, portafoglio e liquidità, senza abbonamento ai dati | confermata |
-| Limiti | Tarati su 10.000 €: al massimo 1.500 € per ordine, 20 ordini e 10.000 € di controvalore al giorno; acquisti solo con la liquidità disponibile, vendite solo di azioni possedute; blocco se i dati non sono dell'ultima seduta, se un titolo ordinato si è mosso più del 25% in un giorno o se la quantità supera l'1% del volume medio | confermata |
+| Limiti | Tarati su 1.000 € dal 4 dicembre 2026 (prima su 10.000 €, con 1.500 € e 10.000 €): al massimo 1.200 € per ordine, 20 ordini e 2.400 € di controvalore al giorno; acquisti solo con la liquidità disponibile, vendite solo di azioni possedute; blocco se i dati non sono dell'ultima seduta, se un titolo ordinato si è mosso più del 25% in un giorno o se la quantità supera l'1% del volume medio | confermata |
 | Kill switch | Un comando annulla gli ordini aperti e crea un file di blocco: finché esiste non parte nulla, in nessuna modalità. Si toglie solo a mano | confermata |
 | Niente doppioni | Ogni ordine ha un identificativo fisso (giorno, lato, titolo) e va nel registro sul Mac prima dell'invio. Un ordine già noto al registro o al broker non si rimanda mai | confermata |
 | Riconciliazione | Ogni giorno si parte dal portafoglio vero letto da Directa; se non coincide con quello atteso la pipeline si ferma e lo segnala (incremento 15) | confermata |
@@ -283,15 +283,17 @@ regola sul passaggio ai soldi veri).
 
 ### Scelte dell'incremento 14
 
+Capitale confermato dall'utente il 3 dicembre 2026, le altre scelte il 4 dicembre 2026.
+
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Capitale gestito | 1.000 €, configurabile in `live.capital_eur` (confermato il 3 dicembre 2026; prima 10.000 €): il portafoglio si divide su min(valore del conto, capitale) per il numero di titoli, quindi la pipeline non gestisce mai più di questa cifra anche se il conto ne ha di più | confermata |
 | Strategia e orizzonte di prova | Momentum a 12 mesi, ribilanciato ogni 5 sedute. Sostituita il 4 dicembre 2026 dall'ETF comprato e tenuto (incremento 28) | sostituita |
-| Quantità decise la sera | Ogni acquisto deve starci nella liquidità nel caso peggiore: tutti gli acquisti al loro limite, tutte le vendite al loro limite, meno commissioni e tassa sulla plusvalenza senza zainetto. Le ultime entrate in classifica che non ci stanno si riducono, come nel backtest all'apertura | da confermare |
-| Violazione di un limite | Blocca tutti gli ordini del giorno, non solo quello sbagliato | da confermare |
-| Ordini non eseguiti | Se un ordine non viene eseguito (apertura oltre il limite, liquidità, kill switch) o la proposta viene rifiutata, il ribilanciamento si ripete alla seduta successiva con la classifica di quel giorno | da confermare |
-| Prove | `live.data: replay`: la pipeline gira su un giorno passato dei dati di sviluppo (al massimo il 18 dicembre 2024), con `load_development`. L'holdout resta sigillato | da confermare |
-| Stato sul Mac | Registro, proposte, log, conto simulato e file STOP in `~/forest-live`, fuori dal repository; `paper/` e `directa/` separati | da confermare |
+| Quantità decise la sera | Ogni acquisto deve starci nella liquidità nel caso peggiore: tutti gli acquisti al loro limite, tutte le vendite al loro limite, meno commissioni e tassa sulla plusvalenza senza zainetto. Le ultime entrate in classifica che non ci stanno si riducono, come nel backtest all'apertura | confermata |
+| Violazione di un limite | Blocca tutti gli ordini del giorno, non solo quello sbagliato | confermata |
+| Ordini non eseguiti | Se un ordine non viene eseguito (apertura oltre il limite, liquidità, kill switch) o la proposta viene rifiutata, il ribilanciamento si ripete alla seduta successiva con la classifica di quel giorno | confermata |
+| Prove | `live.data: replay`: la pipeline gira su un giorno passato dei dati di sviluppo (al massimo il 18 dicembre 2024), con `load_development`. L'holdout resta sigillato | confermata |
+| Stato sul Mac | Registro, proposte, log, conto simulato e file STOP in `~/forest-live`, fuori dal repository; `paper/` e `directa/` separati | confermata |
 
 ### Directa in sola lettura (incremento 15)
 
@@ -312,13 +314,14 @@ Scelte confermate dall'utente il 2 dicembre 2026; liquidità usata, fine delle l
 ### Strategia di prova: ETF sul FTSE MIB (incremento 28)
 
 L'utente ha scelto il 4 dicembre 2026 un buy and hold dell'ETF Amundi FTSE MIB Acc, solo per
-provare la pipeline (prima in simulazione). La strategia vera si sceglie a parte.
+provare la pipeline (prima in simulazione). La strategia vera si sceglie a parte. Tutte le scelte
+confermate il 4 dicembre 2026.
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Strategia di prova | `live.strategy: buy_and_hold` con `live.hold: [MIBA.MI]`: la pipeline compra l'ETF con tutto il capitale (nel caso peggiore, come le azioni) e non lo vende mai. A ogni controllo compra solo ciò che manca, per esempio dopo un ordine non eseguito | confermata |
 | ETF | Amundi FTSE MIB UCITS ETF Acc (FR0014002H76), codice MIBA: accumula i dividendi, quota da circa 16 € a fine 2024, fondo da 87 milioni, TER 0,35%. Scelto contro iShares FTSE MIB Acc (CSMIB, quota da circa 160 €) e Amundi FTSE MIB Dist (ETFMIB, distribuisce i dividendi) | confermata |
-| Dati dell'ETF | `data.etfs: [MIBA.MI]`: scaricato da Yahoo accanto alle azioni (anche da solo, con `download_data.py --etfs-only`) e sigillato allo stesso modo: la copia completa in `data/holdout/`, lo sviluppo fino al 18 dicembre 2024. Nessuna pulizia. Storico dal 19 aprile 2021, quindi il replay ha senso dal 2022 | da confermare |
-| Tobin tax | Gli ETF non la pagano: si applica alle azioni di società italiane, non alle quote di fondi. Commissioni e tassa sulle plusvalenze come per le azioni | da confermare |
-| Limite sul volume | La regola dell'1% del volume medio non vale per gli ETF: la loro liquidità viene dai market maker, non dagli scambi in borsa (MIBA scambia in media circa 2.700 quote al giorno, e 60 quote sarebbero già oltre l'1%) | da confermare |
-| Acquistabile | Un ETF è acquistabile in ogni seduta in cui ha un prezzo: i filtri di liquidità e storia delle azioni non valgono | da confermare |
+| Dati dell'ETF | `data.etfs: [MIBA.MI]`: scaricato da Yahoo accanto alle azioni (anche da solo, con `download_data.py --etfs-only`) e sigillato allo stesso modo: la copia completa in `data/holdout/`, lo sviluppo fino al 18 dicembre 2024. Nessuna pulizia. Storico dal 19 aprile 2021, quindi il replay ha senso dal 2022 | confermata |
+| Tobin tax | Gli ETF non la pagano: si applica alle azioni di società italiane, non alle quote di fondi. Commissioni e tassa sulle plusvalenze come per le azioni | confermata |
+| Limite sul volume | La regola dell'1% del volume medio non vale per gli ETF: la loro liquidità viene dai market maker, non dagli scambi in borsa (MIBA scambia in media circa 2.700 quote al giorno, e 60 quote sarebbero già oltre l'1%) | confermata |
+| Acquistabile | Un ETF è acquistabile in ogni seduta in cui ha un prezzo: i filtri di liquidità e storia delle azioni non valgono | confermata |
