@@ -69,6 +69,8 @@ delle varianti di architettura in [docs/incremento-20-note.md](docs/incremento-2
 [docs/incremento-22-note.md](docs/incremento-22-note.md),
 [docs/incremento-23-note.md](docs/incremento-23-note.md) e
 [docs/incremento-24-note.md](docs/incremento-24-note.md).
+Gli schemi delle reti, con dimensioni e parametri, sono in
+[docs/architetture.md](docs/architetture.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
@@ -159,5 +161,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 22 | Architettura di LSTM e GRU, A2: testa più profonda | completato: non adottata, perde |
 | 23 | Architettura di LSTM e GRU, A4: collegamenti residui e normalizzazione | completato: non adottata, non vince |
 | 24 | Architettura di LSTM e GRU, A5: lettura bidirezionale | completato: non adottata, vince di poco solo sul GRU |
+| 25 | Schemi delle architetture: LSTM e GRU | in revisione |
+| 26 | Schemi delle architetture: TFT, DeepAR, NeuralProphet e vista d'insieme | |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
