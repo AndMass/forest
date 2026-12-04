@@ -14,7 +14,7 @@ from forest.backtest.forecasters import check_no_lookahead  # noqa: E402
 from forest.backtest.panel import Panel  # noqa: E402
 from forest.config import load_config  # noqa: E402
 from forest.models import pf_data  # noqa: E402
-from forest.models.deepar import COLUMNS, DeepARFactory, DeepARForecaster  # noqa: E402
+from forest.models.deepar import COLUMNS, DeepARFactory, DeepARForecaster, log_vol  # noqa: E402
 
 PRED_LEN = 5
 
@@ -172,3 +172,26 @@ def test_same_seed_same_network(panel, fold):
         m.fit(panel.until(fold.fit_until), fold, 1)
         preds.append(m.predict(panel, panel.dates[-5:], 1))
     pd.testing.assert_frame_equal(preds[0], preds[1])
+
+
+def test_windows_scaled_by_their_own_volatility():
+    """Stocks that fall: the per-series scale that pytorch-forecasting warns about (the mean
+    return, below 1e-7) is never used. Each window is divided by the std of its own returns."""
+    rng = np.random.default_rng(1)
+    dates = pd.bdate_range("2020-01-01", periods=300)
+    r = rng.normal(-0.003, 0.02, (len(dates), 2))  # about -0.3% a day
+    adj = pd.DataFrame(10 * np.exp(r.cumsum(0)), index=dates, columns=["A", "B"])
+    params = small_params()
+    L = params.lookback_days
+    frame = pf_data.long_frame(adj, L)
+    assert (frame.groupby("group")["log_ret"].mean() < -1e-3).all()  # the case that warns
+    ds = DeepARForecaster(params, PRED_LEN).dataset(frame, int(frame["time_idx"].min()))
+    i_ret, i_vol = ds.reals.index("log_ret"), ds.reals.index("log_ret_scale")
+    for k in range(0, len(ds), 50):
+        x, _ = ds[k]
+        row = ds.index.iloc[k]
+        raw = ds.data["target"][0][row.index_start : row.index_end + 1]
+        std = raw[:L].std() + torch.finfo(torch.float32).eps
+        torch.testing.assert_close(x["x_cont"][:, i_ret], raw / std)
+        assert x["x_cont"][0, i_vol].item() == pytest.approx(log_vol(std.item()), rel=1e-5)
+        assert x["target_scale"][1] == pytest.approx(std.item(), rel=1e-5)

@@ -58,6 +58,7 @@ addopts = "-q"
 # pytest azzera i filtri impostati all'import: qui lo stesso di src/forest/models/deepar.py.
 filterwarnings = [
     "ignore:X does not have valid feature names, but StandardScaler was fitted with feature names:UserWarning",
+    "ignore:scale is below 1e-7:UserWarning:pytorch_forecasting.data.encoders",
 ]
 
 [tool.ruff]

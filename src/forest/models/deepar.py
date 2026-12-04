@@ -52,6 +52,16 @@ warnings.filterwarnings(
     ),
     category=UserWarning,
 )
+# With an EncoderNormalizer, TimeSeriesDataSet also fits a GroupNormalizer on each whole
+# series; with center=False its "scale" is the mean return of the series, below 1e-7 for
+# any stock that fell, hence a warning. Every sample then replaces it with the std of its
+# own window (test_windows_scaled_by_their_own_volatility): harmless.
+warnings.filterwarnings(
+    "ignore",
+    message="scale is below 1e-7",
+    category=UserWarning,
+    module="pytorch_forecasting.data.encoders",
+)
 
 COLUMNS = ["group", "time_idx", "log_ret"]
 TYPICAL_DAILY_VOL = 0.02  # only centres the log-volatility input near zero
