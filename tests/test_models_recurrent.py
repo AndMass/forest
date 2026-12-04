@@ -233,3 +233,37 @@ def test_residual_network_learns_the_reversal(params, panel, fold, cell):
     last_ret = np.log(panel.adj_close / panel.adj_close.shift()).loc[test]
     corr = np.corrcoef(pred_ret.to_numpy().ravel(), last_ret.to_numpy().ravel())[0, 1]
     assert corr < -0.9
+
+
+def test_bidirectional_reads_the_window_both_ways(cell, readout):
+    net = RecurrentNet(cell, 8, 2, 0.2, readout, bidirectional=True).eval()
+    width = 4 * 8 if readout == "attention" else 2 * 8
+    assert net.rnn.bidirectional and net.head.in_features == width
+    x = torch.randn(4, 10)
+    out, _ = net.rnn(x.unsqueeze(-1))
+    last = torch.cat([out[:, -1, :8], out[:, 0, 8:]], dim=-1)  # both complete readings
+    if readout == "attention":
+        weights = torch.softmax(net.score(out), dim=1)
+        last = torch.cat([last, (weights * out).sum(dim=1)], dim=-1)
+    torch.testing.assert_close(net(x), net.head(last).squeeze(-1))
+
+
+def test_bidirectional_network_learns_the_reversal(params, panel, fold, cell):
+    params = replace(
+        params, num_layers=2, bidirectional=True, max_epochs=20, patience=20, batch_size=64
+    )
+    model = fitted(params, panel, fold, cell=cell)
+    test = panel.dates[panel.dates >= fold.test_start]
+    pred_ret = np.log(model.predict(panel, test, 1) / panel.adj_close.loc[test])
+    last_ret = np.log(panel.adj_close / panel.adj_close.shift()).loc[test]
+    corr = np.corrcoef(pred_ret.to_numpy().ravel(), last_ret.to_numpy().ravel())[0, 1]
+    assert corr < -0.9
+
+
+def test_bidirectional_network_is_saved_and_reloaded(params, panel, fold, cell, tmp_path):
+    params = replace(params, bidirectional=True, joint_horizons=True)
+    first = fitted(params, panel, fold, horizon=1, cell=cell, network_dir=tmp_path)
+    second = fitted(params, panel, fold, horizon=5, cell=cell, network_dir=tmp_path)
+    assert second.training_log["reused_network"]
+    test = panel.dates[panel.dates >= fold.test_start][:20]
+    pd.testing.assert_frame_equal(first.predict(panel, test, 5), second.predict(panel, test, 5))

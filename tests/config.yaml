@@ -54,6 +54,7 @@ models:
     joint_horizons: false
     head_hidden: 0
     residual: false
+    bidirectional: false
     device: null
   gru:
     lookback_days: 60
@@ -69,6 +70,7 @@ models:
     joint_horizons: false
     head_hidden: 0
     residual: false
+    bidirectional: false
     device: null
   tft:
     lookback_days: 60

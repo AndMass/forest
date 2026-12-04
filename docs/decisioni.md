@@ -190,9 +190,9 @@ Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confer
 | Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | confermata |
 | Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | confermata |
 
-## Architettura di LSTM e GRU (incrementi 20, 21, 22 e 23)
+## Architettura di LSTM e GRU (incrementi da 20 a 24)
 
-Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026; A3, A2 e A4 confermate lo stesso giorno. Le varianti sono
+Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026; A3, A2, A4 e A5 confermate lo stesso giorno. Le varianti sono
 impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 
 | Decisione | Valore | Stato |
@@ -218,6 +218,10 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | A4, dropout e un solo strato | Il dropout della rete (oggi 0,2) resta sull'ingresso del secondo strato. Con un solo strato l'interruttore non ha effetto e non dà errore, così il tuning può provare 1 strato | confermata |
 | A4, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte, uscita lineare), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
 | A4, esito | Confronto sul Mac dell'utente con l'attenzione accesa (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44): LSTM IC 0,052 contro 0,062 (deviazione tra i semi 0,008 contro 0,002), GRU 0,058 contro 0,063 (0,006 contro 0,003). Non vince su nessuna cella: `residual` resta spento | confermata |
+| A5, lettura bidirezionale | `bidirectional: true`. Ogni strato legge la finestra in avanti e all'indietro, 64 unità per direzione: lo stato di ogni giorno affianca le due direzioni. La lettura all'indietro parte dall'ultimo giorno della finestra, quindi non guarda nel futuro. Parametri degli strati ricorrenti e tempo circa raddoppiano | confermata |
+| A5, ultimo stato e attenzione | L'ultimo stato è lo stato in avanti dell'ultimo giorno affiancato allo stato all'indietro del primo giorno, le due letture complete della finestra. L'attenzione resta com'è, sugli stati delle due direzioni | confermata |
+| A5, interruttore | Vero o falso. Non si combina con `residual`: accenderli entrambi è un errore di configurazione | confermata |
+| A5, riferimento e celle | La configurazione attuale (attenzione accesa, una rete per orizzonte, uscita lineare, senza residui), con la regola solita sull'IC a 5 giorni. Confronto sia sull'LSTM sia sul GRU | confermata |
 
 ## Calcolo e codice
 
