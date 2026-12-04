@@ -4,6 +4,7 @@ Usage:
     uv run python scripts/tune_model.py --model lstm
     uv run python scripts/tune_model.py --model gru
     uv run python scripts/tune_model.py --model neuralprophet
+    uv run python scripts/tune_model.py --model deepar
 
 Each trial trains the model on the folds whose validation years are tuning.years
 (configs/default.yaml) and scores its information coefficient on those years. The first
@@ -72,6 +73,11 @@ def main() -> None:
             from forest.models.neural_prophet import NeuralProphetForecaster
 
             return NeuralProphetForecaster(params, device, seed, on_epoch)
+        if args.model == "deepar":  # one network for every horizon, as in run_model.py
+            from forest.models.deepar import DeepARForecaster
+
+            pred_len = cfg.target.max_horizon
+            return DeepARForecaster(params, pred_len, device, seed, on_epoch=on_epoch)
         from forest.models.recurrent import RecurrentForecaster
 
         horizons = cfg.target.horizons_days

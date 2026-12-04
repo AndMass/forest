@@ -1,11 +1,11 @@
 """DeepAR (pytorch-forecasting), one global model for all stocks.
 
 DeepAR reads the last `lookback_days` daily log returns of a stock and gives the
-distribution (normal) of the next day's return; for longer horizons it feeds its own
-forecast back in, one day at a time. One network per fold serves both horizons: it is
-trained on windows followed by `pred_len` days (the longest horizon) and the forecast
-for horizon h is the sum of the first h daily means. The predicted price is today's
-adjusted close times exp(sum). No ticker id and no calendar inputs, as for the LSTM.
+distribution (normal or Student's t) of the next day's return; for longer horizons it
+feeds its own forecast back in, one day at a time. One network per fold serves both
+horizons: it is trained on windows followed by `pred_len` days (the longest horizon) and
+the forecast for horizon h is the sum of the first h daily means. The predicted price is
+today's adjusted close times exp(sum). No ticker id and no calendar inputs, as for the LSTM.
 
 Scale: each window is divided by the standard deviation of its own returns (not
 centred), and the network gets the log of that volatility as an input, as in the
@@ -25,21 +25,23 @@ from __future__ import annotations
 import json
 import warnings
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
+import torch.nn.functional as F
 from pytorch_forecasting import DeepAR, TimeSeriesDataSet
 from pytorch_forecasting.data.encoders import EncoderNormalizer
-from pytorch_forecasting.metrics import NormalDistributionLoss
+from pytorch_forecasting.metrics import DistributionLoss, NormalDistributionLoss
 from sklearn.preprocessing import FunctionTransformer
+from torch import distributions
 
 from forest.backtest.folds import Fold
 from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
-from forest.config import DeepARConfig
+from forest.config import DeepARConfig, result_settings
 from forest.models import pf_data, pf_train
 
 # For every sample pytorch-forecasting rescales the window's centre (log_ret_center, always
@@ -78,6 +80,38 @@ def exp_vol(x: np.ndarray) -> np.ndarray:
 
 def _full_length(lengths: torch.Tensor, steps: int) -> bool:
     return bool((lengths == steps).all())
+
+
+class StudentTDistributionLoss(DistributionLoss):
+    """Student's t, which pytorch-forecasting lacks: with heavier tails than the normal, an
+    extreme return weighs less in the loss. Written like the library's normal, for a target
+    without transformation. The parameters are (loc, scale, df): the first is the mean, as
+    for the normal, and df > 2 keeps mean and variance finite."""
+
+    distribution_class = distributions.StudentT
+    distribution_arguments = ["loc", "scale", "df"]
+
+    def map_x_to_distribution(self, x: torch.Tensor) -> distributions.Distribution:
+        distr = self.distribution_class(df=x[..., 4], loc=x[..., 2], scale=x[..., 3])
+        scaler = distributions.AffineTransform(loc=x[..., 0], scale=x[..., 1])
+        return distributions.TransformedDistribution(distr, [scaler])
+
+    def rescale_parameters(self, parameters, target_scale, encoder) -> torch.Tensor:
+        loc = parameters[..., 0]
+        scale = F.softplus(parameters[..., 1])
+        df = 2 + F.softplus(parameters[..., 2])
+        return torch.concat(
+            [
+                target_scale.unsqueeze(1).expand(-1, loc.size(1), -1),
+                loc.unsqueeze(-1),
+                scale.unsqueeze(-1),
+                df.unsqueeze(-1),
+            ],
+            dim=-1,
+        )
+
+
+DISTRIBUTIONS = {"normal": NormalDistributionLoss, "student_t": StudentTDistributionLoss}
 
 
 class FastDeepAR(DeepAR):
@@ -123,7 +157,7 @@ class FastDeepAR(DeepAR):
             if step > 0:  # never the placeholder rows: always the previous forecast
                 current[:, 0, self.target_positions] = means[-1].unsqueeze(-1)
             out, hidden_state = self.decode_all(current, hidden_state)
-            means.append(out[:, 0, 0])  # normal distribution: (loc, scale) in window units
+            means.append(out[:, 0, 0])  # loc, the mean in window units (normal and t)
         center, scale = x["target_scale"][:, :1], x["target_scale"][:, 1:2]
         return center + scale * torch.stack(means, dim=1)
 
@@ -185,12 +219,12 @@ class DeepARForecaster:
         p = self.params
         return FastDeepAR.from_dataset(
             train,
-            cell_type="LSTM",
+            cell_type=p.cell.upper(),
             hidden_size=p.hidden_size,
             rnn_layers=p.num_layers,
             dropout=p.dropout,
             learning_rate=p.learning_rate,
-            loss=NormalDistributionLoss(),
+            loss=DISTRIBUTIONS[p.distribution](),
             optimizer="adam",
             logging_metrics=torch.nn.ModuleList([]),  # only the loss: faster epochs
         )
@@ -235,17 +269,23 @@ class DeepARForecaster:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         torch.save({"hparams": dict(self.net.hparams), "state": self.net.state_dict()}, tmp)
-        log = {**self.training_log, "params": asdict(self.params), "pred_len": self.pred_len}
+        log = {**self.training_log, "params": self._saved_params(), "pred_len": self.pred_len}
         path.with_suffix(".json").write_text(json.dumps(log))
         tmp.replace(path)  # last: a network file on disk is always complete
+
+    def _saved_params(self) -> dict:
+        """The settings saved with a network. cell and distribution only when they are not
+        lstm and normal: the networks saved before they existed stay valid."""
+        return {**result_settings(self.params), "device": self.params.device}
 
     def _load(self, path: Path) -> bool:
         """Load a saved network; False if it was trained with other settings."""
         log = json.loads(path.with_suffix(".json").read_text())
-        if log.get("pred_len") != self.pred_len or log.get("params") != asdict(self.params):
+        if log.get("pred_len") != self.pred_len or log.get("params") != self._saved_params():
             return False
         blob = torch.load(path, map_location="cpu", weights_only=False)
-        net = FastDeepAR(**blob["hparams"])
+        # the library leaves the loss out of the hyperparameters: the normal would come back
+        net = FastDeepAR(**{**blob["hparams"], "loss": DISTRIBUTIONS[self.params.distribution]()})
         net.load_state_dict(blob["state"])
         net.eval()
         self.net = net
