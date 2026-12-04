@@ -12,10 +12,10 @@ from dataclasses import replace
 
 import pandas as pd
 
-from forest.backtest.baselines import momentum_scores
 from forest.backtest.portfolio import simulate
 from forest.live.broker import PaperBroker
 from forest.live.pipeline import BLOCKED, PENDING, Pipeline, PipelineError
+from forest.live.planner import score_table, strategy_top_n
 
 
 def replay(pipeline: Pipeline, start: str, end: str) -> pd.DataFrame:
@@ -57,8 +57,10 @@ def backtest_reference(pipeline: Pipeline, start: str, end: str) -> pd.Series:
     sessions = market.dates[
         (market.dates >= pd.Timestamp(start)) & (market.dates <= pd.Timestamp(end))
     ]
-    scores = momentum_scores(panel, cfg.baselines.momentum_lookback_days)
-    bt = replace(cfg.backtest, initial_capital_eur=live.capital_eur)
+    lookback = cfg.baselines.momentum_lookback_days
+    scores = score_table(live.strategy, panel, lookback, live.hold)
+    top_n = strategy_top_n(live.strategy, live.hold, cfg.backtest.top_n)
+    bt = replace(cfg.backtest, initial_capital_eur=live.capital_eur, top_n=top_n)
     res = simulate(
         panel,
         scores,

@@ -216,7 +216,7 @@ class PaperBroker:
                 **base, kind="filled", shares=n, price=price, commission=commission, tax=tax
             )
 
-        ftt = value * co.financial_transaction_tax
+        ftt = value * co.ftt(order.ticker)
         if value + commission + ftt > self.state["cash"] + 1e-9:
             return Execution(**base, kind="rejected", price=price, note="liquidità insufficiente")
         self.state["cash"] -= value + commission + ftt

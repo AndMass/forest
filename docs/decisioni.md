@@ -277,7 +277,7 @@ regola sul passaggio ai soldi veri).
 | Niente doppioni | Ogni ordine ha un identificativo fisso (giorno, lato, titolo) e va nel registro sul Mac prima dell'invio. Un ordine già noto al registro o al broker non si rimanda mai | confermata |
 | Riconciliazione | Ogni giorno si parte dal portafoglio vero letto da Directa; se non coincide con quello atteso la pipeline si ferma e lo segnala (incremento 15) | confermata |
 | Conferma | Un comando nel terminale del Mac mostra gli ordini proposti (titolo, lato, quantità, limite, controvalore, motivo) e chiede sì o no per il blocco intero. Tutto finisce in un log giornaliero | confermata |
-| Strategia | La pipeline accetta qualunque classifica; quale modello o combinazione va live si sceglie sui risultati degli incrementi 12 e 13. Per le prove si usa il momentum, che non richiede training | confermata |
+| Strategia | La pipeline accetta qualunque classifica; quale modello o combinazione va live si sceglie sui risultati degli incrementi 12 e 13. Per le prove si usa un ETF sul FTSE MIB comprato e tenuto, che non richiede training (scelto il 4 dicembre 2026 al posto del momentum, incremento 27) | confermata |
 | Avvisi | Se Darwin non è collegato la pipeline non fa nulla e manda una notifica di macOS (incremento 17) | confermata |
 | Incrementi | 14 pipeline in simulazione; 15 Darwin in sola lettura e riconciliazione; 16 ordini veri in modalità conferma, primo test con una sola azione e solo con l'ok dell'utente; 17 modalità automatica e avvio pianificato sul Mac; 18, dopo l'incremento 13, dati veri e reti riaddestrate fino a oggi | confermata |
 
@@ -285,8 +285,8 @@ regola sul passaggio ai soldi veri).
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Capitale gestito | 10.000 €, come il backtest: il portafoglio si divide su min(valore del conto, capitale) / 10, quindi la pipeline non gestisce mai più di questa cifra anche se il conto ne ha di più | da confermare |
-| Strategia e orizzonte di prova | Momentum a 12 mesi, ribilanciato ogni 5 sedute (il `momentum_h5` del backtest) | da confermare |
+| Capitale gestito | 1.000 €, configurabile in `live.capital_eur` (confermato il 3 dicembre 2026; prima 10.000 €): il portafoglio si divide su min(valore del conto, capitale) per il numero di titoli, quindi la pipeline non gestisce mai più di questa cifra anche se il conto ne ha di più | confermata |
+| Strategia e orizzonte di prova | Momentum a 12 mesi, ribilanciato ogni 5 sedute. Sostituita il 4 dicembre 2026 dall'ETF comprato e tenuto (incremento 27) | sostituita |
 | Quantità decise la sera | Ogni acquisto deve starci nella liquidità nel caso peggiore: tutti gli acquisti al loro limite, tutte le vendite al loro limite, meno commissioni e tassa sulla plusvalenza senza zainetto. Le ultime entrate in classifica che non ci stanno si riducono, come nel backtest all'apertura | da confermare |
 | Violazione di un limite | Blocca tutti gli ordini del giorno, non solo quello sbagliato | da confermare |
 | Ordini non eseguiti | Se un ordine non viene eseguito (apertura oltre il limite, liquidità, kill switch) o la proposta viene rifiutata, il ribilanciamento si ripete alla seduta successiva con la classifica di quel giorno | da confermare |
@@ -295,7 +295,7 @@ regola sul passaggio ai soldi veri).
 
 ### Directa in sola lettura (incremento 15)
 
-Scelte confermate dall'utente il 2 dicembre 2026; liquidità usata e fine delle liste il 3 dicembre 2026.
+Scelte confermate dall'utente il 2 dicembre 2026; liquidità usata, fine delle liste e ripiego senza FLOWPOINT il 3 dicembre 2026.
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
@@ -307,4 +307,18 @@ Scelte confermate dall'utente il 2 dicembre 2026; liquidità usata e fine delle 
 | Prova sul Mac | `scripts/live.py check-directa` legge stato di Darwin, liquidità, portafoglio, ordini e tabelle dei titoli senza mandare ordini, e salva la conversazione (codice conto mascherato) in `~/forest-live/directa/` | confermata |
 | Liquidità usata | Il primo valore di AVAILABILITY (liquidità per azioni senza leva). INFOACCOUNT si mostra soltanto: nella documentazione la sua liquidità non coincide con AVAILABILITY | confermata |
 | Fine delle liste | Alla connessione il client manda `FLOWPOINT TRUE` (`live.directa.flowpoint`): Darwin racchiude le liste tra una riga BEGIN e una riga END, e una lista senza END è un errore. Il portafoglio vuoto e la lista ordini vuota arrivano come errori 1018 e 1019 | confermata |
-| FLOWPOINT non confermato | Se Darwin non risponde `FLOWPOINT;TRUE`, il client chiude le liste dopo mezzo secondo di silenzio (`idle_seconds`) e `check-directa` lo segnala come problema | da confermare |
+| FLOWPOINT non confermato | Se Darwin non risponde `FLOWPOINT;TRUE`, il client chiude le liste dopo mezzo secondo di silenzio (`idle_seconds`) e `check-directa` lo segnala come problema | confermata |
+
+### Strategia di prova: ETF sul FTSE MIB (incremento 27)
+
+L'utente ha scelto il 4 dicembre 2026 un buy and hold dell'ETF Amundi FTSE MIB Acc, solo per
+provare la pipeline (prima in simulazione). La strategia vera si sceglie a parte.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Strategia di prova | `live.strategy: buy_and_hold` con `live.hold: [MIBA.MI]`: la pipeline compra l'ETF con tutto il capitale (nel caso peggiore, come le azioni) e non lo vende mai. A ogni controllo compra solo ciò che manca, per esempio dopo un ordine non eseguito | confermata |
+| ETF | Amundi FTSE MIB UCITS ETF Acc (FR0014002H76), codice MIBA: accumula i dividendi, quota da circa 16 € a fine 2024, fondo da 87 milioni, TER 0,35%. Scelto contro iShares FTSE MIB Acc (CSMIB, quota da circa 160 €) e Amundi FTSE MIB Dist (ETFMIB, distribuisce i dividendi) | confermata |
+| Dati dell'ETF | `data.etfs: [MIBA.MI]`: scaricato da Yahoo accanto alle azioni (anche da solo, con `download_data.py --etfs-only`) e sigillato allo stesso modo: la copia completa in `data/holdout/`, lo sviluppo fino al 18 dicembre 2024. Nessuna pulizia. Storico dal 19 aprile 2021, quindi il replay ha senso dal 2022 | da confermare |
+| Tobin tax | Gli ETF non la pagano: si applica alle azioni di società italiane, non alle quote di fondi. Commissioni e tassa sulle plusvalenze come per le azioni | da confermare |
+| Limite sul volume | La regola dell'1% del volume medio non vale per gli ETF: la loro liquidità viene dai market maker, non dagli scambi in borsa (MIBA scambia in media circa 2.700 quote al giorno, e 60 quote sarebbero già oltre l'1%) | da confermare |
+| Acquistabile | Un ETF è acquistabile in ogni seduta in cui ha un prezzo: i filtri di liquidità e storia delle azioni non valgono | da confermare |

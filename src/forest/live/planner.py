@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from forest.backtest.baselines import momentum_scores
+from forest.backtest.panel import Panel
 from forest.backtest.portfolio import affordable_shares, select_top
 from forest.config import CostsConfig
 from forest.live.broker import Account
@@ -38,13 +39,30 @@ class Plan:
     notes: list[str] = field(default_factory=list)
 
 
+def score_table(
+    strategy: str, panel: Panel, lookback: int, hold: tuple[str, ...] = ()
+) -> pd.DataFrame:
+    """The ranking score of every stock on every date (higher is better). `buy_and_hold`
+    scores only the tickers in `hold`, so they are bought once and never leave the top."""
+    if strategy == "momentum":
+        return momentum_scores(panel, lookback)
+    if strategy == "buy_and_hold":
+        scores = pd.DataFrame(np.nan, index=panel.dates, columns=panel.tickers)
+        scores[list(hold)] = 1.0
+        return scores
+    raise ValueError(f"unknown strategy: {strategy}")
+
+
 def strategy_scores(
-    strategy: str, market: MarketData, day: pd.Timestamp, lookback: int
+    strategy: str, market: MarketData, day: pd.Timestamp, lookback: int, hold=()
 ) -> pd.Series:
     """The ranking score of every stock at the close of `day` (higher is better)."""
-    if strategy == "momentum":
-        return momentum_scores(market.panel.until(day), lookback).loc[day]
-    raise ValueError(f"unknown strategy: {strategy}")
+    return score_table(strategy, market.panel.until(day), lookback, hold).loc[day]
+
+
+def strategy_top_n(strategy: str, hold: tuple[str, ...], top_n: int) -> int:
+    """How many stocks the strategy holds: all of `hold` for buy_and_hold."""
+    return len(hold) if strategy == "buy_and_hold" else top_n
 
 
 def plan_orders(
@@ -106,13 +124,13 @@ def plan_orders(
         c = float(close[ticker])
         lim = limit_price(c, BUY, limit_offset)
         wanted = int(budget // c)
-        n = affordable_shares(wanted, lim, funds, costs)
+        n = affordable_shares(wanted, lim, funds, costs, ticker)
         if n == 0:
             plan.notes.append(f"{ticker}: acquisto saltato, non ci sta nella liquidità")
             continue
         if n < wanted:
             plan.notes.append(f"{ticker}: {n} azioni invece di {wanted}, per la liquidità")
-        funds -= n * lim * (1 + costs.financial_transaction_tax) + costs.commission(n * lim)
+        funds -= n * lim * (1 + costs.ftt(ticker)) + costs.commission(n * lim)
         plan.orders.append(
             Order(
                 order_id=order_id(day, BUY, ticker),

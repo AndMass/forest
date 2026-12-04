@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from forest.config import Config
+from forest.data.holdout import last_dev_date
 from forest.data.quality import quality_report
 from forest.data.universe import fetch_universe
 from forest.data.yahoo import default_yahoo_ticker, download_ohlcv, resolve_tickers
@@ -33,6 +34,10 @@ class RawPaths:
     @property
     def benchmark(self) -> Path:
         return self.root / "benchmark.parquet"
+
+    @property
+    def etf(self) -> Path:
+        return self.root / "etf.parquet"
 
     @property
     def quality(self) -> Path:
@@ -101,6 +106,18 @@ def run_download(cfg: Config, out_dir: Path, end: date | None = None) -> dict:
     }
     paths.report.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     return summary
+
+
+def download_etfs(cfg: Config, raw_dir: Path, holdout_dir: Path, end: date | None = None) -> dict:
+    """Prices of the ETFs in `data.etfs`, sealed like the stocks: the complete download goes
+    to `holdout_dir`, `raw_dir` keeps development dates only. Needs the stocks' seal."""
+    cutoff = last_dev_date(holdout_dir)
+    full = download_ohlcv(cfg.data.etfs, cfg.data.start, end or cfg.data.end or date.today())
+    full.to_parquet(holdout_dir / "etf_full.parquet", index=False)
+    dev = full[full["date"] <= cutoff].reset_index(drop=True)
+    dev.to_parquet(RawPaths(raw_dir).etf, index=False)
+    first = dev.groupby("ticker")["date"].min()
+    return {t: str(first[t].date()) if t in first.index else None for t in cfg.data.etfs}
 
 
 def _issue_counts(quality: pd.DataFrame) -> dict[str, int]:

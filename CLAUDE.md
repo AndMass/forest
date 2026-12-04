@@ -120,6 +120,7 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 uv sync                                              # ambiente da uv.lock (nel cloud: UV_NO_GROUP=models)
 uv run python scripts/check_env.py                   # librerie e acceleratore
 uv run python scripts/download_data.py               # download e sigillo dell'holdout
+uv run python scripts/download_data.py --etfs-only   # solo gli ETF di data.etfs, azioni già sigillate
 uv run python scripts/prepare_data.py --charts       # pulizia dello sviluppo e report
 uv run python scripts/run_baselines.py               # backtest delle strategie di riferimento
 uv run python scripts/benchmark_device.py            # cpu o mps per LSTM e GRU, pochi secondi
@@ -131,7 +132,7 @@ uv run python scripts/compare_variant.py --model lstm --set readout=attention  #
 uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5  # anche sull'orizzonte a 1 giorno
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
-uv run python scripts/live.py replay --start 2024-01-02 --end 2024-12-18  # pipeline di trading simulata
+uv run python scripts/live.py replay --start 2022-01-03 --end 2024-12-18  # pipeline di trading simulata
 uv run python scripts/live.py check-directa          # conto Directa da Darwin, sola lettura (solo sul Mac)
 uv run pytest                                        # test
 uv run ruff check . && uv run ruff format --check .  # lint, come nella CI
