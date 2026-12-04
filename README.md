@@ -111,7 +111,7 @@ soldi veri, niente dati dal 2025. Registro degli ordini, proposte e log stanno i
 repository. Flusso, limiti di sicurezza e kill switch sono spiegati in
 [docs/incremento-14-note.md](docs/incremento-14-note.md). Si passa ai soldi veri solo dopo la
 validazione sull'holdout e la conferma esplicita dell'utente. La strategia di prova è un ETF sul
-FTSE MIB comprato e tenuto con 1.000 € ([docs/incremento-27-note.md](docs/incremento-27-note.md)).
+FTSE MIB comprato e tenuto con 1.000 € ([docs/incremento-28-note.md](docs/incremento-28-note.md)).
 
 ## Struttura
 
@@ -164,6 +164,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 24 | Architettura di LSTM e GRU, A5: lettura bidirezionale | completato: non adottata, vince di poco solo sul GRU |
 | 25 | Schemi delle architetture: LSTM e GRU | completato |
 | 26 | Schemi delle architetture: TFT, DeepAR, NeuralProphet e vista d'insieme | completato |
-| 27 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | in revisione |
+| 28 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).

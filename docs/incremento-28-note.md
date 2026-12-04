@@ -1,4 +1,4 @@
-# Incremento 27: strategia di prova con un ETF sul FTSE MIB
+# Incremento 28: strategia di prova con un ETF sul FTSE MIB
 
 La pipeline di trading ([incremento 14](incremento-14-note.md)) prova ora una strategia semplice e
 poco costosa: compra un ETF sul FTSE MIB con tutto il capitale e lo tiene. Serve solo a mettere

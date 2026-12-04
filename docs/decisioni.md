@@ -277,7 +277,7 @@ regola sul passaggio ai soldi veri).
 | Niente doppioni | Ogni ordine ha un identificativo fisso (giorno, lato, titolo) e va nel registro sul Mac prima dell'invio. Un ordine già noto al registro o al broker non si rimanda mai | confermata |
 | Riconciliazione | Ogni giorno si parte dal portafoglio vero letto da Directa; se non coincide con quello atteso la pipeline si ferma e lo segnala (incremento 15) | confermata |
 | Conferma | Un comando nel terminale del Mac mostra gli ordini proposti (titolo, lato, quantità, limite, controvalore, motivo) e chiede sì o no per il blocco intero. Tutto finisce in un log giornaliero | confermata |
-| Strategia | La pipeline accetta qualunque classifica; quale modello o combinazione va live si sceglie sui risultati degli incrementi 12 e 13. Per le prove si usa un ETF sul FTSE MIB comprato e tenuto, che non richiede training (scelto il 4 dicembre 2026 al posto del momentum, incremento 27) | confermata |
+| Strategia | La pipeline accetta qualunque classifica; quale modello o combinazione va live si sceglie sui risultati degli incrementi 12 e 13. Per le prove si usa un ETF sul FTSE MIB comprato e tenuto, che non richiede training (scelto il 4 dicembre 2026 al posto del momentum, incremento 28) | confermata |
 | Avvisi | Se Darwin non è collegato la pipeline non fa nulla e manda una notifica di macOS (incremento 17) | confermata |
 | Incrementi | 14 pipeline in simulazione; 15 Darwin in sola lettura e riconciliazione; 16 ordini veri in modalità conferma, primo test con una sola azione e solo con l'ok dell'utente; 17 modalità automatica e avvio pianificato sul Mac; 18, dopo l'incremento 13, dati veri e reti riaddestrate fino a oggi | confermata |
 
@@ -286,7 +286,7 @@ regola sul passaggio ai soldi veri).
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
 | Capitale gestito | 1.000 €, configurabile in `live.capital_eur` (confermato il 3 dicembre 2026; prima 10.000 €): il portafoglio si divide su min(valore del conto, capitale) per il numero di titoli, quindi la pipeline non gestisce mai più di questa cifra anche se il conto ne ha di più | confermata |
-| Strategia e orizzonte di prova | Momentum a 12 mesi, ribilanciato ogni 5 sedute. Sostituita il 4 dicembre 2026 dall'ETF comprato e tenuto (incremento 27) | sostituita |
+| Strategia e orizzonte di prova | Momentum a 12 mesi, ribilanciato ogni 5 sedute. Sostituita il 4 dicembre 2026 dall'ETF comprato e tenuto (incremento 28) | sostituita |
 | Quantità decise la sera | Ogni acquisto deve starci nella liquidità nel caso peggiore: tutti gli acquisti al loro limite, tutte le vendite al loro limite, meno commissioni e tassa sulla plusvalenza senza zainetto. Le ultime entrate in classifica che non ci stanno si riducono, come nel backtest all'apertura | da confermare |
 | Violazione di un limite | Blocca tutti gli ordini del giorno, non solo quello sbagliato | da confermare |
 | Ordini non eseguiti | Se un ordine non viene eseguito (apertura oltre il limite, liquidità, kill switch) o la proposta viene rifiutata, il ribilanciamento si ripete alla seduta successiva con la classifica di quel giorno | da confermare |
@@ -309,7 +309,7 @@ Scelte confermate dall'utente il 2 dicembre 2026; liquidità usata, fine delle l
 | Fine delle liste | Alla connessione il client manda `FLOWPOINT TRUE` (`live.directa.flowpoint`): Darwin racchiude le liste tra una riga BEGIN e una riga END, e una lista senza END è un errore. Il portafoglio vuoto e la lista ordini vuota arrivano come errori 1018 e 1019 | confermata |
 | FLOWPOINT non confermato | Se Darwin non risponde `FLOWPOINT;TRUE`, il client chiude le liste dopo mezzo secondo di silenzio (`idle_seconds`) e `check-directa` lo segnala come problema | confermata |
 
-### Strategia di prova: ETF sul FTSE MIB (incremento 27)
+### Strategia di prova: ETF sul FTSE MIB (incremento 28)
 
 L'utente ha scelto il 4 dicembre 2026 un buy and hold dell'ETF Amundi FTSE MIB Acc, solo per
 provare la pipeline (prima in simulazione). La strategia vera si sceglie a parte.
