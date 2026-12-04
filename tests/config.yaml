@@ -12,6 +12,8 @@ data:
   min_median_turnover_eur: 100000
   price_column: adj_close
   benchmark: FTSEMIB.MI
+  etfs:
+  - ETF.MI
 holdout:
   start: '2025-01-01'
   gap_days: 5
@@ -250,6 +252,8 @@ live:
   mode: paper
   data: replay
   strategy: momentum
+  hold:
+  - ETF.MI
   horizon_days: 5
   capital_eur: 10000
   state_dir: ~/forest-live

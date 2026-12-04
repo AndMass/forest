@@ -20,7 +20,7 @@ MODES = ("paper", "confirm", "auto")
 REAL_MODES = ("confirm", "auto")  # modes that would send real orders to the broker
 IMPLEMENTED_MODES = ("paper",)  # confirm and auto arrive with increment 16
 KNOWN_DATA = ("replay",)  # live data from Yahoo arrives with increment 18
-KNOWN_STRATEGIES = ("momentum",)
+KNOWN_STRATEGIES = ("momentum", "buy_and_hold")
 KNOWN_ORDER_TYPES = ("limit",)
 KNOWN_VALIDITY = ("day",)
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")  # Darwin listens only on this computer
@@ -66,6 +66,7 @@ class LiveConfig:
     mode: str
     data: str
     strategy: str
+    hold: tuple[str, ...]  # buy_and_hold: bought in equal parts and kept
     horizon_days: int
     capital_eur: float
     state_dir: Path
@@ -91,6 +92,7 @@ def parse_live(raw: dict[str, Any]) -> LiveConfig:
         mode=raw["mode"],
         data=raw["data"],
         strategy=raw["strategy"],
+        hold=tuple(str(x) for x in raw.get("hold") or ()),
         horizon_days=int(raw["horizon_days"]),
         capital_eur=float(raw["capital_eur"]),
         state_dir=Path(str(raw["state_dir"])).expanduser(),
@@ -131,6 +133,8 @@ def validate_live(live: LiveConfig) -> None:
     ):
         if value not in known:
             errors.append(f"live.{name} must be one of {list(known)}")
+    if live.strategy == "buy_and_hold" and not live.hold:
+        errors.append("live.hold: buy_and_hold needs at least one ticker")
     if live.horizon_days < 1:
         errors.append("live.horizon_days must be >= 1")
     if live.capital_eur <= 0:

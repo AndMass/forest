@@ -67,6 +67,7 @@ class DataConfig:
     min_median_turnover_eur: float
     price_column: str
     benchmark: str
+    etfs: tuple[str, ...] = ()  # Yahoo tickers of ETFs downloaded next to the stocks
 
 
 @dataclass(frozen=True)
@@ -237,12 +238,17 @@ class CostsConfig:
     loss_carryforward_years: int
     financial_transaction_tax: float
     dividend_tax: float
+    ftt_exempt: frozenset[str] = frozenset()  # tickers without Tobin tax: the ETFs
 
     def commission(self, value: float) -> float:
         """Broker commission for one order of `value` euros."""
         return min(
             max(self.commission_rate * value, self.commission_min_eur), self.commission_max_eur
         )
+
+    def ftt(self, ticker: str) -> float:
+        """Tobin tax rate on a purchase of `ticker`."""
+        return 0.0 if ticker in self.ftt_exempt else self.financial_transaction_tax
 
 
 @dataclass(frozen=True)
@@ -489,6 +495,7 @@ def _parse(raw: dict[str, Any]) -> Config:
             min_median_turnover_eur=float(d["min_median_turnover_eur"]),
             price_column=d["price_column"],
             benchmark=d["benchmark"],
+            etfs=tuple(str(x) for x in d.get("etfs") or ()),
         ),
         holdout=HoldoutConfig(
             start=_date(h["start"]), gap_days=int(h["gap_days"]), unseal_env=h["unseal_env"]
@@ -548,6 +555,7 @@ def _parse(raw: dict[str, Any]) -> Config:
                 loss_carryforward_years=int(costs["loss_carryforward_years"]),
                 financial_transaction_tax=float(costs["financial_transaction_tax"]),
                 dividend_tax=float(costs["dividend_tax"]),
+                ftt_exempt=frozenset(str(x) for x in d.get("etfs") or ()),  # ETF: no Tobin tax
             ),
             risk_free_rate=float(b["risk_free_rate"]),
             metrics=tuple(b["metrics"]),

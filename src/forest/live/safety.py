@@ -8,6 +8,7 @@ guarantee, so that a bug in the planner cannot reach the broker.
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Collection
 
 import numpy as np
 import pandas as pd
@@ -27,8 +28,10 @@ def check_orders(
     limits: LimitsConfig,
     limit_offset: float,
     costs: CostsConfig,
+    etfs: Collection[str] = (),
 ) -> list[str]:
-    """Every violated rule, in words; an empty list means the orders can go ahead."""
+    """Every violated rule, in words; an empty list means the orders can go ahead. The
+    volume rule does not apply to `etfs`: their liquidity comes from market makers."""
     errors: list[str] = []
     panel = market.panel
     if day != panel.dates[-1]:
@@ -58,7 +61,16 @@ def check_orders(
     tradable = panel.tradable.iloc[-1]
     for o in orders:
         errors += _order_errors(
-            o, account, day, close, previous, avg_volume, tradable, limits, limit_offset
+            o,
+            account,
+            day,
+            close,
+            previous,
+            avg_volume,
+            tradable,
+            limits,
+            limit_offset,
+            is_etf=o.ticker in etfs,
         )
 
     funds = account.cash
@@ -68,7 +80,7 @@ def check_orders(
             gain = o.value - commission - account.positions[o.ticker].cost_basis
             funds += o.value - commission - costs.capital_gains_tax * max(0.0, gain)
         elif o.side == BUY:
-            funds -= o.value * (1 + costs.financial_transaction_tax) + commission
+            funds -= o.value * (1 + costs.ftt(o.ticker)) + commission
     if funds < -1e-6:
         errors.append(f"gli acquisti superano la liquidità disponibile di {-funds:,.2f} €")
     return errors
@@ -84,6 +96,7 @@ def _order_errors(
     tradable: pd.Series,
     limits: LimitsConfig,
     limit_offset: float,
+    is_etf: bool = False,
 ) -> list[str]:
     t = o.ticker
     errors = []
@@ -115,7 +128,9 @@ def _order_errors(
     if np.isfinite(p) and p > 0 and abs(c / p - 1) > limits.max_daily_move:
         errors.append(f"{t}: si è mosso del {c / p - 1:+.0%} nell'ultima seduta")
     v = float(avg_volume.get(t, np.nan))
-    if not np.isfinite(v) or v <= 0:
+    if is_etf:
+        pass  # an ETF's liquidity comes from market makers, not from exchange volume
+    elif not np.isfinite(v) or v <= 0:
         errors.append(f"{t}: volume medio sconosciuto")
     elif o.shares > limits.max_volume_share * v:
         errors.append(
