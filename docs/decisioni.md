@@ -190,9 +190,9 @@ Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confer
 | Dettagli della ricerca | Seme 42. La prova 0 è la configurazione attuale, ripetuta anch'essa con i semi 43 e 44 per un confronto alla pari. Le prove restano in un database sul Mac e un'esecuzione interrotta riparte. Nessuna prova viene fermata in anticipo | confermata |
 | Scelta finale | Lo script non cambia la configurazione: mostra la classifica con l'IC medio sui tre semi e la scelta spetta all'utente. I valori scelti vanno in `models.<modello>` e si rifà il walk-forward completo, accanto ai risultati attuali | confermata |
 
-## Architettura di LSTM e GRU (incremento 20)
+## Architettura di LSTM e GRU (incrementi 20 e 21)
 
-Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026. Le varianti sono
+Intervista del 3 e 4 dicembre 2026, confermata dall'utente il 4 dicembre 2026; A3 confermata lo stesso giorno. Le varianti sono
 impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 
 | Decisione | Valore | Stato |
@@ -204,6 +204,12 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | Interruttori | Ogni variante è un'impostazione spenta di default. Da spenta non cambia né la cache dei risultati di `run_model.py` né la ricerca del tuning già avviata | confermata |
 | Decisioni già confermate | Cambiano solo per le varianti che vincono, ciascuna con una conferma esplicita dell'utente | confermata |
 | A1, attenzione sulla finestra | `readout: attention`. La rete legge i 60 giorni come oggi; uno strato lineare dà un punteggio allo stato di ogni giorno, i punteggi diventano pesi che sommano a 1 e l'uscita legge l'ultimo stato affiancato alla media pesata degli stati (129 parametri in più con 64 unità). Vale per LSTM e GRU. Affiancata e non al posto dell'ultimo stato (utente, 4 dicembre 2026): nei test la sola media pesata impara il giorno più recente in circa 80 epoche invece di 20 | confermata |
+| A1, esito | Confronto sul Mac dell'utente (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44): LSTM IC 0,062 contro 0,040 (deviazione tra i semi 0,002 contro 0,016), GRU 0,063 contro 0,046 (0,003 contro 0,007). Vince su entrambe le celle: `readout: attention` diventa la configurazione attuale di LSTM e GRU (utente, 4 dicembre 2026). Il tuning e il walk-forward completo si fanno con l'attenzione | confermata |
+| A3, due orizzonti in una rete | `joint_horizons: true`. Una rete per fold con due uscite, il rendimento a 1 giorno e quello a 5, ciascuno standardizzato per conto suo. Vale per LSTM e GRU | confermata |
+| A3, perdita e stop | Somma delle due perdite Huber con lo stesso peso. Lo stop anticipato guarda la somma in validazione e si tiene una sola epoca migliore per entrambe le uscite | confermata |
+| A3, campioni | Quelli con entrambi gli obiettivi noti: grazie allo stacco di 5 giorni sono praticamente gli stessi di una rete per orizzonte | confermata |
+| A3, quando si adotta | Il vantaggio principale è dimezzare il tempo del Mac: A3 si adotta se su nessuno dei due orizzonti perde più della deviazione tra i semi (la maggiore delle due), invece di dover vincere. Si misura anche l'orizzonte a 1 giorno | confermata |
+| A3, rete condivisa | Accesa, `run_model.py` addestra una rete per fold, la salva e la usa per entrambi gli orizzonti, come per TFT e DeepAR | confermata |
 
 ## Calcolo e codice
 

@@ -51,6 +51,7 @@ models:
     max_epochs: 50
     patience: 5
     readout: last
+    joint_horizons: false
     device: null
   gru:
     lookback_days: 60
@@ -63,6 +64,7 @@ models:
     max_epochs: 50
     patience: 5
     readout: last
+    joint_horizons: false
     device: null
   tft:
     lookback_days: 60

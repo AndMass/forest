@@ -53,8 +53,8 @@ def fold(panel):
     return Fold("expanding", 2022, d[0], d[v0 - 6], d[v0], d[t0 - 6], d[t0], d[-1], d[t0 - 1])
 
 
-def fitted(params, panel, fold, horizon=1, cell="lstm"):
-    model = RecurrentForecaster(params, cell, "cpu", seed=42)
+def fitted(params, panel, fold, horizon=1, cell="lstm", network_dir=None):
+    model = RecurrentForecaster(params, cell, "cpu", 42, None, (1, 5), network_dir)
     model.fit(panel.until(fold.fit_until), fold, horizon)
     return model
 
@@ -123,3 +123,35 @@ def test_attention_weights_every_day_of_the_window(cell):
     mean = (weights.unsqueeze(-1) * out).sum(dim=1)
     expected = net.head(torch.cat([out[:, -1], mean], dim=-1)).squeeze(-1)
     assert torch.allclose(net(x), expected)
+
+
+def test_joint_network_predicts_both_horizons(params, panel, fold, cell):
+    params = replace(params, joint_horizons=True, max_epochs=20, patience=20, batch_size=64)
+    model = fitted(params, panel, fold, cell=cell)
+    assert model.net.head.out_features == 2 and len(model.scalers) == 2
+    assert model.scalers[0].y_std < model.scalers[1].y_std  # each target scaled on its own
+    test = panel.dates[panel.dates >= fold.test_start]
+    last_ret = np.log(panel.adj_close / panel.adj_close.shift()).loc[test].to_numpy().ravel()
+    for h in (1, 5):
+        pred = model.predict(panel, test, h)
+        pred_ret = np.log(pred / panel.adj_close.loc[test]).to_numpy().ravel()
+        assert np.corrcoef(pred_ret, last_ret)[0, 1] < -0.9  # both learn the reversal
+    with pytest.raises(ValueError):
+        model.predict(panel, test, 3)
+
+
+def test_joint_network_is_trained_once_per_fold(params, panel, fold, cell, tmp_path):
+    params = replace(params, joint_horizons=True)
+    first = fitted(params, panel, fold, horizon=1, cell=cell, network_dir=tmp_path)
+    assert "reused_network" not in first.training_log
+    second = fitted(params, panel, fold, horizon=5, cell=cell, network_dir=tmp_path)
+    assert second.training_log["reused_network"]
+    assert second.training_log["best_epoch"] == first.training_log["best_epoch"]
+    test = panel.dates[panel.dates >= fold.test_start][:20]
+    for h in (1, 5):
+        pd.testing.assert_frame_equal(first.predict(panel, test, h), second.predict(panel, test, h))
+
+
+def test_joint_network_needs_the_horizons(params):
+    with pytest.raises(ValueError, match="joint_horizons"):
+        RecurrentForecaster(replace(params, joint_horizons=True), "lstm", "cpu")

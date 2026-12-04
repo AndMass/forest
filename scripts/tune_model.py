@@ -70,7 +70,9 @@ def main() -> None:
         chosen = ", ".join(f"{k} {getattr(params, k)}" for k in space)
         progress(f"prova con seme {seed}: {chosen}")
         return validation_scores(
-            lambda: RecurrentForecaster(params, args.model, device, seed, on_epoch),
+            lambda: RecurrentForecaster(
+                params, args.model, device, seed, on_epoch, cfg.target.horizons_days
+            ),
             panel,
             folds,
             tu.horizon_days,

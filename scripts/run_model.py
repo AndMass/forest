@@ -43,12 +43,13 @@ LABELS = {
 def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = None):
     """Forecaster factory. Device: --device, else the model's own, else compute.device."""
     if model in RECURRENT:
-        from forest.models.recurrent import RecurrentForecaster
+        from forest.models.recurrent import RecurrentFactory
 
         params = getattr(cfg.models, model)
         device = select_device(device or params.device or cfg.compute.device)
+        horizons = cfg.target.horizons_days  # used only with joint_horizons
         seed = cfg.compute.seed
-        return params, device, lambda: RecurrentForecaster(params, model, device, seed, on_epoch)
+        return params, device, RecurrentFactory(params, model, horizons, device, seed, on_epoch)
     if model == "tft":
         from forest.models.tft import TFTFactory
 

@@ -46,9 +46,12 @@ models:
     loss: huber                 # meno sensibile ai rendimenti estremi della media dei quadrati
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
-    readout: last               # incremento 20: last = la previsione parte dallo stato dell'ultimo
+    readout: attention          # incremento 20: last = la previsione parte dallo stato dell'ultimo
                                 # giorno; attention = dall'ultimo stato affiancato alla media
-                                # pesata degli stati dei 60 giorni
+                                # pesata degli stati dei 60 giorni. attention dal 4 dicembre 2026:
+                                # IC 0,062 contro 0,040 (docs/incremento-20-note.md)
+    joint_horizons: false       # incremento 21: true = una rete per fold con un'uscita per ogni
+                                # orizzonte, addestrate insieme; false = una rete per orizzonte
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
     lookback_days: 60
@@ -60,7 +63,8 @@ models:
     loss: huber
     max_epochs: 50
     patience: 5
-    readout: last               # come l'LSTM
+    readout: attention          # come l'LSTM: IC 0,063 contro 0,046
+    joint_horizons: false       # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting
