@@ -35,7 +35,8 @@ PREDICT_BATCH = 8192
 class RecurrentNet(nn.Module):
     """Readout "last": the head reads the state of the last day. "attention" (increment 20):
     a linear layer scores the state of every day, the scores become weights summing to 1
-    over the window, and the head reads the weighted mean of the states."""
+    over the window, and the head reads the state of the last day next to the weighted mean
+    of the states."""
 
     def __init__(
         self, cell: str, hidden_size: int, num_layers: int, dropout: float, readout: str = "last"
@@ -48,8 +49,9 @@ class RecurrentNet(nn.Module):
             dropout=dropout if num_layers > 1 else 0.0,
             batch_first=True,
         )
-        self.head = nn.Linear(hidden_size, 1)
-        self.score = nn.Linear(hidden_size, 1) if readout == "attention" else None
+        attention = readout == "attention"
+        self.head = nn.Linear(hidden_size * (2 if attention else 1), 1)
+        self.score = nn.Linear(hidden_size, 1) if attention else None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
         out, _ = self.rnn(x.unsqueeze(-1))  # (batch, lookback, hidden)
@@ -57,7 +59,7 @@ class RecurrentNet(nn.Module):
             state = out[:, -1]
         else:
             weights = torch.softmax(self.score(out), dim=1)  # (batch, lookback, 1)
-            state = (weights * out).sum(dim=1)
+            state = torch.cat([out[:, -1], (weights * out).sum(dim=1)], dim=-1)
         return self.head(state).squeeze(-1)
 
 

@@ -203,7 +203,7 @@ impostazioni in `models.lstm` e `models.gru` di `configs/default.yaml`.
 | Deviazione tra i semi | La maggiore tra quella della variante e quella della configurazione attuale (deviazione standard dell'IC medio di ogni seme) | da confermare |
 | Interruttori | Ogni variante è un'impostazione spenta di default. Da spenta non cambia né la cache dei risultati di `run_model.py` né la ricerca del tuning già avviata | confermata |
 | Decisioni già confermate | Cambiano solo per le varianti che vincono, ciascuna con una conferma esplicita dell'utente | confermata |
-| A1, attenzione sulla finestra | `readout: attention`. La rete legge i 60 giorni come oggi; uno strato lineare dà un punteggio allo stato di ogni giorno, i punteggi diventano pesi che sommano a 1 e la previsione parte dalla media pesata degli stati invece che dal solo ultimo (65 parametri in più con 64 unità). Vale per LSTM e GRU | confermata |
+| A1, attenzione sulla finestra | `readout: attention`. La rete legge i 60 giorni come oggi; uno strato lineare dà un punteggio allo stato di ogni giorno, i punteggi diventano pesi che sommano a 1 e l'uscita legge l'ultimo stato affiancato alla media pesata degli stati (129 parametri in più con 64 unità). Vale per LSTM e GRU. Affiancata e non al posto dell'ultimo stato (utente, 4 dicembre 2026): nei test la sola media pesata impara il giorno più recente in circa 80 epoche invece di 20 | confermata |
 
 ## Calcolo e codice
 

@@ -74,10 +74,7 @@ def test_fit_and_predict_prices(params, panel, fold, cell):
 
 
 def test_learns_the_reversal(params, panel, fold, cell):
-    # The weighted mean has no notion of position: it must first learn which day matters,
-    # so attention needs more epochs to find the last one.
-    epochs = 20 if params.readout == "last" else 80
-    params = replace(params, max_epochs=epochs, patience=epochs, batch_size=64)
+    params = replace(params, max_epochs=20, patience=20, batch_size=64)
     model = fitted(params, panel, fold, cell=cell)
     test = panel.dates[panel.dates >= fold.test_start]
     pred_ret = np.log(model.predict(panel, test, 1) / panel.adj_close.loc[test])
@@ -106,13 +103,13 @@ def test_missing_history_gives_no_prediction(params, panel, fold, cell):
     assert np.isnan(pred.loc[day[0], "S2"]) and pred.loc[day[0], "S1"] > 0
 
 
-def test_attention_adds_one_score_per_hidden_unit(cell):
+def test_attention_adds_a_score_and_widens_the_head(cell):
     def size(net):
         return sum(p.numel() for p in net.parameters())
 
     last, attention = RecurrentNet(cell, 64, 2, 0.2), RecurrentNet(cell, 64, 2, 0.2, "attention")
     assert last.score is None
-    assert size(attention) - size(last) == 65  # a linear layer from 64 units to 1 score
+    assert size(attention) - size(last) == 65 + 64  # score layer 64 -> 1, head reads 128
 
 
 def test_attention_weights_every_day_of_the_window(cell):
@@ -123,5 +120,6 @@ def test_attention_weights_every_day_of_the_window(cell):
     weights = torch.softmax(net.score(out), dim=1).squeeze(-1)
     assert torch.allclose(weights.sum(dim=1), torch.ones(4))
     assert (weights > 0).all()
-    expected = net.head((weights.unsqueeze(-1) * out).sum(dim=1)).squeeze(-1)
+    mean = (weights.unsqueeze(-1) * out).sum(dim=1)
+    expected = net.head(torch.cat([out[:, -1], mean], dim=-1)).squeeze(-1)
     assert torch.allclose(net(x), expected)

@@ -8,8 +8,8 @@ testato su dati finti; il confronto si fa sul Mac, come l'addestramento.
 
 - `src/forest/models/recurrent.py`: la rete ha due letture. `last` (quella di sempre) passa
   all'uscita lo stato dell'ultimo giorno. `attention` dà un punteggio allo stato di ogni giorno
-  con uno strato lineare, trasforma i punteggi in pesi che sommano a 1 e passa all'uscita la
-  media pesata degli stati.
+  con uno strato lineare, trasforma i punteggi in pesi che sommano a 1 e passa all'uscita
+  l'ultimo stato affiancato alla media pesata degli stati.
 - `src/forest/variants.py` e `scripts/compare_variant.py`: il confronto di una variante con la
   configurazione attuale.
 - `forest.config.result_settings`: le impostazioni che identificano i risultati. Una variante
@@ -62,11 +62,11 @@ Se la variante vince, decidi tu se accenderla in `default.yaml` (`readout: atten
 rifà il walk-forward completo con `scripts/run_model.py`, che salva le previsioni in una cache
 separata, accanto ai risultati attuali.
 
-## Una nota dai test
+## Perché affiancata
 
 Su dati finti dove il rendimento di domani è metà di quello di oggi con il segno opposto, la
-lettura `last` impara la regola in 20 epoche, `attention` ne richiede circa 80. La media pesata
-non sa quale giorno sia l'ultimo: deve prima impararlo dal contenuto degli stati. Con lo stop
-anticipato (5 epoche senza miglioramenti) questo può penalizzarla sui dati veri, dove contano
-molto gli ultimi giorni. Affiancare la media pesata all'ultimo stato, invece di sostituirlo,
-impara la regola in 20 epoche come `last`.
+lettura `last` impara la regola in 20 epoche. La sola media pesata ne richiede circa 80: non sa
+quale giorno sia l'ultimo e deve impararlo dal contenuto degli stati, e con lo stop anticipato
+(5 epoche senza miglioramenti) questo la penalizzerebbe sui dati veri, dove contano molto gli
+ultimi giorni. Affiancata all'ultimo stato impara la regola in 20 epoche come `last`: il
+confronto misura così solo ciò che aggiunge guardare tutta la finestra.
