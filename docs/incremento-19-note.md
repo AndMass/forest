@@ -2,8 +2,8 @@
 
 Le decisioni sono in [decisioni.md](decisioni.md), i parametri nella sezione `tuning` di
 [default.yaml](../configs/default.yaml). Il codice è pronto e testato su dati finti; la ricerca
-si fa sul Mac, come l'addestramento. Copre LSTM, GRU, NeuralProphet e DeepAR; il TFT arriva
-con la prossima PR.
+si fa sul Mac, come l'addestramento. Copre tutti e cinque i modelli: LSTM, GRU, NeuralProphet,
+DeepAR e TFT.
 
 ## Come sono stati scelti i valori attuali
 
@@ -77,6 +77,12 @@ normale. Oltre ai valori dell'LSTM prova la cella (`cell`: lstm o gru) e la dist
 (`distribution`: normal o student_t). La t di Student non c'è in pytorch-forecasting ed è
 scritta in `src/forest/models/deepar.py`: la rete prevede anche i gradi di libertà, sempre
 sopra 2. Le reti della ricerca non si salvano in `artifacts/backtests`.
+
+**TFT.** Per ultimo, lo stesso comando con `--model tft`: anche questa una o due notti. Ogni
+epoca dura 200 batch, ma 120 giorni di storia, dimensione 64 o 2 strati LSTM pesano di più. Oltre
+a storia, dimensione, teste di attenzione, dropout e learning rate prova gli strati dell'LSTM di
+encoder e decoder (`lstm_layers`: 1, il valore della libreria, o 2). Con 1 strato le reti TFT già
+salvate sul Mac restano valide.
 
 ## Risultati
 

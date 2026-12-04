@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -30,7 +30,7 @@ from pytorch_forecasting.metrics import QuantileLoss
 from forest.backtest.folds import Fold
 from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
-from forest.config import TFTConfig
+from forest.config import TFTConfig, result_settings
 from forest.models import pf_data, pf_train
 
 COLUMNS = ["group", "time_idx", "log_ret"]
@@ -92,6 +92,7 @@ class TFTForecaster:
             train,
             hidden_size=p.hidden_size,
             attention_head_size=p.attention_heads,
+            lstm_layers=p.lstm_layers,
             hidden_continuous_size=p.hidden_continuous_size,
             dropout=p.dropout,
             learning_rate=p.learning_rate,
@@ -140,15 +141,20 @@ class TFTForecaster:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         torch.save({"hparams": dict(self.net.hparams), "state": self.net.state_dict()}, tmp)
-        log = {**self.training_log, "params": asdict(self.params), "pred_len": self.pred_len}
+        log = {**self.training_log, "params": self._saved_params(), "pred_len": self.pred_len}
         path.with_suffix(".json").write_text(json.dumps(log))
         tmp.replace(path)  # last: a network file on disk is always complete
+
+    def _saved_params(self) -> dict:
+        """The settings saved with a network, as written (tuples become lists). lstm_layers
+        only when it is not 1: the networks saved before it existed stay valid."""
+        params = {**result_settings(self.params), "device": self.params.device}
+        return json.loads(json.dumps(params))
 
     def _load(self, path: Path) -> bool:
         """Load a saved network; False if it was trained with other settings."""
         log = json.loads(path.with_suffix(".json").read_text())
-        same = json.loads(json.dumps(asdict(self.params)))  # as written: tuples become lists
-        if log.get("pred_len") != self.pred_len or log.get("params") != same:
+        if log.get("pred_len") != self.pred_len or log.get("params") != self._saved_params():
             return False
         blob = torch.load(path, map_location="cpu", weights_only=False)
         net = TemporalFusionTransformer(**blob["hparams"])

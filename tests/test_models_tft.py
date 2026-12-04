@@ -1,4 +1,5 @@
-from dataclasses import replace
+import json
+from dataclasses import fields, replace
 
 import numpy as np
 import pandas as pd
@@ -10,7 +11,7 @@ pytest.importorskip("pytorch_forecasting")
 from forest.backtest.folds import Fold  # noqa: E402
 from forest.backtest.forecasters import check_no_lookahead, fold_key  # noqa: E402
 from forest.backtest.panel import Panel  # noqa: E402
-from forest.config import load_config  # noqa: E402
+from forest.config import TFTConfig, load_config  # noqa: E402
 from forest.models.tft import TFTForecaster  # noqa: E402
 
 
@@ -120,6 +121,22 @@ def test_network_with_other_settings_is_trained_again(params, panel, fold, tmp_p
     fitted(params, panel, fold, network_dir=tmp_path)
     other = fitted(replace(params, dropout=0.2), panel, fold, network_dir=tmp_path)
     assert "reused_network" not in other.training_log
+
+
+def test_networks_saved_before_lstm_layers_stay_valid(params, panel, fold, tmp_path):
+    """With one layer the saved settings are those of the networks saved before the setting
+    existed: every field of the configuration but lstm_layers."""
+    fitted(params, panel, fold, network_dir=tmp_path)
+    log = json.loads((tmp_path / f"{fold_key(fold)}.json").read_text())
+    assert set(log["params"]) == {f.name for f in fields(TFTConfig)} - {"lstm_layers"}
+
+
+def test_two_lstm_layers(params, panel, fold, tmp_path):
+    model = fitted(replace(params, lstm_layers=2), panel, fold, network_dir=tmp_path)
+    assert model.net.lstm_encoder.num_layers == 2 and model.net.lstm_decoder.num_layers == 2
+    again = fitted(replace(params, lstm_layers=2), panel, fold, horizon=5, network_dir=tmp_path)
+    assert again.training_log["reused_network"] is True
+    assert "reused_network" not in fitted(params, panel, fold, network_dir=tmp_path).training_log
 
 
 def test_progress_after_every_epoch(params, panel, fold):
