@@ -32,12 +32,13 @@ KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
 RECURRENT_MODELS = ("lstm", "gru")
 KNOWN_TUNING_METHODS = {"optuna_tpe"}
 KNOWN_TUNING_OBJECTIVES = {"information_coefficient"}
-TUNABLE_MODELS = (*RECURRENT_MODELS, "neuralprophet", "deepar")  # TFT gets its space later
+TUNABLE_MODELS = (*RECURRENT_MODELS, "neuralprophet", "deepar", "tft")
 KNOWN_READOUTS = {"last", "attention"}
 KNOWN_DEEPAR_CELLS = {"lstm", "gru"}
 KNOWN_DISTRIBUTIONS = {"normal", "student_t"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off,
-# then the DeepAR settings added for the tuning, with the value they had before (increment 19).
+# then the DeepAR and TFT settings added for the tuning, with the value they had before
+# (increment 19).
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
 VARIANTS_OFF = {
@@ -48,6 +49,7 @@ VARIANTS_OFF = {
     "bidirectional": False,
     "cell": "lstm",
     "distribution": "normal",
+    "lstm_layers": 1,
 }
 
 
@@ -124,6 +126,7 @@ class TFTConfig:
     lookback_days: int
     hidden_size: int
     attention_heads: int
+    lstm_layers: int  # of the encoder and decoder LSTM; 1 is the library's default
     hidden_continuous_size: int
     dropout: float
     learning_rate: float
@@ -360,6 +363,7 @@ def _tft(raw: dict[str, Any]) -> TFTConfig:
         lookback_days=int(raw["lookback_days"]),
         hidden_size=int(raw["hidden_size"]),
         attention_heads=int(raw["attention_heads"]),
+        lstm_layers=int(raw["lstm_layers"]),
         hidden_continuous_size=int(raw["hidden_continuous_size"]),
         dropout=float(raw["dropout"]),
         learning_rate=float(raw["learning_rate"]),
@@ -378,8 +382,8 @@ def _tft_errors(t: TFTConfig) -> list[str]:
     errors = []
     if t.lookback_days < 2 or t.hidden_size < 1 or t.attention_heads < 1:
         errors.append("models.tft: lookback_days >= 2, hidden_size and attention_heads >= 1")
-    if t.hidden_continuous_size < 1:
-        errors.append("models.tft.hidden_continuous_size must be >= 1")
+    if t.lstm_layers < 1 or t.hidden_continuous_size < 1:
+        errors.append("models.tft: lstm_layers and hidden_continuous_size must be >= 1")
     if not 0 <= t.dropout < 1:
         errors.append("models.tft.dropout must be in [0, 1)")
     if t.learning_rate <= 0 or t.gradient_clip < 0:
@@ -611,7 +615,7 @@ def _tuning_errors(cfg: Config) -> list[str]:
         errors.append("tuning.extra_seeds must be distinct and differ from compute.seed")
     for model, settings in tu.space.items():
         if model not in TUNABLE_MODELS:
-            errors.append(f"tuning.space.{model}: only {', '.join(TUNABLE_MODELS)} for now")
+            errors.append(f"tuning.space.{model}: only {', '.join(TUNABLE_MODELS)}")
             continue
         base = getattr(cfg.models, model)
         names = {f.name for f in fields(base)} - {"device"}
@@ -632,6 +636,8 @@ def _tuning_errors(cfg: Config) -> list[str]:
                         errors += _recurrent_errors(model, params)
                     elif model == "deepar":
                         errors += _deepar_errors(params)
+                    elif model == "tft":
+                        errors += _tft_errors(params)
                     else:
                         errors += _neuralprophet_errors(params)
     return errors

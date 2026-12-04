@@ -5,6 +5,7 @@ Usage:
     uv run python scripts/tune_model.py --model gru
     uv run python scripts/tune_model.py --model neuralprophet
     uv run python scripts/tune_model.py --model deepar
+    uv run python scripts/tune_model.py --model tft
 
 Each trial trains the model on the folds whose validation years are tuning.years
 (configs/default.yaml) and scores its information coefficient on those years. The first
@@ -78,6 +79,11 @@ def main() -> None:
 
             pred_len = cfg.target.max_horizon
             return DeepARForecaster(params, pred_len, device, seed, on_epoch=on_epoch)
+        if args.model == "tft":  # the same
+            from forest.models.tft import TFTForecaster
+
+            pred_len = cfg.target.max_horizon
+            return TFTForecaster(params, pred_len, device, seed, on_epoch=on_epoch)
         from forest.models.recurrent import RecurrentForecaster
 
         horizons = cfg.target.horizons_days

@@ -93,7 +93,7 @@ def with_lstm_space(cfg, **settings):
         (dict(window="weekly"), "tuning.window"),
         (dict(extra_seeds=(42, 43)), "tuning.extra_seeds"),
         (dict(method="grid"), "tuning.method"),
-        (dict(space={"tft": {"hidden_size": (16, 32)}}), "tuning.space.tft"),
+        (dict(space={"bocpd": {"hazard": (0.01,)}}), "tuning.space.bocpd"),
     ],
 )
 def test_bad_tuning_settings_are_rejected(cfg, change, message):
@@ -140,6 +140,20 @@ def test_bad_neuralprophet_spaces_are_rejected(cfg, settings, message):
 )
 def test_bad_deepar_spaces_are_rejected(cfg, settings, message):
     space = {**cfg.tuning.space, "deepar": settings}
+    with pytest.raises(ConfigError, match=message):
+        validate(with_tuning(cfg, space=space))
+
+
+@pytest.mark.parametrize(
+    "settings, message",
+    [
+        (dict(lstm_layers=(1, 0)), "models.tft: lstm_layers"),
+        (dict(hidden_size=(16, 64)), "current value 32"),
+        (dict(attention_heads=(2, 0)), "models.tft: lookback_days"),
+    ],
+)
+def test_bad_tft_spaces_are_rejected(cfg, settings, message):
+    space = {**cfg.tuning.space, "tft": settings}
     with pytest.raises(ConfigError, match=message):
         validate(with_tuning(cfg, space=space))
 
@@ -364,3 +378,23 @@ def test_tune_model_script_runs_deepar(cfg, random_panel, tmp_path, monkeypatch)
         ["lstm", "normal"]
     ]
     assert {pred_len for *_, pred_len in seen} == {max(cfg.target.horizons_days)}
+
+
+def test_tune_model_script_runs_tft(cfg, random_panel, tmp_path, monkeypatch):
+    pytest.importorskip("optuna")
+    panel, _ = random_panel
+    seen = []
+
+    def fake_tft(params, pred_len, device, seed, on_epoch):
+        seen.append((params.lstm_layers, pred_len))
+        return FakeNet(params, on_epoch)
+
+    monkeypatch.setitem(
+        sys.modules, "forest.models.tft", types.SimpleNamespace(TFTForecaster=fake_tft)
+    )
+    small = with_tuning(cfg, trials=3, top_rerun=1)
+    tune_model_script(small, panel, tmp_path, monkeypatch, "tft").main()
+    table = pd.read_csv(tmp_path / "tuning" / "tft" / "tft_summary.csv")
+    assert table["attuale"].sum() == 1 and table["semi"].eq(3).all()
+    assert table.loc[table["attuale"], "lstm_layers"].item() == 1
+    assert {pred_len for _, pred_len in seen} == {max(cfg.target.horizons_days)}

@@ -50,7 +50,7 @@ uv run python scripts/run_model.py --model gru   # lo stesso per il GRU
 uv run python scripts/benchmark_deepar.py        # cpu o mps per DeepAR, meno di un minuto
 uv run python scripts/run_model.py --model deepar  # lo stesso per DeepAR
 uv run python scripts/run_model.py --model neuralprophet  # NeuralProphet, su CPU
-uv run python scripts/tune_model.py --model lstm  # ricerca degli iperparametri con Optuna (anche gru, neuralprophet e deepar)
+uv run python scripts/tune_model.py --model lstm  # ricerca degli iperparametri con Optuna (anche gru, neuralprophet, deepar e tft)
 uv run python scripts/compare_variant.py --model lstm --set readout=attention  # variante di architettura
 uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5
 uv run python scripts/compare_variant.py --model lstm --set head_hidden=64
