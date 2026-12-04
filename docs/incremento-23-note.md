@@ -37,3 +37,17 @@ cella, circa 3 volte una prova del tuning.
 In `artifacts/variants/<modello>/summary_residual-true.csv`: l'attuale e la variante, con
 `ic_media`, `ic_dev_std`, `guadagno` e `vince`. Se vince, decidi tu se accendere
 `residual: true` in `default.yaml`.
+
+## Esito
+
+Confronto sul Mac del 4 dicembre 2026, con l'attenzione accesa (IC medio a 5 giorni sui semi 42,
+43 e 44; tra parentesi la deviazione tra i semi):
+
+| Cella | Attuale | Con i residui | Guadagno |
+|-------|---------|---------------|----------|
+| LSTM | 0,0619 (0,0017) | 0,0517 (0,0079) | −0,0102 |
+| GRU | 0,0631 (0,0025) | 0,0581 (0,0058) | −0,0050 |
+
+Non vince su nessuna cella: l'LSTM perde oltre il rumore tra i semi, il GRU resta nel rumore.
+Su entrambe la rete diventa meno stabile tra i semi. `residual` resta spento per LSTM e GRU; il
+codice resta, spento.

@@ -153,6 +153,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 20 | Architettura di LSTM e GRU, A1: attenzione sulla finestra, confrontata con la rete attuale | completato: vince, accesa per LSTM e GRU |
 | 21 | Architettura di LSTM e GRU, A3: due orizzonti in una rete | completato: non adottata, a 5 giorni perde |
 | 22 | Architettura di LSTM e GRU, A2: testa più profonda | completato: non adottata, perde |
-| 23 | Architettura di LSTM e GRU, A4: collegamenti residui e normalizzazione | in revisione |
+| 23 | Architettura di LSTM e GRU, A4: collegamenti residui e normalizzazione | completato: non adottata, non vince |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
