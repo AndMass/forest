@@ -51,6 +51,7 @@ uv run python scripts/benchmark_deepar.py        # cpu o mps per DeepAR, meno di
 uv run python scripts/run_model.py --model deepar  # lo stesso per DeepAR
 uv run python scripts/run_model.py --model neuralprophet  # NeuralProphet, su CPU
 uv run python scripts/tune_model.py --model lstm  # ricerca degli iperparametri con Optuna (anche gru)
+uv run python scripts/compare_variant.py --model lstm --set readout=attention  # variante di architettura
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
@@ -58,7 +59,8 @@ L'addestramento dei modelli si fa sul Mac: istruzioni in
 [docs/incremento-6-note.md](docs/incremento-6-note.md) (GRU),
 [docs/incremento-8-note.md](docs/incremento-8-note.md) (DeepAR) e
 [docs/incremento-9-note.md](docs/incremento-9-note.md) (NeuralProphet). La ricerca degli
-iperparametri è spiegata in [docs/incremento-19-note.md](docs/incremento-19-note.md).
+iperparametri è spiegata in [docs/incremento-19-note.md](docs/incremento-19-note.md), il confronto
+delle varianti di architettura in [docs/incremento-20-note.md](docs/incremento-20-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`.
@@ -142,5 +144,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 17 | Esecuzione automatica e avvio pianificato sul Mac | |
 | 18 | Dopo il 13: dati di oggi e reti riaddestrate fino a oggi | |
 | 19 | Ricerca degli iperparametri con Optuna: LSTM e GRU, poi NeuralProphet, TFT e DeepAR | in revisione |
+| 20 | Architettura di LSTM e GRU, A1: attenzione sulla finestra, confrontata con la rete attuale | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).

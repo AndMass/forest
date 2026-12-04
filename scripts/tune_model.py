@@ -21,13 +21,12 @@ import argparse
 import json
 import sys
 import time
-from dataclasses import asdict
 
 import optuna
 import pandas as pd
 
 from forest.backtest.panel import build_panel
-from forest.config import TUNABLE_MODELS, load_config
+from forest.config import TUNABLE_MODELS, load_config, result_settings
 from forest.data.prepare import load_development
 from forest.device import select_device
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
@@ -87,7 +86,7 @@ def main() -> None:
         "horizon": tu.horizon_days,
         "years": tu.years,
         "space": space,
-        "fixed": {k: v for k, v in asdict(base).items() if k not in space and k != "device"},
+        "fixed": {k: v for k, v in result_settings(base).items() if k not in space},
     }
     setup = json.loads(json.dumps(setup))
     optuna.logging.set_verbosity(optuna.logging.WARNING)

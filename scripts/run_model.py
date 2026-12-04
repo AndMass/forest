@@ -17,7 +17,6 @@ import argparse
 import hashlib
 import json
 import time
-from dataclasses import asdict
 from pathlib import Path
 
 import pandas as pd
@@ -25,7 +24,7 @@ import pandas as pd
 from forest.backtest.baselines import run_baselines, write_baseline_report
 from forest.backtest.evaluate import evaluate_model
 from forest.backtest.panel import build_panel
-from forest.config import Config, load_config
+from forest.config import Config, load_config, result_settings
 from forest.data.prepare import load_development, load_development_benchmark
 from forest.device import select_device
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
@@ -76,7 +75,7 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
 
 def settings_key(params, seed: int, data_tag: str, device: str) -> str:
     """Cache folder name: changes with the model settings, the seed, the data or the device."""
-    params = {k: v for k, v in asdict(params).items() if k != "device"}
+    params = result_settings(params)
     raw = json.dumps({**params, "seed": seed, "data": data_tag, "device": device}, sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:10]
 

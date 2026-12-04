@@ -10,7 +10,7 @@ from forest.backtest.folds import Fold  # noqa: E402
 from forest.backtest.forecasters import check_no_lookahead  # noqa: E402
 from forest.backtest.panel import Panel  # noqa: E402
 from forest.config import load_config  # noqa: E402
-from forest.models.recurrent import RecurrentForecaster  # noqa: E402
+from forest.models.recurrent import RecurrentForecaster, RecurrentNet  # noqa: E402
 
 
 @pytest.fixture(params=["lstm", "gru"])
@@ -18,10 +18,16 @@ def cell(request):
     return request.param
 
 
+@pytest.fixture(params=["last", "attention"])
+def readout(request):
+    return request.param
+
+
 @pytest.fixture
-def params(cell):
+def params(cell, readout):
     base = getattr(load_config().models, cell)
-    return replace(base, lookback_days=10, hidden_size=8, num_layers=1, max_epochs=3, patience=2)
+    small = dict(lookback_days=10, hidden_size=8, num_layers=1, max_epochs=3, patience=2)
+    return replace(base, readout=readout, **small)
 
 
 @pytest.fixture
@@ -95,3 +101,25 @@ def test_missing_history_gives_no_prediction(params, panel, fold, cell):
     day = panel.dates[[112]]  # suspension ended 2 days before: window incomplete
     pred = model.predict(panel.until(day[0]), day, 1)
     assert np.isnan(pred.loc[day[0], "S2"]) and pred.loc[day[0], "S1"] > 0
+
+
+def test_attention_adds_a_score_and_widens_the_head(cell):
+    def size(net):
+        return sum(p.numel() for p in net.parameters())
+
+    last, attention = RecurrentNet(cell, 64, 2, 0.2), RecurrentNet(cell, 64, 2, 0.2, "attention")
+    assert last.score is None
+    assert size(attention) - size(last) == 65 + 64  # score layer 64 -> 1, head reads 128
+
+
+def test_attention_weights_every_day_of_the_window(cell):
+    torch.manual_seed(0)
+    net = RecurrentNet(cell, 8, 1, 0.0, "attention").eval()
+    x = torch.randn(4, 10)
+    out, _ = net.rnn(x.unsqueeze(-1))
+    weights = torch.softmax(net.score(out), dim=1).squeeze(-1)
+    assert torch.allclose(weights.sum(dim=1), torch.ones(4))
+    assert (weights > 0).all()
+    mean = (weights.unsqueeze(-1) * out).sum(dim=1)
+    expected = net.head(torch.cat([out[:, -1], mean], dim=-1)).squeeze(-1)
+    assert torch.allclose(net(x), expected)

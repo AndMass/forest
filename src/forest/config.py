@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields, replace
+from dataclasses import asdict, dataclass, fields, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -33,6 +33,11 @@ RECURRENT_MODELS = ("lstm", "gru")
 KNOWN_TUNING_METHODS = {"optuna_tpe"}
 KNOWN_TUNING_OBJECTIVES = {"information_coefficient"}
 TUNABLE_MODELS = RECURRENT_MODELS  # the other models get their search space later
+KNOWN_READOUTS = {"last", "attention"}
+# Architecture variants of LSTM and GRU (increment 20) and the value that switches them off.
+# Switched off they are left out of result_settings, so the results cached and the tuning
+# studies started before a variant existed stay valid.
+VARIANTS_OFF = {"readout": "last"}
 
 
 class ConfigError(ValueError):
@@ -95,6 +100,7 @@ class RecurrentConfig:
     loss: str
     max_epochs: int
     patience: int
+    readout: str  # "last": the state of the last day; "attention": weighted mean of every day
     device: str | None = None  # None: use compute.device
 
 
@@ -286,6 +292,7 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         loss=raw["loss"],
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
+        readout=raw["readout"],
         device=raw.get("device"),
     )
 
@@ -537,6 +544,8 @@ def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
         errors.append(f"models.{name}: max_epochs and patience must be >= 1")
     if rnn.device is not None and rnn.device not in KNOWN_DEVICES:
         errors.append(f"models.{name}.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    if rnn.readout not in KNOWN_READOUTS:
+        errors.append(f"models.{name}.readout must be one of {sorted(KNOWN_READOUTS)}")
     return errors
 
 
@@ -723,3 +732,13 @@ def load_config(path: str | Path | None = None) -> Config:
     cfg = _parse(raw)
     validate(cfg)
     return cfg
+
+
+def result_settings(params: Any) -> dict[str, Any]:
+    """The settings of a model that identify its results: every field but the device, with
+    the architecture variants of VARIANTS_OFF only when they are switched on."""
+    return {
+        k: v
+        for k, v in asdict(params).items()
+        if k != "device" and not (k in VARIANTS_OFF and VARIANTS_OFF[k] == v)
+    }

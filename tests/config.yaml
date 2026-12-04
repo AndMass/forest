@@ -50,6 +50,7 @@ models:
     loss: huber
     max_epochs: 50
     patience: 5
+    readout: last
     device: null
   gru:
     lookback_days: 60
@@ -61,6 +62,7 @@ models:
     loss: huber
     max_epochs: 50
     patience: 5
+    readout: last
     device: null
   tft:
     lookback_days: 60
