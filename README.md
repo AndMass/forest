@@ -149,7 +149,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 18 | Dopo il 13: dati di oggi e reti riaddestrate fino a oggi | |
 | 19 | Ricerca degli iperparametri con Optuna: LSTM e GRU, poi NeuralProphet, TFT e DeepAR | in revisione |
 | 20 | Architettura di LSTM e GRU, A1: attenzione sulla finestra, confrontata con la rete attuale | completato: vince, accesa per LSTM e GRU |
-| 21 | Architettura di LSTM e GRU, A3: due orizzonti in una rete | in revisione |
+| 21 | Architettura di LSTM e GRU, A3: due orizzonti in una rete | completato: non adottata, a 5 giorni perde |
 | 22 | Architettura di LSTM e GRU, A2: testa più profonda | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
