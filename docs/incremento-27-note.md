@@ -71,8 +71,8 @@ tabelle e le salva in `artifacts/features/`:
   negli anni. Un IC negativo costante serve quanto uno positivo: la rete impara il verso.
 - Un IC vicino a zero non scarta una feature: la volatilità, per esempio, può non ordinare i
   titoli da sola e aiutare la rete come contesto.
-- Due feature molto correlate tra loro dicono quasi la stessa cosa: nell'incremento 28 se ne
+- Due feature molto correlate tra loro dicono quasi la stessa cosa: nel prossimo incremento se ne
   può tenere una sola.
 
-I risultati servono a preparare l'incremento 28, l'ingresso a più canali di LSTM e GRU con le
+I risultati servono a preparare il prossimo incremento, l'ingresso a più canali di LSTM e GRU con le
 ablazioni per gruppo.

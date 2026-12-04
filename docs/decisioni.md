@@ -259,7 +259,7 @@ nella sezione `features` di `configs/default.yaml`, il codice in `src/forest/fea
 | Ingresso di LSTM e GRU | Ogni feature è un canale in più per ognuno dei giorni della finestra. Un campione serve solo se tutti i canali sono noti | confermata |
 | Interruttori | Un elenco `features` in `models.lstm` e `models.gru`, vuoto di default: la rete di oggi. Le decisioni "solo la chiusura aggiustata" e "ingresso: i rendimenti" cambiano solo per le feature vincenti, ciascuna con un ok dell'utente | confermata |
 | Obiettivo relativo al mercato | Fuori: si resta sulle feature (utente, 4 dicembre 2026) | confermata |
-| Incrementi | 27: libreria delle feature e filtro rapido. 28: ingresso a più canali in LSTM e GRU, con l'ablazione fatta da `compare_variant.py`. Poi le ablazioni sul Mac e la scelta con l'ok dell'utente. Infine la selezione propria di TFT, DeepAR e NeuralProphet | confermata |
+| Incrementi | 27: libreria delle feature e filtro rapido. Il successivo: ingresso a più canali in LSTM e GRU, con l'ablazione fatta da `compare_variant.py`. Poi le ablazioni sul Mac e la scelta con l'ok dell'utente. Infine la selezione propria di TFT, DeepAR e NeuralProphet | confermata |
 
 ### Scelte dell'incremento 27
 
