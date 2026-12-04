@@ -145,6 +145,12 @@ tuning:                         # incremento 19: ricerca degli iperparametri, so
       num_layers: [1, 2, 3]
       dropout: [0.0, 0.2, 0.4]
       learning_rate: [0.0003, 0.001, 0.003]
+    neuralprophet:              # trend e stagionalità restano spenti: in un modello globale
+                                # sommano lo stesso valore a ogni titolo e non cambiano la classifica
+      lookback_days: [20, 60, 120]
+      ar_layers: [[], [32], [32, 32], [64, 64]]  # [] = AR-Net lineare
+      learning_rate: [0.0003, 0.001, 0.003]
+      newer_samples_weight: [1.0, 2.0]  # 2 = predefinito di NeuralProphet: i recenti pesano di più
 
 combinations:                   # incremento 11: combina le previsioni già salvate dai modelli
   methods: [mean, stacking, bocpd_filter]

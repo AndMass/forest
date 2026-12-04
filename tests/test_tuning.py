@@ -105,15 +105,34 @@ def test_bad_tuning_settings_are_rejected(cfg, change, message):
     "settings, message",
     [
         (dict(hidden_size=(32, 128)), "current value 64"),
-        (dict(learning_rate=("3e-4", 0.001)), "list of numbers"),
+        (dict(learning_rate=("3e-4", 0.001)), "like the current one"),
         (dict(dropout=(0.2, 1.5)), "models.lstm.dropout"),
         (dict(momentum=(0.9,)), "not a setting"),
-        (dict(loss=("huber",)), "list of numbers"),
+        (dict(loss=("huber", 1.0)), "like the current one"),
     ],
 )
 def test_bad_search_spaces_are_rejected(cfg, settings, message):
     with pytest.raises(ConfigError, match=message):
         validate(with_lstm_space(cfg, **settings))
+
+
+@pytest.mark.parametrize(
+    "settings, message",
+    [
+        (dict(ar_layers=(32, 64)), "like the current one"),  # sizes, not lists of sizes
+        (dict(ar_layers=((), (0,))), "ar_layers sizes"),
+        (dict(ar_layers=((32,),)), "current value"),
+    ],
+)
+def test_bad_neuralprophet_spaces_are_rejected(cfg, settings, message):
+    space = {**cfg.tuning.space, "neuralprophet": settings}
+    with pytest.raises(ConfigError, match=message):
+        validate(with_tuning(cfg, space=space))
+
+
+def test_layer_sizes_are_read_as_tuples(cfg):
+    assert cfg.models.neuralprophet.ar_layers in cfg.tuning.space["neuralprophet"]["ar_layers"]
+    assert (32, 32) in cfg.tuning.space["neuralprophet"]["ar_layers"]
 
 
 # -- Optuna -------------------------------------------------------------------------------
@@ -197,42 +216,75 @@ def test_reruns_repeat_the_best_and_the_current_configuration(cfg, tmp_path):
     assert table["ic_media"].is_monotonic_decreasing
 
 
+def test_layer_sizes_are_stored_as_text_and_trained_as_tuples(cfg, tmp_path):
+    base, space = cfg.models.neuralprophet, cfg.tuning.space["neuralprophet"]
+    seen = []
+
+    def evaluate(params, seed=42):
+        seen.append(params.ar_layers)
+        return {2014: sum(params.ar_layers) / 1000 + seed / 1e6}
+
+    study = make_study(tmp_path / "study.db")
+    search(study, base, space, evaluate, trials=4)
+    assert complete(study)[0].params["ar_layers"] == "[]"
+    assert seen[0] == () and all(isinstance(layers, tuple) for layers in seen)
+
+    path = tmp_path / "seeds.csv"
+    reruns = rerun_seeds(study, base, space, evaluate, 1, (43,), path)
+    assert all(isinstance(layers, tuple) for layers in seen[4:]) and len(seen) > 4
+    table = summary(study, base, space, reruns, top=1)
+    assert table["attuale"].sum() == 1
+    assert set(table["ar_layers"]) <= {"[]", "[32]", "[32, 32]", "[64, 64]"}
+
+
 # -- script -------------------------------------------------------------------------------
+
+
+class FakeNet:
+    """Trains nothing, so the script runs without torch; its settings change the ranking."""
+
+    def __init__(self, params, on_epoch):
+        self.params, self.on_epoch = params, on_epoch
+
+    def fit(self, history, fold, horizon):
+        row = {"epoch": 1, "train_loss": 0.1, "val_loss": 0.1, "seconds": 0.0}
+        self.on_epoch({"test_year": fold.test_year, **row})
+
+    def predict(self, history, dates, horizon):
+        adj = history.adj_close
+        shift = self.params.lookback_days // 20
+        return (adj * adj / adj.shift(shift)).reindex(dates)
+
+
+def tune_model_script(cfg, panel, tmp_path, monkeypatch, model):
+    """scripts/tune_model.py on fake data, for `model`, with cfg as its configuration."""
+    spec = importlib.util.spec_from_file_location("tune_model", SCRIPTS / "tune_model.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    dev = pd.DataFrame({"date": panel.dates})
+    monkeypatch.setattr(script, "load_config", lambda: cfg)
+    monkeypatch.setattr(script, "load_development", lambda *_: dev)
+    monkeypatch.setattr(script, "build_panel", lambda _: panel)
+    monkeypatch.setattr(script, "ARTIFACTS_DIR", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["tune_model.py", "--model", model])
+    return script
 
 
 def test_tune_model_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, capsys):
     """The script on fake data with a fake network, so it runs without torch."""
     pytest.importorskip("optuna")
     panel, _ = random_panel
-
-    class FakeRecurrent:
-        def __init__(self, params, cell, device, seed, on_epoch, horizons):
-            self.params, self.on_epoch = params, on_epoch
-
-        def fit(self, history, fold, horizon):
-            row = {"epoch": 1, "train_loss": 0.1, "val_loss": 0.1, "seconds": 0.0}
-            self.on_epoch({"test_year": fold.test_year, **row})
-
-        def predict(self, history, dates, horizon):
-            adj = history.adj_close
-            shift = self.params.lookback_days // 20  # the settings change the ranking
-            return (adj * adj / adj.shift(shift)).reindex(dates)
-
     monkeypatch.setitem(
         sys.modules,
         "forest.models.recurrent",
-        types.SimpleNamespace(RecurrentForecaster=FakeRecurrent),
+        types.SimpleNamespace(
+            RecurrentForecaster=lambda params, cell, device, seed, on_epoch, horizons: FakeNet(
+                params, on_epoch
+            )
+        ),
     )
-    spec = importlib.util.spec_from_file_location("tune_model", SCRIPTS / "tune_model.py")
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
     small = with_tuning(cfg, trials=3, top_rerun=1)
-    dev = pd.DataFrame({"date": panel.dates})
-    monkeypatch.setattr(script, "load_config", lambda: small)
-    monkeypatch.setattr(script, "load_development", lambda *_: dev)
-    monkeypatch.setattr(script, "build_panel", lambda _: panel)
-    monkeypatch.setattr(script, "ARTIFACTS_DIR", tmp_path)
-    monkeypatch.setattr(sys, "argv", ["tune_model.py", "--model", "lstm"])
+    script = tune_model_script(small, panel, tmp_path, monkeypatch, "lstm")
 
     script.main()
     out = tmp_path / "tuning" / "lstm"
@@ -253,3 +305,26 @@ def test_tune_model_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, 
     monkeypatch.setattr(script, "load_config", lambda: changed)
     with pytest.raises(SystemExit, match="altri dati, anni"):
         script.main()
+
+
+def test_tune_model_script_runs_neuralprophet(cfg, random_panel, tmp_path, monkeypatch):
+    pytest.importorskip("optuna")
+    panel, _ = random_panel
+    seen = []
+
+    def fake_neuralprophet(params, device, seed, on_epoch):
+        seen.append((params.ar_layers, device))
+        return FakeNet(params, on_epoch)
+
+    monkeypatch.setitem(
+        sys.modules,
+        "forest.models.neural_prophet",
+        types.SimpleNamespace(NeuralProphetForecaster=fake_neuralprophet),
+    )
+    small = with_tuning(cfg, trials=3, top_rerun=1)
+    tune_model_script(small, panel, tmp_path, monkeypatch, "neuralprophet").main()
+    out = tmp_path / "tuning" / "neuralprophet"
+    table = pd.read_csv(out / "neuralprophet_summary.csv", keep_default_na=False)
+    assert table["attuale"].sum() == 1 and table["semi"].eq(3).all()
+    assert table.loc[table["attuale"], "ar_layers"].item() == "[]"
+    assert all(isinstance(layers, tuple) and device == "cpu" for layers, device in seen)

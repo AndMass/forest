@@ -32,7 +32,7 @@ KNOWN_DEVICES = {"auto", "mps", "cuda", "cpu"}
 RECURRENT_MODELS = ("lstm", "gru")
 KNOWN_TUNING_METHODS = {"optuna_tpe"}
 KNOWN_TUNING_OBJECTIVES = {"information_coefficient"}
-TUNABLE_MODELS = RECURRENT_MODELS  # the other models get their search space later
+TUNABLE_MODELS = (*RECURRENT_MODELS, "neuralprophet")  # TFT and DeepAR get theirs later
 KNOWN_READOUTS = {"last", "attention"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off.
 # Switched off they are left out of result_settings, so the results cached and the tuning
@@ -321,8 +321,11 @@ def _tuning(raw: dict[str, Any]) -> TuningConfig:
         trials=int(raw["trials"]),
         top_rerun=int(raw["top_rerun"]),
         extra_seeds=tuple(int(s) for s in raw["extra_seeds"]),
-        space={
-            model: {key: tuple(values or ()) for key, values in settings.items()}
+        space={  # a list of layer sizes, like NeuralProphet's ar_layers, becomes a tuple
+            model: {
+                key: tuple(tuple(v) if isinstance(v, list) else v for v in values or ())
+                for key, values in settings.items()
+            }
             for model, settings in raw["space"].items()
         },
     )
@@ -603,16 +606,25 @@ def _tuning_errors(cfg: Config) -> list[str]:
             where = f"tuning.space.{model}.{key}"
             if key not in names:
                 errors.append(f"{where}: not a setting of models.{model}")
-            elif not values or not all(
-                isinstance(v, int | float) and not isinstance(v, bool) for v in values
-            ):
-                errors.append(f"{where} must be a list of numbers (0.0003, not 3e-4)")
-            elif getattr(base, key) not in values:
-                errors.append(f"{where} must include the current value {getattr(base, key)}")
+                continue
+            current = getattr(base, key)
+            if not values or not all(_kind(v) is _kind(current) for v in values):
+                errors.append(f"{where}: values like the current one, {current} (0.0003, not 3e-4)")
+            elif current not in values:
+                errors.append(f"{where} must include the current value {current}")
             else:
                 for v in values:
-                    errors += _recurrent_errors(model, replace(base, **{key: v}))
+                    params = replace(base, **{key: v})
+                    if model in RECURRENT_MODELS:
+                        errors += _recurrent_errors(model, params)
+                    else:
+                        errors += _neuralprophet_errors(params)
     return errors
+
+
+def _kind(value: Any) -> type:
+    """Integers and floats are one kind. In YAML 3e-4 is text, not a number."""
+    return float if isinstance(value, int | float) and not isinstance(value, bool) else type(value)
 
 
 def validate(cfg: Config) -> None:

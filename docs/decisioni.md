@@ -176,13 +176,17 @@ Il codice è pronto; l'addestramento si fa sul Mac dell'utente. Scelte confermat
 
 ## Ricerca degli iperparametri (incremento 19)
 
-Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confermati dall'utente il 4 dicembre 2026. I valori sono nella sezione `tuning` di `configs/default.yaml`.
+Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confermati dall'utente il 4 dicembre 2026. Spazi di NeuralProphet, DeepAR e TFT dall'intervista del 4 dicembre 2026. I valori sono nella sezione `tuning` di `configs/default.yaml`.
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Ordine | Prima l'LSTM, poi il GRU (stesso codice: basta il lancio sul Mac), NeuralProphet, infine TFT e DeepAR | confermata |
+| Ordine | Prima l'LSTM, poi il GRU (stesso codice: basta il lancio sul Mac), NeuralProphet, poi DeepAR, infine TFT. NeuralProphet, DeepAR e TFT entrano con una PR ciascuno | confermata |
 | Metodo | Optuna con il campionatore TPE | confermata |
 | Spazio di LSTM e GRU | Storia di 20, 60 o 120 giorni; 32, 64 o 128 unità; 1, 2 o 3 strati; dropout 0, 0,2 o 0,4; learning rate 0,0003, 0,001 o 0,003. Batch, perdita, epoche e pazienza restano quelli attuali | confermata |
+| Spazio di NeuralProphet | Storia di 20, 60 o 120 giorni; AR-Net lineare o con strati nascosti [32], [32, 32] o [64, 64]; learning rate 0,0003, 0,001 o 0,003; peso dei campioni recenti 1 o 2 (2 è il predefinito di NeuralProphet). Trend e stagionalità restano spenti: in un modello globale sommano lo stesso valore a ogni titolo nello stesso giorno e non cambiano la classifica. Batch, perdita, epoche e pazienza restano quelli attuali | confermata |
+| Spazio di DeepAR | Gli stessi valori di LSTM e GRU (storia, unità, strati, dropout, learning rate), più la cella (LSTM o GRU) e la distribuzione (normale o t di Student). pytorch-forecasting non ha la t di Student: la scriviamo noi | confermata |
+| Spazio del TFT | Storia di 20, 60 o 120 giorni; dimensione 16, 32 o 64; 1, 2 o 4 teste di attenzione; 1 o 2 strati LSTM (oggi 1, il valore della libreria); dropout 0,1, 0,2 o 0,3; learning rate 0,0003, 0,001 o 0,003. La dimensione delle variabili continue resta 8: l'unico ingresso sono i rendimenti | confermata |
+| Budget di NeuralProphet, DeepAR e TFT | Le stesse regole di LSTM e GRU: 20 prove, le 3 migliori e l'attuale ripetute con i semi 43 e 44, anni 2014, 2018 e 2021, finestra rolling e orizzonte a 5 giorni. Con 6 parametri 20 prove esplorano poco, ma DeepAR e TFT richiedono già una o due notti ciascuno sul Mac | confermata |
 | Budget | 20 prove completate per modello; le 3 migliori si ripetono con i semi 43 e 44. Solo finestra rolling e orizzonte a 5 giorni: i valori scelti valgono anche per l'expanding e per l'orizzonte a 1 giorno | confermata |
 | Varianti di struttura | Nuove variabili in ingresso e altre modifiche della rete in un incremento a parte, in parallelo | confermata |
 | Obiettivo | Information coefficient medio giornaliero sui titoli acquistabili negli anni di validazione: misura la classifica, che è ciò che usa la strategia. La perdita continua a guidare l'addestramento e lo stop anticipato | confermata |

@@ -2,8 +2,8 @@
 
 Le decisioni sono in [decisioni.md](decisioni.md), i parametri nella sezione `tuning` di
 [default.yaml](../configs/default.yaml). Il codice è pronto e testato su dati finti; la ricerca
-si fa sul Mac, come l'addestramento. Questo incremento copre LSTM e GRU; NeuralProphet, TFT e
-DeepAR avranno il loro spazio di ricerca negli incrementi successivi.
+si fa sul Mac, come l'addestramento. Copre LSTM, GRU e NeuralProphet; DeepAR e poi TFT
+arrivano con le prossime PR.
 
 ## Come sono stati scelti i valori attuali
 
@@ -62,6 +62,13 @@ durata è troppa, interrompi con Ctrl-C e ne parliamo.
 la prova in corso.
 
 **GRU.** Dopo l'LSTM, lo stesso comando con `--model gru`, in una cartella separata.
+
+**NeuralProphet.** Dopo il GRU, lo stesso comando con `--model neuralprophet`. Gira sulla CPU
+(`models.neuralprophet.device: cpu`), circa 2 ore in tutto. Trend e stagionalità restano spenti:
+in un modello globale sommano lo stesso valore a ogni titolo nello stesso giorno, quindi non
+cambiano la classifica. Optuna salva gli strati nascosti come testo, per esempio `[32, 32]` in
+`neuralprophet_summary.csv`; in `default.yaml` il valore scelto si scrive come lista,
+`ar_layers: [32, 32]`.
 
 ## Risultati
 
