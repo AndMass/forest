@@ -46,7 +46,10 @@ class RecurrentNet(nn.Module):
     of the states. The head is linear, or with `head_hidden` units (increment 22) a hidden
     ReLU layer followed by dropout and the output layer. With `residual` (increment 23) the
     layers after the first are separate: each adds its input to its output and normalizes
-    the sum (LayerNorm); the first layer reads one number a day and stays as it is."""
+    the sum (LayerNorm); the first layer reads one number a day and stays as it is. With
+    `bidirectional` (increment 24) every layer also reads the window backwards: the state of
+    a day holds both directions, and the last state is the forward state of the last day next
+    to the backward state of the first day, the two complete readings of the window."""
 
     def __init__(
         self,
@@ -58,6 +61,7 @@ class RecurrentNet(nn.Module):
         outputs: int = 1,
         head_hidden: int = 0,
         residual: bool = False,
+        bidirectional: bool = False,
     ):
         super().__init__()
         layers = 1 if residual else num_layers
@@ -67,6 +71,7 @@ class RecurrentNet(nn.Module):
             num_layers=layers,
             dropout=dropout if layers > 1 else 0.0,
             batch_first=True,
+            bidirectional=bidirectional,
         )
         extra = num_layers - layers
         self.layers = nn.ModuleList(
@@ -75,7 +80,8 @@ class RecurrentNet(nn.Module):
         self.norms = nn.ModuleList(nn.LayerNorm(hidden_size) for _ in range(extra))
         self.dropout = nn.Dropout(dropout)
         attention = readout == "attention"
-        width = hidden_size * (2 if attention else 1)
+        states = hidden_size * (2 if bidirectional else 1)
+        width = states * (2 if attention else 1)
         if head_hidden:
             self.head = nn.Sequential(
                 nn.Linear(width, head_hidden),
@@ -85,17 +91,21 @@ class RecurrentNet(nn.Module):
             )
         else:
             self.head = nn.Linear(width, outputs)
-        self.score = nn.Linear(hidden_size, 1) if attention else None
+        self.score = nn.Linear(states, 1) if attention else None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (batch, lookback)
-        out, _ = self.rnn(x.unsqueeze(-1))  # (batch, lookback, hidden)
+        out, _ = self.rnn(x.unsqueeze(-1))  # (batch, lookback, hidden), 2 x hidden if bidirectional
         for layer, norm in zip(self.layers, self.norms, strict=True):
             out = norm(out + layer(self.dropout(out))[0])
+        last = out[:, -1]
+        if self.rnn.bidirectional:  # the backward reading ends on the first day
+            h = self.rnn.hidden_size
+            last = torch.cat([out[:, -1, :h], out[:, 0, h:]], dim=-1)
         if self.score is None:
-            state = out[:, -1]
+            state = last
         else:
             weights = torch.softmax(self.score(out), dim=1)  # (batch, lookback, 1)
-            state = torch.cat([out[:, -1], (weights * out).sum(dim=1)], dim=-1)
+            state = torch.cat([last, (weights * out).sum(dim=1)], dim=-1)
         return self.head(state).squeeze(-1)  # (batch,) with one output, else (batch, outputs)
 
 
@@ -183,6 +193,7 @@ class RecurrentForecaster:
             len(self.outputs),
             p.head_hidden,
             p.residual,
+            p.bidirectional,
         )
         net = net.to(self.device)
         optimizer = torch.optim.Adam(net.parameters(), lr=p.learning_rate)
@@ -262,6 +273,7 @@ class RecurrentForecaster:
             len(self.outputs),
             p.head_hidden,
             p.residual,
+            p.bidirectional,
         )
         net.load_state_dict(blob["state"])
         self.net = net.to(self.device).eval()

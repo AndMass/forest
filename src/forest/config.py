@@ -37,7 +37,13 @@ KNOWN_READOUTS = {"last", "attention"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off.
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
-VARIANTS_OFF = {"readout": "last", "joint_horizons": False, "head_hidden": 0, "residual": False}
+VARIANTS_OFF = {
+    "readout": "last",
+    "joint_horizons": False,
+    "head_hidden": 0,
+    "residual": False,
+    "bidirectional": False,
+}
 
 
 class ConfigError(ValueError):
@@ -104,6 +110,7 @@ class RecurrentConfig:
     joint_horizons: bool  # one network with an output per horizon, instead of one per horizon
     head_hidden: int  # units of a hidden layer before the output; 0 = linear output
     residual: bool  # from the second layer on, each layer's input is added to its output
+    bidirectional: bool  # each layer also reads the window backwards
     device: str | None = None  # None: use compute.device
 
 
@@ -299,6 +306,7 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         joint_horizons=raw["joint_horizons"],
         head_hidden=int(raw["head_hidden"]),
         residual=raw["residual"],
+        bidirectional=raw["bidirectional"],
         device=raw.get("device"),
     )
 
@@ -558,6 +566,10 @@ def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
         errors.append(f"models.{name}.head_hidden must be >= 0")
     if not isinstance(rnn.residual, bool):
         errors.append(f"models.{name}.residual must be true or false")
+    if not isinstance(rnn.bidirectional, bool):
+        errors.append(f"models.{name}.bidirectional must be true or false")
+    elif rnn.bidirectional and rnn.residual:
+        errors.append(f"models.{name}: bidirectional and residual cannot both be true")
     return errors
 
 
