@@ -158,6 +158,14 @@ tuning:
       lstm_layers: [1, 2]
       dropout: [0.1, 0.2, 0.3]
       learning_rate: [0.0003, 0.001, 0.003]
+features:
+  volatility_days: 20
+  momentum_days: 252
+  high_days: 252
+  volume_days: 20
+  screen:
+    years: [2007, 2013]
+    min_stocks: 5
 combinations:
   methods:
   - mean

@@ -171,6 +171,16 @@ tuning:                         # incremento 19: ricerca degli iperparametri, so
       dropout: [0.1, 0.2, 0.3]
       learning_rate: [0.0003, 0.001, 0.003]
 
+features:                       # incremento 27: variabili in ingresso oltre ai rendimenti, calcolate
+                                # per ogni giorno con i soli dati fino alla sua chiusura
+  volatility_days: 20           # volatility: log della deviazione dei rendimenti di 20 giorni
+  momentum_days: 252            # momentum: rendimento logaritmico degli ultimi 12 mesi
+  high_days: 252                # distance_high: distanza dal massimo delle ultime 52 settimane
+  volume_days: 20               # volume_ratio e turnover: mediana su 20 giorni
+  screen:                       # filtro rapido, senza reti (scripts/screen_features.py)
+    years: [2007, 2013]         # primo e ultimo anno: prima del primo anno di tuning.years
+    min_stocks: 5               # giorni con meno titoli esclusi, come nell'IC del tuning
+
 combinations:                   # incremento 11: combina le previsioni già salvate dai modelli
   methods: [mean, stacking, bocpd_filter]
   models: [lstm, gru, tft, deepar, neuralprophet]  # tutti; nessuna ricerca del sottoinsieme migliore

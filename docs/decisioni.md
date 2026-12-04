@@ -244,6 +244,31 @@ dicembre 2026. Gli schemi sono in [architetture.md](architetture.md).
 | LSTM e GRU | Due schemi separati, uno per cella (utente, 4 dicembre 2026) | confermata |
 | Incrementi | 25: LSTM e GRU, per fissare stile e dettaglio. 26: TFT, DeepAR, NeuralProphet e vista d'insieme | confermata |
 
+## Feature in ingresso e selezione (incrementi dal 27)
+
+Intervista del 4 dicembre 2026, risposte dell'utente lo stesso giorno. Le impostazioni sono
+nella sezione `features` di `configs/default.yaml`, il codice in `src/forest/features.py`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Modelli | Tutti e cinque. Prima LSTM e GRU, che sono codice nostro (il GRU eredita il lavoro dell'LSTM); poi TFT, DeepAR e NeuralProphet, ciascuno con una propria selezione sul catalogo e non solo con le feature vincenti di LSTM e GRU (utente, 4 dicembre 2026) | confermata |
+| Catalogo | Prezzo: volatilità degli ultimi 20 giorni, rendimento degli ultimi 12 mesi (il segnale del momentum di riferimento), distanza dal massimo delle ultime 52 settimane. Relativo: rendimento del giorno meno la media dei titoli dello stesso giorno. Indice: rendimento giornaliero del FTSE MIB. Volumi: volume del giorno rispetto alla mediana dei 20 giorni prima, controvalore mediano degli ultimi 20 giorni. Prezzi del giorno: escursione tra massimo e minimo, salto tra la chiusura di ieri e l'apertura di oggi, rendimento tra apertura e chiusura di oggi. Scala per titolo: i rendimenti della finestra divisi per la volatilità recente del titolo, come in DeepAR | confermata |
+| Fuori dal catalogo | Calendario (effetti deboli), identificativo del titolo (impara a memoria i titoli del training), dati di bilancio (Yahoo non ha la storia alla data) | confermata |
+| Selezione | Due passi. Filtro rapido, senza reti: IC di ogni feature con il rendimento a 5 giorni sui titoli acquistabili e correlazioni tra feature, solo sul 2007-2013, prima del primo anno di validazione; serve a capire e a togliere i doppioni, non scarta da solo. Poi ablazione per gruppi: ogni gruppo si aggiunge da solo ai rendimenti e si misura col metro del tuning (IC su 2014, 2018 e 2021, rolling, orizzonte 5, semi 42, 43 e 44) contro il riferimento senza feature misurato allo stesso modo; vince se lo supera di più della deviazione tra i semi. Alla fine si provano insieme i vincenti. Niente interruttori dentro Optuna, niente importanza per permutazione | confermata |
+| Niente sbirciate nel futuro | Ogni feature del giorno t usa solo dati fino alla chiusura di t. Standardizzazione canale per canale con le statistiche del solo training; medie tra titoli solo sui titoli con un dato quel giorno. Un test controlla che le feature fino a t non cambino se i giorni dopo t non esistono. Dati letti solo con `load_development`: l'holdout resta sigillato | confermata |
+| Ingresso di LSTM e GRU | Ogni feature è un canale in più per ognuno dei giorni della finestra. Un campione serve solo se tutti i canali sono noti | confermata |
+| Interruttori | Un elenco `features` in `models.lstm` e `models.gru`, vuoto di default: la rete di oggi. Le decisioni "solo la chiusura aggiustata" e "ingresso: i rendimenti" cambiano solo per le feature vincenti, ciascuna con un ok dell'utente | confermata |
+| Obiettivo relativo al mercato | Fuori: si resta sulle feature (utente, 4 dicembre 2026) | confermata |
+| Incrementi | 27: libreria delle feature e filtro rapido. 28: ingresso a più canali in LSTM e GRU, con l'ablazione fatta da `compare_variant.py`. Poi le ablazioni sul Mac e la scelta con l'ok dell'utente. Infine la selezione propria di TFT, DeepAR e NeuralProphet | confermata |
+
+### Scelte dell'incremento 27
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Formule | Con t il giorno e log il logaritmo naturale. `volatility`: log della deviazione standard degli ultimi 20 rendimenti giornalieri, tutti noti. `momentum`: log(chiusura aggiustata di t / quella di 252 sedute prima). `distance_high`: log(chiusura aggiustata / suo massimo nelle ultime 252 sedute, tutte note), zero o negativa. `relative_return`: rendimento logaritmico del giorno meno la media dei titoli con un rendimento quel giorno. `index_return`: rendimento logaritmico del FTSE MIB, uguale per tutti i titoli. `volume_ratio`: log(1 + volume di t) − log(1 + mediana dei volumi dei 20 giorni prima), finito anche in un giorno senza scambi. `turnover`: log(1 + mediana di chiusura × volume degli ultimi 20 giorni). `range`: log(massimo / minimo). `gap`: log(apertura riportata alla scala aggiustata / chiusura aggiustata di ieri), così lo stacco di un dividendo non sembra un calo. `intraday`: log(chiusura / apertura). I logaritmi accorciano le code di volumi e volatilità prima della standardizzazione delle reti | da confermare |
+| Campione del filtro rapido | Gli stessi titoli e giorni per tutte le feature: titoli acquistabili, nei giorni del 2007-2013 in cui il rendimento futuro e tutte le feature sono noti. In pratica comincia a fine 2008, perché un titolo diventa acquistabile dopo due anni di storia. Il rendimento a 5 giorni non va mai oltre il 31 dicembre 2013. Giorni con meno di 5 titoli esclusi, come nell'IC del tuning | da confermare |
+| Indice e relativo nel filtro | Esclusi dal filtro, li giudica solo l'ablazione. Il rendimento dell'indice è uguale per tutti i titoli del giorno e non li ordina; il rendimento relativo ordina i titoli del giorno esattamente come il rendimento del giorno, che le reti leggono già | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

@@ -197,6 +197,16 @@ class TuningConfig:
 
 
 @dataclass(frozen=True)
+class FeaturesConfig:
+    volatility_days: int  # returns in the volatility
+    momentum_days: int  # sessions of the momentum return
+    high_days: int  # sessions of the high in distance_high
+    volume_days: int  # sessions of the median volume and turnover
+    screen_years: tuple[int, int]  # first and last year of the quick screen
+    min_stocks: int  # days with fewer stocks are left out of the screen
+
+
+@dataclass(frozen=True)
 class StackingConfig:
     meta_model: str  # nnls: one non-negative weight per model, no intercept
     target: str  # cross_sectional: weights fitted on returns minus the day's average
@@ -291,6 +301,7 @@ class Config:
     baselines: BaselinesConfig
     compute: ComputeConfig
     tuning: TuningConfig
+    features: FeaturesConfig
 
 
 def _date(value: Any) -> date | None:
@@ -339,6 +350,32 @@ def _tuning(raw: dict[str, Any]) -> TuningConfig:
             for model, settings in raw["space"].items()
         },
     )
+
+
+def _features(raw: dict[str, Any]) -> FeaturesConfig:
+    first, last = (int(y) for y in raw["screen"]["years"])
+    return FeaturesConfig(
+        volatility_days=int(raw["volatility_days"]),
+        momentum_days=int(raw["momentum_days"]),
+        high_days=int(raw["high_days"]),
+        volume_days=int(raw["volume_days"]),
+        screen_years=(first, last),
+        min_stocks=int(raw["screen"]["min_stocks"]),
+    )
+
+
+def _features_errors(cfg: Config) -> list[str]:
+    fe = cfg.features
+    errors = []
+    if fe.volatility_days < 2 or min(fe.momentum_days, fe.high_days, fe.volume_days) < 1:
+        errors.append("features: volatility_days >= 2, the other windows >= 1")
+    first, last = fe.screen_years
+    # The screen must not see the years on which the networks are judged.
+    if not cfg.data.start.year <= first <= last < min(cfg.tuning.years, default=0):
+        errors.append("features.screen.years: from data.start to before the first tuning year")
+    if fe.min_stocks < 2:
+        errors.append("features.screen.min_stocks must be >= 2")
+    return errors
 
 
 def _combinations(raw: dict[str, Any]) -> CombinationsConfig:
@@ -560,6 +597,7 @@ def _parse(raw: dict[str, Any]) -> Config:
         ),
         compute=ComputeConfig(device=c["device"], seed=int(c["seed"])),
         tuning=_tuning(raw["tuning"]),
+        features=_features(raw["features"]),
     )
 
 
@@ -696,6 +734,7 @@ def validate(cfg: Config) -> None:
     errors += _deepar_errors(cfg.models.deepar)
     errors += _neuralprophet_errors(cfg.models.neuralprophet)
     errors += _tuning_errors(cfg)
+    errors += _features_errors(cfg)
     cb = cfg.combinations
     unknown_combos = set(cb.methods) - KNOWN_COMBINATIONS
     if unknown_combos:
