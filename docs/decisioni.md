@@ -299,17 +299,18 @@ Confermate dall'utente il 5 dicembre 2026.
 
 ### Incremento 33: selezione delle feature di NeuralProphet
 
-Intervista del 5 dicembre 2026. L'impostazione è `features` in `models.neuralprophet`.
+Intervista del 5 dicembre 2026, confermata dall'utente lo stesso giorno ("ok"). L'impostazione è
+`features` in `models.neuralprophet`.
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Ingresso | Ogni feature è un regressore ritardato di NeuralProphet (`add_lagged_regressor`) con la stessa storia dei rendimenti (`lookback_days`, 60 oggi): il modello legge i suoi ultimi 60 valori fino al giorno della previsione, come un canale in più in LSTM e GRU, e se il tuning cambia la storia le feature la seguono. Ogni feature si standardizza con media e deviazione del solo training, uguali per tutti i titoli (NeuralProphet di suo userebbe un'altra scala, tra minimo e 95° percentile). Un giorno conta solo se il rendimento e tutte le feature sono noti: un tratto di un titolo si spezza anche dove manca una feature | da confermare |
-| Rete delle feature | NeuralProphet passa le feature a una rete separata e somma la sua uscita a quella dell'AR-Net. La rete delle feature ha gli stessi strati dell'AR-Net (`ar_layers`): oggi lineare, e nel tuning un solo parametro invece di due | da confermare |
-| Ablazione | I cinque gruppi, ciascuno da solo contro la configurazione attuale di NeuralProphet, con `compare_variant.py`: prezzo, giorno, volumi, indice, relativo. Stesso metro di LSTM e GRU (IC su 2014, 2018 e 2021, rolling, orizzonte 5, semi 42, 43 e 44); una variante vince se supera l'attuale di più della deviazione tra i semi. Alla fine si provano insieme i vincenti | da confermare |
-| Scala per titolo | Non si prova: NeuralProphet standardizza la serie intera, non la singola finestra. L'unico equivalente sarebbe una scala per titolo calcolata sul training, che lascia senza previsioni i titoli quotati dopo il training | da confermare |
-| Ordine col tuning | Prima la selezione delle feature, poi la ricerca degli iperparametri di NeuralProphet con le feature scelte: accendere una feature cambia i parametri fissi della ricerca, che non è ancora partita | da confermare |
-| Interruttore | L'elenco `features` in `models.neuralprophet`, vuoto di default: il modello di oggi, con cache e risultati già salvati validi. Si accende solo con le feature vincenti e l'ok dell'utente. Non entra nello spazio del tuning | da confermare |
-| Strumento del confronto | `compare_variant.py` accetta tutti e cinque i modelli. Li costruisce con la funzione di `tune_model.py`, spostata in `src/forest/models/factory.py`, così le selezioni di DeepAR (incremento 34) e TFT (incremento 35) usano lo stesso script | da confermare |
+| Ingresso | Ogni feature è un regressore ritardato di NeuralProphet (`add_lagged_regressor`) con la stessa storia dei rendimenti (`lookback_days`, 60 oggi): il modello legge i suoi ultimi 60 valori fino al giorno della previsione, come un canale in più in LSTM e GRU, e se il tuning cambia la storia le feature la seguono. Ogni feature si standardizza con media e deviazione del solo training, uguali per tutti i titoli (NeuralProphet di suo userebbe un'altra scala, tra minimo e 95° percentile). Un giorno conta solo se il rendimento e tutte le feature sono noti: un tratto di un titolo si spezza anche dove manca una feature | confermata |
+| Rete delle feature | NeuralProphet passa le feature a una rete separata e somma la sua uscita a quella dell'AR-Net. La rete delle feature ha gli stessi strati dell'AR-Net (`ar_layers`): oggi lineare, e nel tuning un solo parametro invece di due | confermata |
+| Ablazione | I cinque gruppi, ciascuno da solo contro la configurazione attuale di NeuralProphet, con `compare_variant.py`: prezzo, giorno, volumi, indice, relativo. Stesso metro di LSTM e GRU (IC su 2014, 2018 e 2021, rolling, orizzonte 5, semi 42, 43 e 44); una variante vince se supera l'attuale di più della deviazione tra i semi. Alla fine si provano insieme i vincenti | confermata |
+| Scala per titolo | Non si prova: NeuralProphet standardizza la serie intera, non la singola finestra. L'unico equivalente sarebbe una scala per titolo calcolata sul training, che lascia senza previsioni i titoli quotati dopo il training | confermata |
+| Ordine col tuning | Prima la selezione delle feature, poi la ricerca degli iperparametri di NeuralProphet con le feature scelte: accendere una feature cambia i parametri fissi della ricerca, che non è ancora partita | confermata |
+| Interruttore | L'elenco `features` in `models.neuralprophet`, vuoto di default: il modello di oggi, con cache e risultati già salvati validi. Si accende solo con le feature vincenti e l'ok dell'utente. Non entra nello spazio del tuning | confermata |
+| Strumento del confronto | `compare_variant.py` accetta tutti e cinque i modelli. Li costruisce con la funzione di `tune_model.py`, spostata in `src/forest/models/factory.py`, così le selezioni di DeepAR (incremento 34) e TFT (incremento 35) usano lo stesso script | confermata |
 
 ## Calcolo e codice
 
