@@ -243,6 +243,11 @@ def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypa
     with pytest.raises(SystemExit, match="Orizzonti"):
         script.main()
 
+    assert 150 not in cfg.tuning.space["lstm"]["lookback_days"]
+    monkeypatch.setattr(sys, "argv", [*argv[:-1], "lookback_days=150"])  # outside the space
+    script.main()
+    assert (out / "lstm_summary_lookback-days-150.csv").exists()
+
 
 def test_neuralprophet_without_features_keeps_its_cache_keys(cfg):
     """Increment 33: the caches and tuning studies of NeuralProphet made before stay valid."""
