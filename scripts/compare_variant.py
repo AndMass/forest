@@ -1,10 +1,11 @@
-"""Compare an architecture variant of LSTM or GRU with the current configuration
-(increments 20-21), on the Mac.
+"""Compare a variant of a model with its current configuration (increments 20-21, LSTM and
+GRU; any model since increment 33), on the Mac.
 
 Usage:
     uv run python scripts/compare_variant.py --model lstm --set readout=attention
     uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5
     uv run python scripts/compare_variant.py --model lstm --set "features=[volatility,momentum]"
+    uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"
 
 The current configuration is models.<model> of configs/default.yaml; the variant is the
 same with the --set changes. Both are trained on the folds whose validation years are
@@ -33,9 +34,10 @@ import pandas as pd
 import yaml
 
 from forest.backtest.panel import build_panel
-from forest.config import RECURRENT_MODELS, load_config, result_settings, validate
+from forest.config import TUNABLE_MODELS, load_config, result_settings, validate
 from forest.data.prepare import load_development, load_development_benchmark
 from forest.device import select_device
+from forest.models.factory import make_forecaster
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR, renamed
 from forest.tuning import tuning_folds, validation_ic
 from forest.variants import CURRENT, run, summary
@@ -50,7 +52,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--model", choices=RECURRENT_MODELS, required=True)
+    parser.add_argument("--model", choices=TUNABLE_MODELS, required=True)
     parser.add_argument("--set", dest="changes", nargs="+", required=True, metavar="CHIAVE=VALORE")
     parser.add_argument("--horizons", nargs="+", type=int, default=None)
     args = parser.parse_args()
@@ -65,7 +67,6 @@ def main() -> None:
     validate(replace(cfg, models=replace(cfg.models, **{args.model: variant})))
     if result_settings(variant) == result_settings(base):
         sys.exit("La variante coincide con la configurazione attuale di default.yaml.")
-    from forest.models.recurrent import RecurrentForecaster
 
     device = select_device(base.device or cfg.compute.device)
     dev = load_development(PROCESSED_DIR, HOLDOUT_DIR)
@@ -99,10 +100,7 @@ def main() -> None:
     def evaluate(params, seed: int, fold, horizon: int) -> float:
         def make():
             networks = out / "networks" / key(params) / f"seed{seed}"  # joint_horizons only
-            horizons = cfg.target.horizons_days
-            return RecurrentForecaster(
-                params, args.model, device, seed, on_epoch, horizons, networks, cfg.features
-            )
+            return make_forecaster(args.model, params, cfg, device, seed, on_epoch, networks)
 
         return validation_ic(make, panel, fold, horizon)
 

@@ -33,6 +33,7 @@ from forest.backtest.panel import build_panel
 from forest.config import TUNABLE_MODELS, load_config, result_settings
 from forest.data.prepare import load_development, load_development_benchmark
 from forest.device import select_device
+from forest.models.factory import make_forecaster
 from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR, renamed
 from forest.tuning import rerun_seeds, search, summary, tuning_folds, validation_scores
 
@@ -69,33 +70,11 @@ def main() -> None:
             f"validazione {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
         )
 
-    def forecaster(params, seed: int):
-        if args.model == "neuralprophet":
-            from forest.models.neural_prophet import NeuralProphetForecaster
-
-            return NeuralProphetForecaster(params, device, seed, on_epoch)
-        if args.model == "deepar":  # one network for every horizon, as in run_model.py
-            from forest.models.deepar import DeepARForecaster
-
-            pred_len = cfg.target.max_horizon
-            return DeepARForecaster(params, pred_len, device, seed, on_epoch=on_epoch)
-        if args.model == "tft":  # the same
-            from forest.models.tft import TFTForecaster
-
-            pred_len = cfg.target.max_horizon
-            return TFTForecaster(params, pred_len, device, seed, on_epoch=on_epoch)
-        from forest.models.recurrent import RecurrentForecaster
-
-        horizons = cfg.target.horizons_days
-        return RecurrentForecaster(
-            params, args.model, device, seed, on_epoch, horizons, features=cfg.features
-        )
-
     def evaluate(params, seed: int) -> dict[int, float]:
         chosen = ", ".join(f"{k} {getattr(params, k)}" for k in space)
         progress(f"prova con seme {seed}: {chosen}")
         return validation_scores(
-            lambda: forecaster(params, seed),
+            lambda: make_forecaster(args.model, params, cfg, device, seed, on_epoch),
             panel,
             folds,
             tu.horizon_days,
