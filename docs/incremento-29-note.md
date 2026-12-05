@@ -113,8 +113,10 @@ Le stesse sei varianti, sul Mac il 5 dicembre 2026, poi la coppia dei vincenti:
 
 Lo schema è quello dell'LSTM: prezzo e volumi perdono, il relativo vince. Sul GRU vince anche il
 rendimento del FTSE MIB, che sull'LSTM pareggiava. La coppia supera il solo relativo di 0,0029,
-quanto la deviazione tra i semi: un margine al limite. `features: [relative_return,
-index_return]` è ora la configurazione attuale del GRU.
+quanto la deviazione tra i semi: un margine al limite. Per scelta dell'utente il GRU legge, come
+l'LSTM, il solo rendimento relativo: `features: [relative_return]`. Il margine della coppia è
+dentro il rumore, sull'LSTM l'indice pareggiava, e così il modello non dipende ogni sera anche
+dalla chiusura del FTSE MIB.
 
 Sul Mac, dopo la ricerca dell'LSTM:
 
