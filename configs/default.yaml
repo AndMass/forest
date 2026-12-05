@@ -38,19 +38,20 @@ models:
   global: true                  # un modello unico addestrato su tutti i titoli
   enabled: [lstm, gru, tft, deepar, neuralprophet]
   regime_filter: bocpd          # BOCPD usato solo come filtro sugli altri modelli
-  lstm:                         # incremento 5
-    lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
+  lstm:                         # incremento 5; dal 5 dicembre 2026 i valori della prova 10 del
+                                # tuning (incremento 19): IC 0,076 contro 0,071
+    lookback_days: 120          # rendimenti logaritmici degli ultimi 120 giorni in ingresso
     hidden_size: 64
-    num_layers: 2
-    dropout: 0.2
-    learning_rate: 0.001        # ottimizzatore Adam
+    num_layers: 1
+    dropout: 0.0                # con 1 strato il dropout non agisce comunque
+    learning_rate: 0.003        # ottimizzatore Adam
     batch_size: 1024
     loss: huber                 # meno sensibile ai rendimenti estremi della media dei quadrati
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     readout: attention          # incremento 20: last = la previsione parte dallo stato dell'ultimo
                                 # giorno; attention = dall'ultimo stato affiancato alla media
-                                # pesata degli stati dei 60 giorni. attention dal 4 dicembre 2026:
+                                # pesata degli stati della finestra. attention dal 4 dicembre 2026:
                                 # IC 0,062 contro 0,040 (docs/incremento-20-note.md)
     joint_horizons: false       # incremento 21: true = una rete per fold con un'uscita per ogni
                                 # orizzonte, addestrate insieme; false = una rete per orizzonte
@@ -66,7 +67,8 @@ models:
     input_scale: global         # incremento 29: global = una scala per tutti i titoli; window =
                                 # ogni finestra divisa per la deviazione dei suoi rendimenti
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
-  gru:                          # incremento 6: stessi valori dell'LSTM, cambia solo la cella
+  gru:                          # incremento 6: i valori di partenza dell'LSTM; il tuning non li
+                                # ha cambiati (5 dicembre 2026)
     lookback_days: 60
     hidden_size: 64
     num_layers: 2
