@@ -102,3 +102,19 @@ In `artifacts/tuning/<modello>/`, ogni file comincia con il nome del modello:
 Se la migliore supera l'attuale di meno della deviazione tra i semi, la differenza è
 probabilmente caso. I valori scelti vanno a mano in `models.<modello>` di `default.yaml`, poi si
 rifà il walk-forward completo con `scripts/run_model.py`, accanto ai risultati attuali.
+
+## Esiti
+
+IC medio sui semi 42, 43 e 44 negli anni 2014, 2018 e 2021, orizzonte 5 giorni.
+
+| Modello | Attuale | Migliore del tuning | Scelta |
+|---------|---------|---------------------|--------|
+| LSTM | 0,0710 (60 giorni, 2 strati) | 0,0764 (120 giorni, 1 strato da 64, lr 0,003) | adottata |
+| GRU | 0,0744 (60 giorni, 2 strati) | 0,0758 (stessi valori dell'LSTM) | resta l'attuale: sotto il rumore |
+
+- In entrambi le prove migliori usano 120 giorni di storia, le peggiori 20. Sull'LSTM 150 giorni
+  (0,0698) e 180 (0,0721, deviazione 0,0057) non migliorano rispetto a 120 (0,0757 rifatto con
+  `compare_variant.py`).
+- Con 1 strato il dropout non entra nella rete: prove con dropout diverso e gli altri valori
+  uguali sono la stessa rete. Sul GRU danno numeri identici; sull'LSTM 0,0764 e 0,0752, una
+  differenza dovuta solo al calcolo su MPS. Scarti di questo ordine non bastano per scegliere.
