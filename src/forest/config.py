@@ -39,7 +39,8 @@ KNOWN_DISTRIBUTIONS = {"normal", "student_t"}
 KNOWN_INPUT_SCALES = {"global", "window"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off,
 # then the DeepAR and TFT settings added for the tuning, with the value they had before
-# (increment 19), then the input features of LSTM and GRU (increment 29).
+# (increment 19), then the input features of LSTM and GRU (increment 29) and DeepAR
+# (increment 34).
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
 VARIANTS_OFF = {
@@ -161,6 +162,7 @@ class DeepARConfig:
     num_workers: int
     cell: str  # recurrent cell: lstm or gru
     distribution: str  # of the daily return: normal or student_t
+    features: tuple[str, ...]  # input features next to the returns (forest.features.NAMES)
     device: str | None = None  # None: use compute.device
 
 
@@ -464,6 +466,7 @@ def _deepar(raw: dict[str, Any]) -> DeepARConfig:
         num_workers=int(raw["num_workers"]),
         cell=raw["cell"],
         distribution=raw["distribution"],
+        features=tuple(raw["features"] or ()),
         device=raw.get("device"),
     )
 
@@ -484,6 +487,10 @@ def _deepar_errors(d: DeepARConfig) -> list[str]:
         errors.append(f"models.deepar.cell must be one of {sorted(KNOWN_DEEPAR_CELLS)}")
     if d.distribution not in KNOWN_DISTRIBUTIONS:
         errors.append(f"models.deepar.distribution must be one of {sorted(KNOWN_DISTRIBUTIONS)}")
+    from forest.features import NAMES  # imported here: forest.features reads this module
+
+    if not set(d.features) <= set(NAMES) or len(set(d.features)) != len(d.features):
+        errors.append(f"models.deepar.features: a list of distinct names among {list(NAMES)}")
     if d.device is not None and d.device not in KNOWN_DEVICES:
         errors.append(f"models.deepar.device must be null or one of {sorted(KNOWN_DEVICES)}")
     return errors

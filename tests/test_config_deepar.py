@@ -21,6 +21,8 @@ def cfg():
         {"device": "tpu"},
         {"cell": "rnn"},
         {"distribution": "laplace"},
+        {"features": ("nope",)},
+        {"features": ("momentum", "momentum")},
     ],
 )
 def test_bad_deepar_settings_are_rejected(cfg, change):
