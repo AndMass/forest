@@ -60,8 +60,9 @@ models:
                                 # ogni strato si somma alla sua uscita, poi LayerNorm
     bidirectional: false        # incremento 24: true = ogni strato legge la finestra anche
                                 # all'indietro; non si combina con residual
-    features: []                # incremento 29: feature in ingresso accanto ai rendimenti, nomi
-                                # in src/forest/features.py; [] = solo i rendimenti
+    features: [relative_return] # incremento 29: feature in ingresso accanto ai rendimenti, nomi
+                                # in src/forest/features.py; [] = solo i rendimenti. Il
+                                # rendimento relativo ha vinto l'ablazione (5 dicembre 2026)
     input_scale: global         # incremento 29: global = una scala per tutti i titoli; window =
                                 # ogni finestra divisa per la deviazione dei suoi rendimenti
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
@@ -80,7 +81,7 @@ models:
     head_hidden: 0              # come l'LSTM
     residual: false             # come l'LSTM
     bidirectional: false        # come l'LSTM
-    features: []                # come l'LSTM
+    features: []                # incremento 29: in attesa del confronto sul GRU
     input_scale: global         # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru

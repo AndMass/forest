@@ -88,7 +88,7 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Ingresso | Rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo | confermata |
+| Ingresso | Rendimenti logaritmici della chiusura aggiustata negli ultimi 60 giorni, senza identificativo del titolo. Dall'incremento 29 anche il rendimento relativo di ogni giorno (sezione delle feature in ingresso) | confermata |
 | Normalizzazione | Ingressi e obiettivo standardizzati con media e deviazione del solo training | confermata |
 | Obiettivo | Rendimento logaritmico da oggi alla chiusura tra h giorni; prezzo previsto = chiusura di oggi × exp(rendimento previsto) | confermata |
 | Reti | Una rete per orizzonte (1 e 5 giorni), una per fold | confermata |
@@ -282,6 +282,8 @@ Intervista del 4 dicembre 2026 dopo il filtro rapido, risposta dell'utente lo st
 | Ablazione | Sei varianti dell'LSTM, ciascuna confrontata con la configurazione attuale (lettura con l'attenzione) da `compare_variant.py`, nell'ordine: prezzo, giorno, volumi, scala per titolo, indice, relativo. La configurazione attuale è già in cache sul Mac. Il GRU prova solo i gruppi vincenti e la combinazione finale | confermata |
 | Scala per titolo | `input_scale: window`, come DeepAR: i rendimenti di ogni finestra e il suo obiettivo si dividono per la deviazione di quei rendimenti, la previsione si riporta alla scala del titolo e il log della deviazione entra come canale in più. `global`, il valore di default, è la rete di oggi | confermata |
 | Interruttori | L'elenco `features` (vuoto di default) e `input_scale` (`global` di default). Spenti restano fuori dalle chiavi dei risultati, così cache e studi del tuning restano validi. Non entrano nello spazio di ricerca del tuning | confermata |
+
+| Esito sull'LSTM | Ablazione sul Mac dell'utente il 5 dicembre 2026 (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44; IC medio e, tra parentesi, deviazione tra i semi). Attuale 0,0619 (0,0017); prezzo 0,0521 (0,0026), giorno 0,0602 (0,0009), volumi 0,0488 (0,0012), scala per finestra 0,0572 (0,0027), indice 0,0614 (0,0029), relativo 0,0710 (0,0013). Vince solo il rendimento relativo (+0,0091); giorno e indice pareggiano, gli altri perdono, e restano tutti spenti. La combinazione finale è il solo relativo: `features: [relative_return]` diventa la configurazione attuale dell'LSTM. La ricerca degli iperparametri dell'LSTM, ferma a 2 prove su 20, si rifà con la feature (utente, 5 dicembre 2026) | confermata |
 
 #### Scelte di dettaglio dell'incremento 29
 

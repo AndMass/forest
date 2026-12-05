@@ -56,3 +56,42 @@ Ogni comando stampa la tabella del confronto e la salva in
   acquistabile dopo 504 sedute.
 - I gruppi vincenti si provano poi insieme, e sul GRU; solo la combinazione scelta, con l'ok
   dell'utente, accende le feature in `default.yaml`.
+
+## Esito sull'LSTM
+
+Ablazione sul Mac del 5 dicembre 2026 (IC medio a 5 giorni sui semi 42, 43 e 44; tra parentesi
+la deviazione tra i semi):
+
+| Variante | IC | Guadagno | Esito |
+|----------|----|----------|-------|
+| attuale | 0,0619 (0,0017) | | |
+| prezzo: `volatility`, `momentum` | 0,0521 (0,0026) | −0,0098 | perde |
+| giorno: `range`, `gap`, `intraday` | 0,0602 (0,0009) | −0,0017 | pari |
+| volumi: `volume_ratio`, `turnover` | 0,0488 (0,0012) | −0,0131 | perde |
+| scala per finestra | 0,0572 (0,0027) | −0,0047 | perde |
+| indice: `index_return` | 0,0614 (0,0029) | −0,0005 | pari |
+| relativo: `relative_return` | 0,0710 (0,0013) | +0,0091 | vince |
+
+Vince solo il rendimento relativo, con un guadagno pari a cinque volte la deviazione tra i semi:
+dopo l'attenzione è il miglioramento più grande. L'IC confronta i titoli tra loro nello stesso
+giorno, e il rendimento relativo toglie il movimento comune del mercato lasciando quello proprio
+del titolo, sugli stessi campioni della rete attuale. Il rendimento del FTSE MIB da solo non
+aggiunge nulla. Momentum e volatilità peggiorano nonostante il filtro rapido: un'ipotesi, non
+verificata, è che valori quasi fermi ripetuti per 60 giorni aiutino la rete a imparare a memoria
+il training.
+
+Con un solo gruppo vincente la combinazione finale è il solo relativo: `features:
+[relative_return]` è ora la configurazione attuale dell'LSTM. Gli anni di validazione sono anche
+anni di test di altri fold, quindi il guadagno vero è probabilmente un po' più piccolo: il
+giudice finale resta l'holdout.
+
+Conseguenze sul Mac, dopo che le ablazioni del GRU sono finite:
+
+```bash
+git checkout main && git pull --ff-only
+mv artifacts/tuning/lstm artifacts/tuning/lstm_senza_feature   # la ricerca vecchia non riparte
+caffeinate -i uv run python scripts/tune_model.py --model lstm
+```
+
+`run_model.py --model lstm` salva le previsioni in una cache nuova e va rilanciato dopo la scelta
+degli iperparametri.
