@@ -333,6 +333,21 @@ Confermate dall'utente il 5 dicembre 2026.
 | Giorni senza una feature | In training un giorno entra nella serie di un titolo solo se rendimento e feature sono tutti noti: una feature mancante spezza la serie come un prezzo mancante, anche nei 5 giorni dell'obiettivo (pytorch-forecasting non accetta valori mancanti). In previsione servono rendimento e feature noti in tutti i giorni della finestra | confermata |
 | Standardizzazione | Ogni feature è standardizzata con media e deviazione delle righe di training, con lo scaler di pytorch-forecasting. I rendimenti restano divisi per la deviazione della propria finestra, come oggi | confermata |
 
+### Incremento 35: selezione delle feature del TFT
+
+Intervista del 5 dicembre 2026, confermata dall'utente lo stesso giorno ("proposte ok"). Le
+impostazioni sono `features` e `input_scale` in `models.tft`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Ordine col tuning | Prima la selezione delle feature, poi la ricerca degli iperparametri del TFT con le feature scelte: accendere una feature cambia i parametri fissi della ricerca, che non è ancora partita | confermata |
+| Ingresso | Ogni feature è una variabile in più dell'encoder accanto ai rendimenti, nota solo fino al giorno della previsione (`time_varying_unknown_reals`): la parte del TFT che guarda i 5 giorni previsti non la vede. La rete di selezione delle variabili del TFT la pesa come gli altri ingressi, quindi l'architettura non cambia. Ogni feature si standardizza con media e deviazione del solo training (lo scaler predefinito di pytorch-forecasting). Un campione serve solo se rendimento e feature sono noti per tutta la finestra: una feature mancante spezza la serie come una sospensione (tabelle comuni con DeepAR in `pf_data.py`, incremento 34) | confermata |
+| Scala per titolo | `input_scale: window`, come DeepAR: i rendimenti e l'obiettivo di ogni finestra si dividono per la deviazione standard dei rendimenti della finestra (senza togliere la media), log(deviazione / 2%) entra come ingresso e la previsione torna alla scala del titolo. Le feature restano standardizzate col training. `global`, il valore di default, è la rete di oggi | confermata |
+| Ablazione | Tutte e sei le varianti di LSTM e GRU, ciascuna da sola contro il TFT attuale con `compare_variant.py`, nell'ordine: relativo, indice, giorno, scala per titolo, prezzo, volumi. Prima quelle che hanno vinto o pareggiato su LSTM e GRU, così un'interruzione lascia già fatte le più promettenti. Stesso metro (IC su 2014, 2018 e 2021, rolling, orizzonte 5, semi 42, 43 e 44); una variante vince se supera l'attuale di più della deviazione tra i semi; alla fine si provano insieme i vincenti. Il TFT attuale e le sei varianti sono 63 reti, circa 10-11 ore sul Mac; saltare prezzo e volumi, che hanno perso su LSTM e GRU, avrebbe risparmiato 3-4 ore ma tolto al TFT la selezione propria su tutto il catalogo | confermata |
+| Pesi interni del TFT | La rete di selezione delle variabili non decide: i suoi pesi dicono quanto la rete usa una variabile, non se migliora la classifica. Decide l'ablazione | confermata |
+| Interruttori | L'elenco `features` (vuoto di default) e `input_scale` (`global` di default) in `models.tft`. Spenti restano fuori dalle chiavi dei risultati e dai parametri salvati con le reti, così cache e reti già addestrate restano valide. Si accendono solo con le feature vincenti e l'ok dell'utente. Non entrano nello spazio del tuning | confermata |
+| Coda sul Mac | Le ablazioni del TFT, le più lente, si lanciano per ultime: dopo le ricerche di LSTM e GRU e le ablazioni di NeuralProphet e DeepAR | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
