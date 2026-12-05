@@ -297,6 +297,24 @@ Confermate dall'utente il 5 dicembre 2026.
 | Giorni senza FTSE MIB | Un giorno di borsa senza l'indice (su Yahoo due nel 2006-2024: 31 dicembre 2015 e 27 settembre 2019) tiene il livello del giorno prima: rendimento zero quel giorno. Altrimenti `index_return` avrebbe un buco e ogni buco toglierebbe a tutti i titoli i campioni dei 60 giorni dopo | confermata |
 | Chiavi dei risultati | Con le feature accese entrano nella chiave dei risultati anche le finestre delle feature (`volatility_days`, `momentum_days`, `volume_days`): se cambiano, la rete si riaddestra invece di riusare risultati calcolati con finestre diverse | confermata |
 
+### Incremento 34: selezione delle feature di DeepAR
+
+Intervista del 5 dicembre 2026. L'impostazione è `features` in `models.deepar`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Come DeepAR legge le feature | Solo nei giorni della finestra, come LSTM e GRU, compreso il giorno t. DeepAR prevede un giorno alla volta e pytorch-forecasting vuole ogni ingresso della finestra anche nei giorni previsti, ma la sera di t le feature dei giorni dopo non si conoscono: le feature sono dichiarate note e la rete le riceve a zero (la media del training, "nessuna informazione") in tutti i giorni previsti, in training come in previsione. Scartate: DeepAR che prevede anche le feature come obiettivi in più (la perdita cambierebbe) e le feature spostate di un giorno che nei giorni previsti ripetono l'ultimo valore (valori che sembrano veri ma non lo sono) | da confermare |
+| Gruppi e ordine | I cinque gruppi del catalogo, ciascuno da solo contro la configurazione attuale con `compare_variant.py`, nell'ordine: relativo, indice, giorno, prezzo, volumi. Niente scala per titolo: DeepAR divide già ogni finestra per la sua deviazione | da confermare |
+| Riferimento | La configurazione attuale di DeepAR (60 giorni, 2 strati LSTM da 64, distribuzione normale), da addestrare una volta: per DeepAR non è in cache. La ricerca degli iperparametri di DeepAR, non ancora partita, si fa dopo con le feature scelte. Ogni variante sono 9 reti da circa 4-5 minuti sul Mac: circa 4-5 ore con il riferimento, più i vincenti insieme | da confermare |
+| Interruttore | L'elenco `features` in `models.deepar`, vuoto di default. Spento resta fuori dalle chiavi dei risultati e dai parametri salvati con le reti: reti, risultati e ricerche già salvati restano validi | da confermare |
+
+#### Scelte di dettaglio dell'incremento 34
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Giorni senza una feature | In training un giorno entra nella serie di un titolo solo se rendimento e feature sono tutti noti: una feature mancante spezza la serie come un prezzo mancante, anche nei 5 giorni dell'obiettivo (pytorch-forecasting non accetta valori mancanti). In previsione servono rendimento e feature noti in tutti i giorni della finestra | da confermare |
+| Standardizzazione | Ogni feature è standardizzata con media e deviazione delle righe di training, con lo scaler di pytorch-forecasting. I rendimenti restano divisi per la deviazione della propria finestra, come oggi | da confermare |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |

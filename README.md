@@ -76,7 +76,8 @@ Gli schemi delle reti, con dimensioni e parametri, sono in
 [docs/architetture.md](docs/architetture.md).
 Le feature in ingresso oltre ai rendimenti e il loro filtro rapido sono spiegati in
 [docs/incremento-27-note.md](docs/incremento-27-note.md); come LSTM e GRU le leggono, e le
-ablazioni da lanciare, in [docs/incremento-29-note.md](docs/incremento-29-note.md).
+ablazioni da lanciare, in [docs/incremento-29-note.md](docs/incremento-29-note.md); come le legge
+DeepAR in [docs/incremento-34-note.md](docs/incremento-34-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
@@ -173,5 +174,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 27 | Feature in ingresso: libreria delle feature e filtro rapido senza reti | completato |
 | 28 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | in revisione |
 | 29 | Feature in ingresso: LSTM e GRU a più canali e scala per titolo, con le ablazioni | completato: LSTM e GRU leggono anche il rendimento relativo |
+| 34 | Feature in ingresso: selezione propria di DeepAR | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
