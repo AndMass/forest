@@ -95,3 +95,33 @@ caffeinate -i uv run python scripts/tune_model.py --model lstm
 
 `run_model.py --model lstm` salva le previsioni in una cache nuova e va rilanciato dopo la scelta
 degli iperparametri.
+
+## Esito sul GRU
+
+Le stesse sei varianti, sul Mac il 5 dicembre 2026, poi la coppia dei vincenti:
+
+| Variante | IC | Guadagno | Esito |
+|----------|----|----------|-------|
+| attuale | 0,0631 (0,0025) | | |
+| prezzo: `volatility`, `momentum` | 0,0490 (0,0055) | −0,0141 | perde |
+| giorno: `range`, `gap`, `intraday` | 0,0662 (0,0039) | +0,0031 | pari |
+| volumi: `volume_ratio`, `turnover` | 0,0558 (0,0035) | −0,0073 | perde |
+| scala per finestra | 0,0609 (0,0043) | −0,0022 | pari |
+| indice: `index_return` | 0,0728 (0,0027) | +0,0097 | vince |
+| relativo: `relative_return` | 0,0744 (0,0014) | +0,0113 | vince |
+| relativo e indice | 0,0773 (0,0029) | +0,0142 | vince |
+
+Lo schema è quello dell'LSTM: prezzo e volumi perdono, il relativo vince. Sul GRU vince anche il
+rendimento del FTSE MIB, che sull'LSTM pareggiava. La coppia supera il solo relativo di 0,0029,
+quanto la deviazione tra i semi: un margine al limite. `features: [relative_return,
+index_return]` è ora la configurazione attuale del GRU.
+
+Sul Mac, dopo la ricerca dell'LSTM:
+
+```bash
+git checkout main && git pull --ff-only
+caffeinate -i uv run python scripts/tune_model.py --model gru
+```
+
+Se esiste già `artifacts/tuning/gru` da una ricerca senza feature, spostala prima, come per
+l'LSTM.

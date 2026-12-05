@@ -81,7 +81,8 @@ models:
     head_hidden: 0              # come l'LSTM
     residual: false             # come l'LSTM
     bidirectional: false        # come l'LSTM
-    features: []                # incremento 29: in attesa del confronto sul GRU
+    features: [relative_return, index_return]  # incremento 29: sul GRU vincono il rendimento
+                                # relativo e quello del FTSE MIB, anche insieme (5 dicembre 2026)
     input_scale: global         # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
