@@ -93,6 +93,8 @@ def test_unknown_lstm_device_is_rejected(cfg):
         ({"ar_layers": (32, 0)}, "ar_layers"),
         ({"newer_samples_weight": 0.5}, "newer_samples_weight"),
         ({"device": "tpu"}, "device"),
+        ({"features": ("volumes",)}, "models.neuralprophet.features"),
+        ({"features": ("gap", "gap")}, "models.neuralprophet.features"),
     ],
 )
 def test_bad_neuralprophet_settings_are_rejected(cfg, change, message):

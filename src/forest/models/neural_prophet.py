@@ -10,6 +10,12 @@ Trend and seasonality are off: the calendar is made of trading sessions (see
 The returns are standardized with one mean and one deviation computed on the training
 samples (global normalization), so a stock listed after training still gets forecasts.
 The validation year decides when to stop (early stopping) and which epoch to keep.
+
+With `features` (increment 33) the model also reads input features (forest.features) as
+lagged regressors: the same `lookback_days` days of each, standardized one by one on the
+training samples. NeuralProphet feeds them to a network of their own, with the layers of
+the AR-Net, and adds its output to the AR-Net's. A day counts only if the return and every
+feature are known, so a stretch of a stock is cut where a feature is missing too.
 """
 
 from __future__ import annotations
@@ -30,7 +36,8 @@ from neuralprophet.logger import MetricsLogger
 
 from forest.backtest.folds import Fold
 from forest.backtest.panel import Panel
-from forest.config import NeuralProphetConfig
+from forest.config import FeaturesConfig, NeuralProphetConfig
+from forest.features import feature
 from forest.models.segments import (
     prediction_runs,
     sample_count,
@@ -89,10 +96,14 @@ class NeuralProphetForecaster:
         device: str = "cpu",
         seed: int = 42,
         on_epoch: Callable[[dict], None] | None = None,
+        features: FeaturesConfig | None = None,
     ):
         if device not in ACCELERATORS:
             raise ValueError(f"neuralprophet: unknown device {device!r}")
+        if params.features and features is None:
+            raise ValueError("neuralprophet: input features need the features settings")
         self.params = params
+        self.features = features
         self.device = device
         self.seed = seed
         self.on_epoch = on_epoch
@@ -112,6 +123,7 @@ class NeuralProphetForecaster:
             n_lags=p.lookback_days,
             n_forecasts=horizon,
             ar_layers=list(p.ar_layers),
+            lagged_reg_layers=list(p.ar_layers),  # the network of the features, if any
             learning_rate=p.learning_rate,
             epochs=p.max_epochs,
             batch_size=p.batch_size,
@@ -126,19 +138,33 @@ class NeuralProphetForecaster:
             trainer_config={"default_root_dir": self._workdir.name, "callbacks": callbacks},
         )
         model.metrics_logger = MetricsLogger(save_dir=self._workdir.name)
+        if p.features:  # n_lags "auto": the lookback of the returns
+            model.add_lagged_regressor(list(p.features), normalize="standardize")
         return model
+
+    def _inputs(self, history: Panel) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+        """Daily log returns and input features, dates x tickers. A return is left unknown
+        where a feature is, so that a stretch of known returns has every feature too."""
+        returns = log_returns(history.adj_close)
+        features = {
+            name: feature(history, name, self.features).to_numpy(float)
+            for name in self.params.features
+        }
+        for values in features.values():
+            returns = np.where(np.isfinite(values), returns, np.nan)
+        return returns, features
 
     # -- training -------------------------------------------------------------------------
     def fit(self, history: Panel, fold: Fold, horizon: int) -> None:
         p = self.params
         _quiet()
-        returns = log_returns(history.adj_close)
+        returns, features = self._inputs(history)
         tickers = history.tickers
         loc = history.dates.get_loc
-        args = (p.lookback_days, horizon)
+        args = (p.lookback_days, horizon, features)
         train = training_frame(returns, tickers, loc(fold.train_start), loc(fold.train_end), *args)
         val = training_frame(returns, tickers, loc(fold.val_start), loc(fold.val_end), *args)
-        n_train, n_val = sample_count(train, *args), sample_count(val, *args)
+        n_train, n_val = (sample_count(f, p.lookback_days, horizon) for f in (train, val))
         if n_train == 0:
             raise ValueError(f"{self.name}: no training samples for {fold.test_year}")
 
@@ -195,7 +221,7 @@ class NeuralProphetForecaster:
             raise ValueError(f"{self.name}: trained for horizon {self.horizon}, not {horizon}")
         _quiet()
         adj = history.adj_close
-        returns = log_returns(adj)
+        returns, features = self._inputs(history)
         rows = adj.index.get_indexer(dates)
         if (rows < 0).any():
             raise ValueError(f"{self.name}: some dates are not in the history")
@@ -204,8 +230,11 @@ class NeuralProphetForecaster:
         for col, first, values in prediction_runs(returns, rows, self.params.lookback_days):
             # `horizon` unknown sessions after the last return, so that the last session in the
             # stretch gets its forecast too (NeuralProphet's own extension drops it)
-            y = np.concatenate([values, np.full(horizon, np.nan)])
+            tail = np.full(horizon, np.nan)
+            y = np.concatenate([values, tail])
             df = pd.DataFrame({"ds": session_stamps(first + np.arange(len(y))), "y": y})
+            for name, v in features.items():  # unknown after the last return, like y
+                df[name] = np.concatenate([v[first : first + len(values), col], tail])
             raw = self.model.predict(df, decompose=False, raw=True, auto_extend=False)
             # a raw row is dated with the first forecast session: the forecast is made at the
             # session before, with the returns up to it

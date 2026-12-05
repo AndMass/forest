@@ -67,14 +67,16 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         params = cfg.models.deepar
         device = select_device(device or params.device or cfg.compute.device)
         horizon = cfg.target.max_horizon  # one network predicts every horizon up to this
-        return params, device, DeepARFactory(params, horizon, device, cfg.compute.seed, on_epoch)
+        seed = cfg.compute.seed
+        factory = DeepARFactory(params, horizon, device, seed, on_epoch, features=cfg.features)
+        return params, device, factory
     if model == "neuralprophet":
         from forest.models.neural_prophet import NeuralProphetForecaster
 
         params = cfg.models.neuralprophet
         device = select_device(device or params.device or cfg.compute.device)
-        seed = cfg.compute.seed
-        return params, device, lambda: NeuralProphetForecaster(params, device, seed, on_epoch)
+        seed, fe = cfg.compute.seed, cfg.features
+        return params, device, lambda: NeuralProphetForecaster(params, device, seed, on_epoch, fe)
     raise ValueError(f"unknown model {model}")
 
 

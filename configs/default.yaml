@@ -81,7 +81,8 @@ models:
     head_hidden: 0              # come l'LSTM
     residual: false             # come l'LSTM
     bidirectional: false        # come l'LSTM
-    features: []                # incremento 29: in attesa del confronto sul GRU
+    features: [relative_return] # incremento 29: come l'LSTM (5 dicembre 2026); sul GRU vinceva
+                                # anche index_return, lasciato spento per scelta dell'utente
     input_scale: global         # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
@@ -120,6 +121,9 @@ models:
     cell: lstm                  # incremento 19: cella ricorrente, lstm o gru
     distribution: normal        # incremento 19: distribuzione del rendimento giornaliero, normal o
                                 # student_t (code più pesanti: i rendimenti estremi pesano meno)
+    features: []                # incremento 34: feature in ingresso accanto ai rendimenti, nomi in
+                                # src/forest/features.py; [] = solo i rendimenti. Entrano nei giorni
+                                # della finestra; nei giorni previsti la rete le riceve a zero
     device: mps                # null = compute.device; misura con scripts/benchmark_deepar.py
   neuralprophet:                # incremento 9: AR-Net globale sui rendimenti, sedute numerate in
                                 # fila, senza trend né stagionalità
@@ -131,6 +135,8 @@ models:
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti; si tiene la migliore
     newer_samples_weight: 1.0   # 1 = campioni vecchi e recenti pesano uguale (NeuralProphet: 2)
+    features: []                # incremento 33: feature come regressori ritardati, con la storia
+                                # dei rendimenti e gli strati di ar_layers; [] = solo i rendimenti
     device: cpu                 # modello piccolo: il tempo va nella preparazione dei dati in
                                 # Python, non nei calcoli. Per provare la GPU: --device mps
 

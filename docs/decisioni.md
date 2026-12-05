@@ -284,6 +284,7 @@ Intervista del 4 dicembre 2026 dopo il filtro rapido, risposta dell'utente lo st
 | Interruttori | L'elenco `features` (vuoto di default) e `input_scale` (`global` di default). Spenti restano fuori dalle chiavi dei risultati, così cache e studi del tuning restano validi. Non entrano nello spazio di ricerca del tuning | confermata |
 
 | Esito sull'LSTM | Ablazione sul Mac dell'utente il 5 dicembre 2026 (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5, semi 42-44; IC medio e, tra parentesi, deviazione tra i semi). Attuale 0,0619 (0,0017); prezzo 0,0521 (0,0026), giorno 0,0602 (0,0009), volumi 0,0488 (0,0012), scala per finestra 0,0572 (0,0027), indice 0,0614 (0,0029), relativo 0,0710 (0,0013). Vince solo il rendimento relativo (+0,0091); giorno e indice pareggiano, gli altri perdono, e restano tutti spenti. La combinazione finale è il solo relativo: `features: [relative_return]` diventa la configurazione attuale dell'LSTM. La ricerca degli iperparametri dell'LSTM, ferma a 2 prove su 20, si rifà con la feature (utente, 5 dicembre 2026) | confermata |
+| Esito sul GRU | Ablazione sul Mac dell'utente il 5 dicembre 2026, tutte e sei le varianti come sull'LSTM (stessi anni, finestra, orizzonte e semi). Attuale 0,0631 (0,0025); prezzo 0,0490 (0,0055), giorno 0,0662 (0,0039), volumi 0,0558 (0,0035), scala per finestra 0,0609 (0,0043), indice 0,0728 (0,0027), relativo 0,0744 (0,0014). Vincono il relativo (+0,0113) e l'indice (+0,0097), che sull'LSTM pareggiava; giorno e scala pareggiano, prezzo e volumi perdono. Insieme, relativo e indice fanno 0,0773 (0,0029): +0,0142 sull'attuale e +0,0029 sul solo relativo, appena sopra la deviazione tra i semi. Il margine della coppia sul solo relativo è al limite del rumore e sull'LSTM l'indice pareggiava: per scelta dell'utente il GRU legge, come l'LSTM, il solo rendimento relativo, `features: [relative_return]`. La ricerca degli iperparametri del GRU si fa con questa feature (utente, 5 dicembre 2026) | confermata |
 
 #### Scelte di dettaglio dell'incremento 29
 
@@ -295,6 +296,42 @@ Confermate dall'utente il 5 dicembre 2026.
 | Cosa si scala per finestra | Solo i rendimenti e l'obiettivo. Le feature hanno la loro standardizzazione canale per canale col training; la rete le mette in relazione con la scala grazie al canale della deviazione | confermata |
 | Giorni senza FTSE MIB | Un giorno di borsa senza l'indice (su Yahoo due nel 2006-2024: 31 dicembre 2015 e 27 settembre 2019) tiene il livello del giorno prima: rendimento zero quel giorno. Altrimenti `index_return` avrebbe un buco e ogni buco toglierebbe a tutti i titoli i campioni dei 60 giorni dopo | confermata |
 | Chiavi dei risultati | Con le feature accese entrano nella chiave dei risultati anche le finestre delle feature (`volatility_days`, `momentum_days`, `volume_days`): se cambiano, la rete si riaddestra invece di riusare risultati calcolati con finestre diverse | confermata |
+
+### Incremento 33: selezione delle feature di NeuralProphet
+
+Intervista del 5 dicembre 2026, confermata dall'utente lo stesso giorno ("ok"). L'impostazione è
+`features` in `models.neuralprophet`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Ingresso | Ogni feature è un regressore ritardato di NeuralProphet (`add_lagged_regressor`) con la stessa storia dei rendimenti (`lookback_days`, 60 oggi): il modello legge i suoi ultimi 60 valori fino al giorno della previsione, come un canale in più in LSTM e GRU, e se il tuning cambia la storia le feature la seguono. Ogni feature si standardizza con media e deviazione del solo training, uguali per tutti i titoli (NeuralProphet di suo userebbe un'altra scala, tra minimo e 95° percentile). Un giorno conta solo se il rendimento e tutte le feature sono noti: un tratto di un titolo si spezza anche dove manca una feature | confermata |
+| Rete delle feature | NeuralProphet passa le feature a una rete separata e somma la sua uscita a quella dell'AR-Net. La rete delle feature ha gli stessi strati dell'AR-Net (`ar_layers`): oggi lineare, e nel tuning un solo parametro invece di due | confermata |
+| Ablazione | I cinque gruppi, ciascuno da solo contro la configurazione attuale di NeuralProphet, con `compare_variant.py`: prezzo, giorno, volumi, indice, relativo. Stesso metro di LSTM e GRU (IC su 2014, 2018 e 2021, rolling, orizzonte 5, semi 42, 43 e 44); una variante vince se supera l'attuale di più della deviazione tra i semi. Alla fine si provano insieme i vincenti | confermata |
+| Scala per titolo | Non si prova: NeuralProphet standardizza la serie intera, non la singola finestra. L'unico equivalente sarebbe una scala per titolo calcolata sul training, che lascia senza previsioni i titoli quotati dopo il training | confermata |
+| Ordine col tuning | Prima la selezione delle feature, poi la ricerca degli iperparametri di NeuralProphet con le feature scelte: accendere una feature cambia i parametri fissi della ricerca, che non è ancora partita | confermata |
+| Interruttore | L'elenco `features` in `models.neuralprophet`, vuoto di default: il modello di oggi, con cache e risultati già salvati validi. Si accende solo con le feature vincenti e l'ok dell'utente. Non entra nello spazio del tuning | confermata |
+| Strumento del confronto | `compare_variant.py` accetta tutti e cinque i modelli. Li costruisce con la funzione di `tune_model.py`, spostata in `src/forest/models/factory.py`, così le selezioni di DeepAR (incremento 34) e TFT (incremento 35) usano lo stesso script | confermata |
+
+### Incremento 34: selezione delle feature di DeepAR
+
+Intervista del 5 dicembre 2026, confermata dall'utente lo stesso giorno (proposta A per
+l'ingresso). L'impostazione è `features` in `models.deepar`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Come DeepAR legge le feature | Solo nei giorni della finestra, come LSTM e GRU, compreso il giorno t. DeepAR prevede un giorno alla volta e pytorch-forecasting vuole ogni ingresso della finestra anche nei giorni previsti, ma la sera di t le feature dei giorni dopo non si conoscono: le feature sono dichiarate note e la rete le riceve a zero (la media del training, "nessuna informazione") in tutti i giorni previsti, in training come in previsione. Scartate: DeepAR che prevede anche le feature come obiettivi in più (la perdita cambierebbe) e le feature spostate di un giorno che nei giorni previsti ripetono l'ultimo valore (valori che sembrano veri ma non lo sono) | confermata |
+| Gruppi e ordine | I cinque gruppi del catalogo, ciascuno da solo contro la configurazione attuale con `compare_variant.py`, nell'ordine: relativo, indice, giorno, prezzo, volumi. Niente scala per titolo: DeepAR divide già ogni finestra per la sua deviazione | confermata |
+| Riferimento | La configurazione attuale di DeepAR (60 giorni, 2 strati LSTM da 64, distribuzione normale), da addestrare una volta: per DeepAR non è in cache. La ricerca degli iperparametri di DeepAR, non ancora partita, si fa dopo con le feature scelte. Ogni variante sono 9 reti da circa 4-5 minuti sul Mac: circa 4-5 ore con il riferimento, più i vincenti insieme | confermata |
+| Interruttore | L'elenco `features` in `models.deepar`, vuoto di default. Spento resta fuori dalle chiavi dei risultati e dai parametri salvati con le reti: reti, risultati e ricerche già salvati restano validi | confermata |
+
+#### Scelte di dettaglio dell'incremento 34
+
+Confermate dall'utente il 5 dicembre 2026.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Giorni senza una feature | In training un giorno entra nella serie di un titolo solo se rendimento e feature sono tutti noti: una feature mancante spezza la serie come un prezzo mancante, anche nei 5 giorni dell'obiettivo (pytorch-forecasting non accetta valori mancanti). In previsione servono rendimento e feature noti in tutti i giorni della finestra | confermata |
+| Standardizzazione | Ogni feature è standardizzata con media e deviazione delle righe di training, con lo scaler di pytorch-forecasting. I rendimenti restano divisi per la deviazione della propria finestra, come oggi | confermata |
 
 ## Calcolo e codice
 

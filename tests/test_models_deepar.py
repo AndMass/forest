@@ -173,10 +173,11 @@ def test_network_with_other_settings_is_not_reused(model, panel, fold, network_d
 
 
 def test_networks_saved_before_cell_and_distribution_stay_valid(model, network_dir):
-    """With lstm and normal the saved settings are those of the networks saved before the
-    two settings existed: every field of the configuration but these two."""
+    """With lstm, normal and no features the saved settings are those of the networks saved
+    before the three settings existed: every field of the configuration but these three."""
     log = json.loads(next(network_dir.glob("*.json")).read_text())
-    assert set(log["params"]) == {f.name for f in fields(DeepARConfig)} - {"cell", "distribution"}
+    added = {"cell", "distribution", "features"}
+    assert set(log["params"]) == {f.name for f in fields(DeepARConfig)} - added
 
 
 def test_student_t_loss_is_the_likelihood_of_the_scaled_t():
@@ -255,3 +256,121 @@ def test_windows_scaled_by_their_own_volatility():
         torch.testing.assert_close(x["x_cont"][:, i_ret], raw / std)
         assert x["x_cont"][0, i_vol].item() == pytest.approx(log_vol(std.item()), rel=1e-5)
         assert x["target_scale"][1] == pytest.approx(std.item(), rel=1e-5)
+
+
+# -- input features (increment 34) ---------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def fe():
+    """Short feature windows, as for LSTM and GRU."""
+    return replace(load_config().features, volatility_days=5, momentum_days=20, volume_days=5)
+
+
+@pytest.fixture(scope="module")
+def intraday_panel():
+    """Tomorrow's return follows today's move from open to close, which the returns do not
+    show."""
+    rng = np.random.default_rng(0)
+    dates = pd.bdate_range("2020-01-01", "2022-12-30")
+    move = rng.normal(0, 0.01, (len(dates), 6))
+    r = np.zeros_like(move)
+    r[1:] = 0.5 * move[:-1] + rng.normal(0, 0.002, (len(dates) - 1, 6))
+    close = pd.DataFrame(10 * np.exp(r.cumsum(0)), index=dates, columns=[f"S{i}" for i in range(6)])
+    zeros = pd.DataFrame(0.0, index=dates, columns=close.columns)
+    return Panel(
+        open=close * np.exp(-move),
+        close=close,
+        adj_close=close,
+        dividends=zeros,
+        tradable=close > 0,
+    )
+
+
+def fitted_with(features, panel, fold, fe):
+    """Enough training to learn the signal: 15 epochs of small batches, a larger step."""
+    changes = {"max_epochs": 15, "patience": 15, "batch_size": 64, "learning_rate": 0.01}
+    params = replace(small_params(), features=features, **changes)
+    m = DeepARForecaster(params, PRED_LEN, "cpu", seed=42, features=fe)
+    m.fit(panel.until(fold.fit_until), fold, 1)
+    return m
+
+
+@pytest.fixture(scope="module")
+def intraday_model(intraday_panel, fold, fe):
+    return fitted_with(("intraday", "relative_return"), intraday_panel, fold, fe)
+
+
+def test_input_feature_carries_its_signal(intraday_model, intraday_panel, fold, fe):
+    """Only the network that reads the intraday feature can predict tomorrow: the feature of
+    day t reaches the forecast even if the forecast days get it as zero."""
+    close = intraday_panel.close
+    test = intraday_panel.dates[intraday_panel.dates >= fold.test_start]
+    move = np.log(close / intraday_panel.open).loc[test].to_numpy().ravel()
+
+    def corr(model):
+        pred = np.log(model.predict(intraday_panel, test, 1) / close.loc[test])
+        return np.corrcoef(pred.to_numpy().ravel(), move)[0, 1]
+
+    assert corr(intraday_model) > 0.9
+    plain = fitted_with((), intraday_panel, fold, fe)
+    assert abs(corr(plain)) < 0.2
+
+
+def feature_batch(model, panel, fold, fe):
+    test = panel.dates[panel.dates >= fold.test_start][:30]
+    rows = pf_data.prediction_frame(
+        panel.adj_close, test, 10, PRED_LEN, model.feature_tables(panel)
+    )
+    ds = TimeSeriesDataSet.from_parameters(
+        model.net.dataset_parameters,
+        rows[model.columns],
+        predict=True,
+        stop_randomization=True,
+        min_prediction_idx=None,
+    )
+    x, _ = next(iter(ds.to_dataloader(train=False, batch_size=1000)))
+    return x
+
+
+def test_forecast_days_never_read_the_features(intraday_model, intraday_panel, fold, fe):
+    """In training as in prediction: whatever the features of the forecast days, the output
+    does not change; the features of the window do change it."""
+    net = intraday_model.net.eval()
+    x = feature_batch(intraday_model, intraday_panel, fold, fe)
+    where = [net.hparams.x_reals.index(n) for n in ("intraday", "relative_return")]
+    noisy = {k: v.clone() for k, v in x.items() if torch.is_tensor(v)}
+    noisy = {**x, **noisy}
+    noisy["decoder_cont"][..., where] = torch.randn_like(noisy["decoder_cont"][..., where])
+    with torch.no_grad():
+        torch.testing.assert_close(net(noisy)["prediction"], net(x)["prediction"])
+        torch.testing.assert_close(net.mean_path(noisy), net.mean_path(x))
+        noisy["encoder_cont"][..., where] += 1.0
+        assert not torch.allclose(net.mean_path(noisy), net.mean_path(x))
+
+
+def test_no_lookahead_with_input_features(intraday_model, intraday_panel, fold):
+    test = intraday_panel.dates[intraday_panel.dates >= fold.test_start]
+    check_no_lookahead(intraday_model, intraday_panel, list(test[[0, 40, 200]]), PRED_LEN)
+
+
+def test_network_with_features_is_saved_and_reused(intraday_panel, fold, fe, tmp_path):
+    params = replace(small_params(), features=("intraday",), max_epochs=1)
+    first = DeepARForecaster(params, PRED_LEN, "cpu", 42, network_dir=tmp_path, features=fe)
+    first.fit(intraday_panel.until(fold.fit_until), fold, 1)
+    log = json.loads(next(tmp_path.glob("*.json")).read_text())
+    assert log["params"]["features"] == ["intraday"] and "feature_windows" in log["params"]
+    again = DeepARForecaster(params, PRED_LEN, "cpu", 42, network_dir=tmp_path, features=fe)
+    again.fit(intraday_panel.until(fold.fit_until), fold, 5)
+    assert again.training_log["reused_network"] is True
+    test = intraday_panel.dates[intraday_panel.dates >= fold.test_start][:10]
+    pd.testing.assert_frame_equal(
+        again.predict(intraday_panel, test, 5), first.predict(intraday_panel, test, 5)
+    )
+    plain = DeepARForecaster(replace(params, features=()), PRED_LEN, "cpu", 42, features=fe)
+    assert plain._load(next(tmp_path.glob("*.pt"))) is False
+
+
+def test_input_features_need_their_settings():
+    with pytest.raises(ValueError, match="features settings"):
+        DeepARForecaster(replace(small_params(), features=("momentum",)), PRED_LEN)

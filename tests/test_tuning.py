@@ -304,8 +304,8 @@ def fake_recurrent(monkeypatch):
         sys.modules,
         "forest.models.recurrent",
         types.SimpleNamespace(
-            RecurrentForecaster=lambda params, cell, device, seed, on_epoch, horizons, features: (
-                FakeNet(params, on_epoch)
+            RecurrentForecaster=lambda params, cell, device, seed, on_epoch, horizons, *_: FakeNet(
+                params, on_epoch
             )
         ),
     )
@@ -345,7 +345,7 @@ def test_tune_model_script_runs_neuralprophet(cfg, random_panel, tmp_path, monke
     panel, _ = random_panel
     seen = []
 
-    def fake_neuralprophet(params, device, seed, on_epoch):
+    def fake_neuralprophet(params, device, seed, on_epoch, features):
         seen.append((params.ar_layers, device))
         return FakeNet(params, on_epoch)
 
@@ -368,7 +368,8 @@ def test_tune_model_script_runs_deepar(cfg, random_panel, tmp_path, monkeypatch)
     panel, _ = random_panel
     seen = []
 
-    def fake_deepar(params, pred_len, device, seed, on_epoch):
+    def fake_deepar(params, pred_len, device, seed, on_epoch, features):
+        assert features == cfg.features
         seen.append((params.cell, params.distribution, pred_len))
         return FakeNet(params, on_epoch)
 

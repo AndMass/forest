@@ -132,6 +132,7 @@ uv run python scripts/compare_variant.py --model lstm --set readout=attention  #
 uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5  # anche sull'orizzonte a 1 giorno
 uv run python scripts/screen_features.py             # filtro rapido delle feature, senza reti
 uv run python scripts/compare_variant.py --model lstm --set "features=[volatility,momentum]"  # feature in ingresso contro l'attuale
+uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"  # lo stesso per gli altri modelli
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
 uv run python scripts/live.py replay --start 2022-01-03 --end 2024-12-18  # pipeline di trading simulata
