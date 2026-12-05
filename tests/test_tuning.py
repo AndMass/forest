@@ -391,7 +391,7 @@ def test_tune_model_script_runs_tft(cfg, random_panel, tmp_path, monkeypatch):
     panel, _ = random_panel
     seen = []
 
-    def fake_tft(params, pred_len, device, seed, on_epoch):
+    def fake_tft(params, pred_len, device, seed, on_epoch, features):
         seen.append((params.lstm_layers, pred_len))
         return FakeNet(params, on_epoch)
 

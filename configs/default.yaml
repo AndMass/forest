@@ -103,6 +103,10 @@ models:
     max_epochs: 30
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
+    features: []                # incremento 35: feature in ingresso nell'encoder accanto ai
+                                # rendimenti, nomi in src/forest/features.py; [] = solo i rendimenti
+    input_scale: global         # incremento 35: global = una scala per tutti i titoli; window =
+                                # ogni finestra divisa per la deviazione dei suoi rendimenti, come DeepAR
     device: mps                # null = compute.device; misura con scripts/benchmark_tft.py
   deepar:                       # incremento 8, DeepAR di pytorch-forecasting
     lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
