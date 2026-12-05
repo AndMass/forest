@@ -16,7 +16,7 @@ flowchart TB
     dev["Dati di sviluppo fino al 2024, puliti<br/>dal 2025 holdout sigillato"]
     ret["Rendimenti logaritmici giornalieri<br/>della chiusura aggiustata"]
     subgraph mod["Modelli di previsione, riaddestrati ogni anno (walk-forward)"]
-        lstm["LSTM<br/>50.626 parametri"]
+        lstm["LSTM<br/>50.882 parametri"]
         gru["GRU<br/>38.018 parametri"]
         tft["TFT<br/>56.225 parametri"]
         dar["DeepAR<br/>51.074 parametri"]
@@ -38,17 +38,18 @@ flowchart TB
 ## LSTM e GRU
 
 LSTM e GRU hanno la stessa struttura (incrementi 5 e 6, attenzione dall'incremento 20) e
-cambiano solo nella cella dei due strati ricorrenti. Sono modelli globali, addestrati su tutti i
+cambiano nella cella dei due strati ricorrenti e, dall'incremento 29, nell'ingresso: l'LSTM legge
+anche il rendimento relativo. Sono modelli globali, addestrati su tutti i
 titoli insieme, con una rete per fold e per orizzonte (1 e 5 giorni), tutte uguali.
 
 ### LSTM
 
-Ogni giorno la cella aggiorna due stati, quello nascosto e quello di cella, con quattro porte (ingresso, dimenticanza, candidato e uscita); l'attenzione e l'uscita leggono lo stato nascosto. Totale: 50.626 parametri.
+Ogni giorno la cella aggiorna due stati, quello nascosto e quello di cella, con quattro porte (ingresso, dimenticanza, candidato e uscita); l'attenzione e l'uscita leggono lo stato nascosto. Totale: 50.882 parametri.
 
 ```mermaid
 flowchart TB
-    x["Ingresso<br/>ultimi 60 rendimenti logaritmici giornalieri del titolo,<br/>standardizzati con media e deviazione del training<br/>60 × 1"]
-    r1["Strato LSTM 1, 64 unità<br/>60 × 64<br/>17.152 parametri"]
+    x["Ingresso, ultimi 60 giorni<br/>rendimento logaritmico del titolo e rendimento relativo<br/>(meno la media dei titoli dello stesso giorno),<br/>ciascuno standardizzato con media e deviazione del training<br/>60 × 2"]
+    r1["Strato LSTM 1, 64 unità<br/>60 × 64<br/>17.408 parametri"]
     r2["Strato LSTM 2, 64 unità<br/>60 × 64<br/>33.280 parametri"]
     last["Stato dell'ultimo giorno<br/>64"]
     subgraph att["Lettura ad attenzione"]
