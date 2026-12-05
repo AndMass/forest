@@ -40,7 +40,7 @@ KNOWN_INPUT_SCALES = {"global", "window"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off,
 # then the DeepAR and TFT settings added for the tuning, with the value they had before
 # (increment 19), then the input features of LSTM and GRU (increment 29), NeuralProphet
-# (increment 33) and DeepAR (increment 34).
+# (increment 33), DeepAR (increment 34) and TFT (increment 35).
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
 VARIANTS_OFF = {
@@ -144,6 +144,8 @@ class TFTConfig:
     max_epochs: int
     patience: int
     num_workers: int
+    features: tuple[str, ...]  # input features next to the returns (forest.features.NAMES)
+    input_scale: str  # "global": one scale for all stocks; "window": each window by its own std
     device: str | None = None  # None: use compute.device
 
 
@@ -425,6 +427,8 @@ def _tft(raw: dict[str, Any]) -> TFTConfig:
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
         num_workers=int(raw["num_workers"]),
+        features=tuple(raw["features"] or ()),
+        input_scale=raw["input_scale"],
         device=raw.get("device"),
     )
 
@@ -446,6 +450,9 @@ def _tft_errors(t: TFTConfig) -> list[str]:
         errors.append("models.tft: batch_size and batches_per_epoch must be >= 1")
     if t.max_epochs < 1 or t.patience < 1 or t.num_workers < 0:
         errors.append("models.tft: max_epochs, patience >= 1 and num_workers >= 0")
+    errors += _features_list_errors("tft", t.features)
+    if t.input_scale not in KNOWN_INPUT_SCALES:
+        errors.append(f"models.tft.input_scale must be one of {sorted(KNOWN_INPUT_SCALES)}")
     if t.device is not None and t.device not in KNOWN_DEVICES:
         errors.append(f"models.tft.device must be null or one of {sorted(KNOWN_DEVICES)}")
     return errors

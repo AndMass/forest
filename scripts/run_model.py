@@ -60,7 +60,9 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         params = cfg.models.tft
         device = select_device(device or params.device or cfg.compute.device)
         horizon = cfg.target.max_horizon  # one network predicts every horizon up to this
-        return params, device, TFTFactory(params, horizon, device, cfg.compute.seed, on_epoch)
+        seed = cfg.compute.seed
+        factory = TFTFactory(params, horizon, device, seed, on_epoch, features=cfg.features)
+        return params, device, factory
     if model == "deepar":
         from forest.models.deepar import DeepARFactory
 

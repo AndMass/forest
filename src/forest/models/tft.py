@@ -8,6 +8,13 @@ No ticker id and no calendar inputs, as for the LSTM. Inputs and target are
 standardized with statistics of the training rows only; the validation year only
 decides when to stop training.
 
+With `features` (increment 35) the encoder also reads the input features of
+forest.features, one variable each next to the returns, known only up to the forecast
+day: the TFT's own variable selection weighs them. Like every input they are standardized
+with the training rows. With `input_scale: window` the returns and the target of each
+window are divided by the standard deviation of the window's returns instead, and the
+log of that volatility is an input, as in DeepAR.
+
 With `network_dir`, the network of each fold is saved there and reused by the other
 horizon and by a run that was interrupted: 25 trainings instead of 52 (expanding and
 rolling also share the 2012 fold).
@@ -24,14 +31,17 @@ import numpy as np
 import pandas as pd
 import torch
 from pytorch_forecasting import TemporalFusionTransformer, TimeSeriesDataSet
-from pytorch_forecasting.data.encoders import TorchNormalizer
+from pytorch_forecasting.data.encoders import EncoderNormalizer, TorchNormalizer
 from pytorch_forecasting.metrics import QuantileLoss
+from sklearn.preprocessing import FunctionTransformer
 
 from forest.backtest.folds import Fold
 from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
-from forest.config import TFTConfig, result_settings
+from forest.config import FeaturesConfig, TFTConfig, result_settings
+from forest.features import feature
 from forest.models import pf_data, pf_train
+from forest.models.deepar import exp_vol, log_vol
 
 COLUMNS = ["group", "time_idx", "log_ret"]
 
@@ -47,13 +57,18 @@ class TFTForecaster:
         seed: int = 42,
         network_dir: Path | None = None,
         on_epoch: Callable[[dict], None] | None = None,
+        features: FeaturesConfig | None = None,
     ):
+        if params.features and features is None:
+            raise ValueError("tft: input features need the features settings")
         self.params = params
         self.pred_len = pred_len
         self.device = device
         self.seed = seed
         self.network_dir = network_dir
         self.on_epoch = on_epoch
+        self.features = features
+        self.columns = [*COLUMNS, *params.features]
         self.net: TemporalFusionTransformer | None = None
         self.training_log: dict = {}
         self.settings = pf_train.TrainSettings(
@@ -65,12 +80,18 @@ class TFTForecaster:
             num_workers=params.num_workers,
         )
 
+    def feature_tables(self, history: Panel) -> dict[str, pd.DataFrame]:
+        return {name: feature(history, name, self.features) for name in self.params.features}
+
     # -- training -------------------------------------------------------------------------
     def dataset(self, frame: pd.DataFrame, min_prediction_idx: int) -> TimeSeriesDataSet:
-        """Training samples: `lookback_days` returns in, the next `pred_len` returns out."""
+        """Training samples: `lookback_days` returns and input features in, the next
+        `pred_len` returns out. The features are standardized with the training rows (the
+        library's default scaler)."""
         L, P = self.params.lookback_days, self.pred_len
+        window = self.params.input_scale == "window"
         return TimeSeriesDataSet(
-            frame[COLUMNS],
+            frame[self.columns],
             time_idx="time_idx",
             target="log_ret",
             group_ids=["group"],
@@ -79,11 +100,22 @@ class TFTForecaster:
             max_encoder_length=L,
             min_prediction_length=P,
             max_prediction_length=P,
-            time_varying_unknown_reals=["log_ret"],
+            time_varying_unknown_reals=["log_ret", *self.params.features],
             add_relative_time_idx=True,  # position in the window, not a calendar input
-            add_target_scales=False,
+            add_target_scales=window,  # the window's volatility as an input
             add_encoder_length=False,
-            target_normalizer=TorchNormalizer(method="standard"),
+            target_normalizer=(
+                EncoderNormalizer(method="standard", center=False)
+                if window
+                else TorchNormalizer(method="standard")
+            ),
+            # as in DeepAR: log_ret_center is always 0 and the volatility enters as
+            # log(std / 2%), not with a scaler fitted on the whole training set
+            scalers=(
+                {"log_ret_scale": FunctionTransformer(log_vol, exp_vol, check_inverse=False)}
+                if window
+                else {}
+            ),
         )
 
     def network(self, train: TimeSeriesDataSet) -> TemporalFusionTransformer:
@@ -107,7 +139,7 @@ class TFTForecaster:
         if saved is not None and saved.exists() and self._load(saved):
             return
         L, P = self.params.lookback_days, self.pred_len
-        frame = pf_data.long_frame(history.adj_close, L)
+        frame = pf_data.long_frame(history.adj_close, L, self.feature_tables(history))
         cal = history.dates
         train_rows, train_min = pf_data.fit_frame(
             frame, cal, fold.train_start, fold.train_end, L, P
@@ -117,7 +149,7 @@ class TFTForecaster:
             raise ValueError(f"tft: no training samples for {fold.test_year}")
         train = self.dataset(train_rows, train_min)
         val = TimeSeriesDataSet.from_dataset(
-            train, val_rows[COLUMNS], min_prediction_idx=val_min, stop_randomization=True
+            train, val_rows[self.columns], min_prediction_idx=val_min, stop_randomization=True
         )
         del frame, train_rows, val_rows
         pf_train.seed_all(self.seed)  # before building the network: same initial weights
@@ -146,9 +178,10 @@ class TFTForecaster:
         tmp.replace(path)  # last: a network file on disk is always complete
 
     def _saved_params(self) -> dict:
-        """The settings saved with a network, as written (tuples become lists). lstm_layers
-        only when it is not 1: the networks saved before it existed stay valid."""
-        params = {**result_settings(self.params), "device": self.params.device}
+        """The settings saved with a network, as written (tuples become lists). lstm_layers,
+        features and input_scale only when they are not 1, none and global: the networks
+        saved before they existed stay valid."""
+        params = {**result_settings(self.params, self.features), "device": self.params.device}
         return json.loads(json.dumps(params))
 
     def _load(self, path: Path) -> bool:
@@ -175,12 +208,13 @@ class TFTForecaster:
         self._check(horizon)
         adj = history.adj_close
         out = pd.DataFrame(np.nan, index=pd.DatetimeIndex(dates), columns=adj.columns)
-        rows = pf_data.prediction_frame(adj, dates, self.params.lookback_days, self.pred_len)
+        L, P = self.params.lookback_days, self.pred_len
+        rows = pf_data.prediction_frame(adj, dates, L, P, self.feature_tables(history))
         if rows.empty:
             return out
         ds = TimeSeriesDataSet.from_parameters(
             self.net.dataset_parameters,
-            rows[COLUMNS],
+            rows[self.columns],
             predict=True,  # one sample per series: the window ending at its forecast date
             stop_randomization=True,
             min_prediction_idx=None,
@@ -208,8 +242,15 @@ class TFTFactory:
     seed: int = 42
     on_epoch: Callable[[dict], None] | None = None
     network_dir: Path | None = None
+    features: FeaturesConfig | None = None
 
     def __call__(self) -> TFTForecaster:
         return TFTForecaster(
-            self.params, self.pred_len, self.device, self.seed, self.network_dir, self.on_epoch
+            self.params,
+            self.pred_len,
+            self.device,
+            self.seed,
+            self.network_dir,
+            self.on_epoch,
+            self.features,
         )

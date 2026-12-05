@@ -36,7 +36,8 @@ def make_forecaster(
     if model == "tft":
         from forest.models.tft import TFTForecaster
 
-        return TFTForecaster(params, cfg.target.max_horizon, device, seed, on_epoch=on_epoch)
+        pred_len, fe = cfg.target.max_horizon, cfg.features
+        return TFTForecaster(params, pred_len, device, seed, on_epoch=on_epoch, features=fe)
     from forest.models.recurrent import RecurrentForecaster
 
     horizons = cfg.target.horizons_days

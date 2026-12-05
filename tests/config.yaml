@@ -96,6 +96,8 @@ models:
     max_epochs: 30
     patience: 5
     num_workers: 4
+    features: []
+    input_scale: global
     device: null
   deepar:
     lookback_days: 60
