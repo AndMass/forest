@@ -122,6 +122,7 @@ def test_check_reads_everything_and_sends_no_order(fake_darwin, darwin_answers, 
     assert "non gestiti, mai toccati: A2A.MI (100), ENI.MI (20)" in text
     assert "A0;PORTAFOGLIO, A1;PRIMA" in text
     assert "assente: TLIT.MI -> TLIT" in text
+    assert "assente: ETF.MI -> ETF" in text  # live.hold is checked too
     assert "TLIT.MI: codice Euronext TIT, la regola dà TLIT" in text
     assert server.received.index("TABLELIST") < server.received.index("TABLE A1;PRIMA")
     assert all(c in DarwinClientCommands for c in (x.split()[0] for x in server.received))
@@ -163,6 +164,11 @@ def test_check_explains_when_darwin_is_off(fake_darwin, darwin_answers, live):
     server.close()
     report = run_check(live, make)
     assert len(report.problems) == 1 and "Darwin non risponde" in report.problems[0]
+
+
+def test_ticker_exceptions_skip_stocks_without_a_yahoo_ticker(live):
+    universe = pd.concat([UNIVERSE, pd.DataFrame({"symbol": ["JUVEAA"], "yahoo": [float("nan")]})])
+    assert ticker_exceptions(universe, live) == ticker_exceptions(UNIVERSE, live)
 
 
 def test_ticker_exceptions_skip_overrides(live):

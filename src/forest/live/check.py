@@ -38,8 +38,8 @@ def ticker_exceptions(universe: pd.DataFrame, live: LiveConfig) -> list[str]:
     """Stocks whose Euronext code differs from the Yahoo ticker without the suffix and
     has no override: candidates for `live.directa.ticker_overrides`."""
     out = []
-    for _, row in universe.iterrows():
-        yahoo, symbol = str(row.get("yahoo") or ""), str(row.get("symbol") or "")
+    for _, row in universe.dropna(subset=["yahoo", "symbol"]).iterrows():  # no Yahoo ticker
+        yahoo, symbol = str(row["yahoo"]), str(row["symbol"])
         if yahoo and symbol and to_directa(yahoo, live.directa) != symbol:
             rule = to_directa(yahoo, live.directa)
             out.append(f"{yahoo}: codice Euronext {symbol}, la regola dà {rule}")
@@ -152,8 +152,9 @@ def _sections(rep, darwin, live, book, universe, table) -> None:
         try:
             rows = darwin.table(table)
             codes = {fields(r)[0] for r in rows if ";" in r}
-            missing = [t for t in sorted(known) if to_directa(t, cfg) not in codes]
-            rep.say(f"  {table}: {len(codes)} codici, {len(missing)} titoli dell'universo assenti")
+            wanted = sorted(known | set(live.hold))  # the universe and the ETFs it trades
+            missing = [t for t in wanted if to_directa(t, cfg) not in codes]
+            rep.say(f"  {table}: {len(codes)} codici, {len(missing)} titoli assenti")
             for t in missing:
                 rep.say(f"  assente: {t} -> {to_directa(t, cfg)}")
         except DarwinError as exc:
