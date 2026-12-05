@@ -71,6 +71,7 @@ la deviazione tra i semi):
 | indice: `index_return` | 0,0251 (0,0135) | +0,0072 | pari |
 | relativo: `relative_return` | 0,0528 (0,0026) | +0,0348 | vince |
 | i tre vincenti insieme | 0,0560 (0,0010) | +0,0381 | vince |
+| giorno e relativo | 0,0699 (0,0001) | +0,0519 | vince |
 
 Senza feature NeuralProphet lineare è molto sotto LSTM e GRU (0,018 contro circa 0,062) e
 instabile tra i semi. Con i prezzi del giorno o con il rendimento relativo arriva a 0,053-0,056,
@@ -84,12 +85,18 @@ Il rendimento relativo vale il doppio di quello del FTSE MIB, al contrario di qu
 aspettavamo: la media di tutti i titoli del giorno, piccoli compresi, non è l'indice, che pesa
 solo i 40 titoli più grandi in base alla capitalizzazione.
 
-I tre gruppi insieme non superano i prezzi del giorno da soli. NeuralProphet legge quindi i prezzi
-del giorno, `features: [range, gap, intraday]`: l'IC più alto con metà delle feature. Il modello
-ha 241 parametri a 1 giorno e 1.201 a 5 giorni (prima 61 e 301). Gli anni di validazione sono
-anche anni di test di altri fold, quindi il guadagno vero è probabilmente più piccolo: il giudice
-finale resta l'holdout. Per le previsioni di ogni sera servono anche apertura, massimo e minimo
-del giorno di ogni titolo.
+I tre gruppi insieme non superano i prezzi del giorno da soli, mentre giorno e relativo insieme,
+senza il gruppo prezzo, arrivano a 0,0699: +0,0135 sul giorno da solo, cinque volte la
+deviazione tra i semi, e quanto l'LSTM con il rendimento relativo (0,0710). È il gruppo prezzo a
+peggiorare la combinazione; un'ipotesi, non verificata, è che volatilità e momentum, quasi fermi
+per 60 giorni, diano al modello lineare 120 ingressi quasi uguali tra loro.
+
+NeuralProphet legge quindi i prezzi del giorno e il rendimento relativo, `features: [range, gap,
+intraday, relative_return]`. Il modello ha 301 parametri a 1 giorno e 1.501 a 5 giorni (prima 61
+e 301). La coppia è il settimo confronto sugli stessi anni di validazione, che sono anche anni di
+test di altri fold: il guadagno vero è probabilmente più piccolo, e il giudice finale resta
+l'holdout. Per le previsioni di ogni sera servono anche apertura, massimo e minimo del giorno di
+ogni titolo.
 
 Sul Mac, dopo le ricerche di LSTM e GRU:
 
