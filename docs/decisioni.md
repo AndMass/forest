@@ -326,10 +326,12 @@ l'ingresso). L'impostazione è `features` in `models.deepar`.
 
 #### Scelte di dettaglio dell'incremento 34
 
+Confermate dall'utente il 5 dicembre 2026.
+
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Giorni senza una feature | In training un giorno entra nella serie di un titolo solo se rendimento e feature sono tutti noti: una feature mancante spezza la serie come un prezzo mancante, anche nei 5 giorni dell'obiettivo (pytorch-forecasting non accetta valori mancanti). In previsione servono rendimento e feature noti in tutti i giorni della finestra | da confermare |
-| Standardizzazione | Ogni feature è standardizzata con media e deviazione delle righe di training, con lo scaler di pytorch-forecasting. I rendimenti restano divisi per la deviazione della propria finestra, come oggi | da confermare |
+| Giorni senza una feature | In training un giorno entra nella serie di un titolo solo se rendimento e feature sono tutti noti: una feature mancante spezza la serie come un prezzo mancante, anche nei 5 giorni dell'obiettivo (pytorch-forecasting non accetta valori mancanti). In previsione servono rendimento e feature noti in tutti i giorni della finestra | confermata |
+| Standardizzazione | Ogni feature è standardizzata con media e deviazione delle righe di training, con lo scaler di pytorch-forecasting. I rendimenti restano divisi per la deviazione della propria finestra, come oggi | confermata |
 
 ## Calcolo e codice
 
