@@ -63,7 +63,25 @@ def test_windows_end_on_the_sample_date():
 
 def test_scaler_round_trip():
     rng = np.random.default_rng(0)
-    x, y = rng.normal(0.001, 0.02, (100, 5)), rng.normal(0.002, 0.03, 100)
+    x, y = rng.normal(0.001, 0.02, (100, 5, 1)), rng.normal(0.002, 0.03, 100)
     s = Scaler.fit(x, y)
     assert abs(s.inputs(x).mean()) < 1e-5 and abs(s.inputs(x).std() - 1) < 1e-5
     np.testing.assert_allclose(s.to_log_return(s.targets(y).astype(float)), y, rtol=1e-5)
+
+
+def test_scaler_standardizes_each_channel_by_its_own():
+    rng = np.random.default_rng(0)
+    x = np.stack([rng.normal(0.0, 0.02, (100, 5)), rng.normal(12.0, 3.0, (100, 5))], axis=-1)
+    z = Scaler.fit(x, rng.normal(size=100)).inputs(x.astype(np.float32))
+    assert z.dtype == np.float32
+    np.testing.assert_allclose(z.mean(axis=(0, 1)), 0.0, atol=1e-5)
+    np.testing.assert_allclose(z.std(axis=(0, 1)), 1.0, atol=1e-5)
+
+
+def test_one_channel_scales_as_before():
+    """Without features the inputs are the same numbers as with the scalar scaler of before."""
+    rng = np.random.default_rng(1)
+    x = rng.normal(0.001, 0.02, (50, 7)).astype(np.float32)
+    s = Scaler.fit(x[..., None], rng.normal(size=50))
+    before = ((x - float(np.mean(x))) / float(np.std(x))).astype(np.float32)
+    np.testing.assert_array_equal(s.inputs(x[..., None])[..., 0], before)

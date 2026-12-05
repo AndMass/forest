@@ -57,6 +57,8 @@ models:
     head_hidden: 0
     residual: false
     bidirectional: false
+    features: []
+    input_scale: global
     device: null
   gru:
     lookback_days: 60
@@ -73,6 +75,8 @@ models:
     head_hidden: 0
     residual: false
     bidirectional: false
+    features: []
+    input_scale: global
     device: null
   tft:
     lookback_days: 60
@@ -163,7 +167,6 @@ tuning:
 features:
   volatility_days: 20
   momentum_days: 252
-  high_days: 252
   volume_days: 20
   screen:
     years: [2007, 2013]

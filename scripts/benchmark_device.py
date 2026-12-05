@@ -47,7 +47,7 @@ def samples_per_second(cell: str, params, device: str, steps: int) -> float:
     net = RecurrentNet(cell, params.hidden_size, params.num_layers, params.dropout).to(device)
     optimizer = torch.optim.Adam(net.parameters(), lr=params.learning_rate)
     loss_fn = LOSSES[params.loss]()
-    x = torch.randn(params.batch_size, params.lookback_days, device=device)
+    x = torch.randn(params.batch_size, params.lookback_days, 1, device=device)
     y = torch.randn(params.batch_size, device=device)
 
     def step() -> None:
@@ -79,7 +79,7 @@ def gap_from_cpu(cell: str, params, device: str) -> float:
     torch.manual_seed(0)
     ref = RecurrentNet(cell, params.hidden_size, params.num_layers, 0.0)
     other = copy.deepcopy(ref).to(device)
-    x = torch.randn(256, params.lookback_days)
+    x = torch.randn(256, params.lookback_days, 1)
     y = torch.randn(256)
     loss_fn = LOSSES[params.loss]()
     outputs = []

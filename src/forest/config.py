@@ -36,9 +36,10 @@ TUNABLE_MODELS = (*RECURRENT_MODELS, "neuralprophet", "deepar", "tft")
 KNOWN_READOUTS = {"last", "attention"}
 KNOWN_DEEPAR_CELLS = {"lstm", "gru"}
 KNOWN_DISTRIBUTIONS = {"normal", "student_t"}
+KNOWN_INPUT_SCALES = {"global", "window"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off,
 # then the DeepAR and TFT settings added for the tuning, with the value they had before
-# (increment 19).
+# (increment 19), then the input features of LSTM and GRU (increment 29).
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
 VARIANTS_OFF = {
@@ -50,6 +51,8 @@ VARIANTS_OFF = {
     "cell": "lstm",
     "distribution": "normal",
     "lstm_layers": 1,
+    "features": (),
+    "input_scale": "global",
 }
 
 
@@ -119,6 +122,8 @@ class RecurrentConfig:
     head_hidden: int  # units of a hidden layer before the output; 0 = linear output
     residual: bool  # from the second layer on, each layer's input is added to its output
     bidirectional: bool  # each layer also reads the window backwards
+    features: tuple[str, ...]  # input features next to the returns (forest.features.NAMES)
+    input_scale: str  # "global": one scale for all stocks; "window": each window by its own std
     device: str | None = None  # None: use compute.device
 
 
@@ -201,7 +206,6 @@ class TuningConfig:
 class FeaturesConfig:
     volatility_days: int  # returns in the volatility
     momentum_days: int  # sessions of the momentum return
-    high_days: int  # sessions of the high in distance_high
     volume_days: int  # sessions of the median volume and turnover
     screen_years: tuple[int, int]  # first and last year of the quick screen
     min_stocks: int  # days with fewer stocks are left out of the screen
@@ -334,6 +338,8 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         head_hidden=int(raw["head_hidden"]),
         residual=raw["residual"],
         bidirectional=raw["bidirectional"],
+        features=tuple(raw["features"] or ()),
+        input_scale=raw["input_scale"],
         device=raw.get("device"),
     )
 
@@ -363,7 +369,6 @@ def _features(raw: dict[str, Any]) -> FeaturesConfig:
     return FeaturesConfig(
         volatility_days=int(raw["volatility_days"]),
         momentum_days=int(raw["momentum_days"]),
-        high_days=int(raw["high_days"]),
         volume_days=int(raw["volume_days"]),
         screen_years=(first, last),
         min_stocks=int(raw["screen"]["min_stocks"]),
@@ -373,7 +378,7 @@ def _features(raw: dict[str, Any]) -> FeaturesConfig:
 def _features_errors(cfg: Config) -> list[str]:
     fe = cfg.features
     errors = []
-    if fe.volatility_days < 2 or min(fe.momentum_days, fe.high_days, fe.volume_days) < 1:
+    if fe.volatility_days < 2 or min(fe.momentum_days, fe.volume_days) < 1:
         errors.append("features: volatility_days >= 2, the other windows >= 1")
     first, last = fe.screen_years
     # The screen must not see the years on which the networks are judged.
@@ -636,6 +641,12 @@ def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
         errors.append(f"models.{name}.bidirectional must be true or false")
     elif rnn.bidirectional and rnn.residual:
         errors.append(f"models.{name}: bidirectional and residual cannot both be true")
+    from forest.features import NAMES  # imported here: forest.features reads this module
+
+    if not set(rnn.features) <= set(NAMES) or len(set(rnn.features)) != len(rnn.features):
+        errors.append(f"models.{name}.features: a list of distinct names among {list(NAMES)}")
+    if rnn.input_scale not in KNOWN_INPUT_SCALES:
+        errors.append(f"models.{name}.input_scale must be one of {sorted(KNOWN_INPUT_SCALES)}")
     return errors
 
 
@@ -838,11 +849,15 @@ def load_config(path: str | Path | None = None) -> Config:
     return cfg
 
 
-def result_settings(params: Any) -> dict[str, Any]:
+def result_settings(params: Any, features: FeaturesConfig | None = None) -> dict[str, Any]:
     """The settings of a model that identify its results: every field but the device, with
-    the architecture variants of VARIANTS_OFF only when they are switched on."""
-    return {
+    the architecture variants of VARIANTS_OFF only when they are switched on. With input
+    features switched on, also the windows of `features`, which change their values."""
+    out = {
         k: v
         for k, v in asdict(params).items()
         if k != "device" and not (k in VARIANTS_OFF and VARIANTS_OFF[k] == v)
     }
+    if features is not None and out.get("features"):
+        out["feature_windows"] = {k: v for k, v in asdict(features).items() if k.endswith("_days")}
+    return out

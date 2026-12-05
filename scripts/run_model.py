@@ -50,7 +50,10 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         device = select_device(device or params.device or cfg.compute.device)
         horizons = cfg.target.horizons_days  # used only with joint_horizons
         seed = cfg.compute.seed
-        return params, device, RecurrentFactory(params, model, horizons, device, seed, on_epoch)
+        factory = RecurrentFactory(
+            params, model, horizons, device, seed, on_epoch, features=cfg.features
+        )
+        return params, device, factory
     if model == "tft":
         from forest.models.tft import TFTFactory
 
@@ -75,9 +78,10 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
     raise ValueError(f"unknown model {model}")
 
 
-def settings_key(params, seed: int, data_tag: str, device: str) -> str:
-    """Cache folder name: changes with the model settings, the seed, the data or the device."""
-    params = result_settings(params)
+def settings_key(params, seed: int, data_tag: str, device: str, features=None) -> str:
+    """Cache folder name: changes with the model settings, the seed, the data or the device,
+    and with the windows of `features` (FeaturesConfig) if the model reads input features."""
+    params = result_settings(params, features)
     raw = json.dumps({**params, "seed": seed, "data": data_tag, "device": device}, sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:10]
 
@@ -99,8 +103,8 @@ def main() -> None:
 
     cfg = load_config(args.config)
     dev = load_development(PROCESSED_DIR, HOLDOUT_DIR)
-    panel = build_panel(dev)
     benchmark = load_development_benchmark(PROCESSED_DIR, HOLDOUT_DIR)
+    panel = build_panel(dev, benchmark)  # the FTSE MIB is also an input feature
     start = time.perf_counter()
 
     def progress(msg: str) -> None:
@@ -118,7 +122,7 @@ def main() -> None:
         ARTIFACTS_DIR
         / "models"
         / args.model
-        / settings_key(params, cfg.compute.seed, data_tag, device)
+        / settings_key(params, cfg.compute.seed, data_tag, device, cfg.features)
     )
     if hasattr(factory, "network_dir"):  # one network shared by the horizons (TFT, DeepAR)
         factory.network_dir = cache_root / "networks"
