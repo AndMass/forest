@@ -12,6 +12,7 @@ from forest.backtest.folds import Fold  # noqa: E402
 from forest.backtest.forecasters import check_no_lookahead  # noqa: E402
 from forest.backtest.panel import Panel  # noqa: E402
 from forest.config import load_config  # noqa: E402
+from forest.features import NAMES  # noqa: E402
 from forest.models.neural_prophet import NeuralProphetForecaster  # noqa: E402
 
 
@@ -35,6 +36,28 @@ def panel():
     adj.iloc[:-150, 5] = np.nan  # listed during the test year: never seen in training
     zeros = pd.DataFrame(0.0, index=dates, columns=adj.columns)
     return Panel(open=adj, close=adj, adj_close=adj, dividends=zeros, tradable=adj.notna())
+
+
+@pytest.fixture
+def full(panel):
+    """The panel with every field the input features read."""
+    rng = np.random.default_rng(1)
+    adj = panel.adj_close
+    move = pd.DataFrame(rng.normal(0, 0.005, adj.shape), index=adj.index, columns=adj.columns)
+    return replace(
+        panel,
+        open=adj * np.exp(move),
+        high=adj * np.exp(move.abs() + 0.002),
+        low=adj * np.exp(-move.abs() - 0.002),
+        volume=(1000 * np.exp(move * 100)).where(adj.notna()),
+        market=adj.mean(axis=1),
+    )
+
+
+@pytest.fixture
+def fe():
+    """Short feature windows: the momentum of 252 days would leave no training sample."""
+    return replace(load_config().features, volatility_days=5, momentum_days=20, volume_days=5)
 
 
 @pytest.fixture
@@ -146,3 +169,70 @@ def test_walk_forward_smoke(random_panel, tmp_path):
     assert report.training["epochs"].iloc[0] == 2
     assert report.forecasts["mae"].iloc[0] > 0
     assert list(tmp_path.glob("h5/*.parquet"))
+
+
+def test_input_features_are_lagged_regressors(params, full, fold, fe):
+    params = replace(params, features=NAMES)
+    model = fitted(params, full, fold, features=fe)
+    lagged = model.model.config_lagged_regressors
+    assert list(lagged) == list(NAMES)
+    assert all(
+        r.n_lags == params.lookback_days and r.normalize == "standardize" for r in lagged.values()
+    )
+    test = full.dates[full.dates >= fold.test_start]
+    pred = model.predict(full, test, 1)
+    assert pred.iloc[:, :5].notna().all().all()
+    ratio = (pred.iloc[:, :5] / full.adj_close.loc[test].iloc[:, :5]).to_numpy()
+    assert np.all((ratio > 0.8) & (ratio < 1.2))
+
+
+def test_input_feature_carries_its_signal(params, fold, fe):
+    """Tomorrow's return follows today's move from open to close, which the returns do not
+    show: only the model that reads the intraday feature can predict it."""
+    rng = np.random.default_rng(0)
+    dates = pd.bdate_range("2020-01-01", "2022-12-30")
+    move = rng.normal(0, 0.01, (len(dates), 6))
+    r = np.zeros_like(move)
+    r[1:] = 0.5 * move[:-1] + rng.normal(0, 0.002, (len(dates) - 1, 6))
+    close = pd.DataFrame(10 * np.exp(r.cumsum(0)), index=dates, columns=[f"S{i}" for i in range(6)])
+    zeros = pd.DataFrame(0.0, index=dates, columns=close.columns)
+    p = Panel(
+        open=close * np.exp(-move),
+        close=close,
+        adj_close=close,
+        dividends=zeros,
+        tradable=close > 0,
+    )
+    test = dates >= fold.test_start
+
+    def corr(features):
+        trained = replace(params, features=features, learning_rate=0.05, max_epochs=15, patience=15)
+        model = fitted(trained, p, fold, features=fe)
+        pred = np.log(model.predict(p, dates[test], 1) / close.loc[test])
+        return np.corrcoef(pred.to_numpy().ravel(), move[test].ravel())[0, 1]
+
+    assert corr(("intraday",)) > 0.9
+    assert abs(corr(())) < 0.2
+
+
+def test_no_lookahead_with_input_features(params, full, fold, fe):
+    model = fitted(replace(params, features=NAMES), full, fold, horizon=5, features=fe)
+    check_no_lookahead(model, full, full.dates[[-200, -100, -1]], 5, rtol=1e-5)
+
+
+def test_a_missing_feature_cuts_the_stretch(params, full, fold, fe):
+    """A day without the open has no intraday move: the next forecasts of that stock need
+    10 days with every input known again, as after a missing price."""
+    params = replace(params, features=("intraday",))
+    model = fitted(params, full, fold, features=fe)
+    test = full.dates[full.dates >= fold.test_start]
+    gap = full.dates.get_loc(test[20])
+    opened = full.open.copy()
+    opened.iloc[gap, 1] = np.nan
+    pred = model.predict(replace(full, open=opened), test, 1)["S1"]
+    assert pred.iloc[20:30].isna().all() and pred.drop(pred.index[20:30]).notna().all()
+
+
+def test_input_features_need_their_settings(params):
+    with pytest.raises(ValueError, match="features settings"):
+        NeuralProphetForecaster(replace(params, features=("momentum",)), "cpu", 42)
