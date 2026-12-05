@@ -20,7 +20,7 @@ flowchart TB
         gru["GRU<br/>38.210 parametri"]
         tft["TFT<br/>56.225 parametri"]
         dar["DeepAR<br/>51.074 parametri"]
-        np["NeuralProphet<br/>61 o 301 parametri"]
+        np["NeuralProphet<br/>301 o 1.501 parametri"]
     end
     comb["Combinazioni delle previsioni<br/>media e stacking"]
     rank["Classifica dei titoli acquistabili<br/>per rendimento previsto"]
@@ -169,19 +169,23 @@ flowchart TB
 
 Solo la parte autoregressiva di NeuralProphet, AR-Net, senza trend né stagionalità
 (incremento 9). Un modello per fold e per orizzonte: prevede i rendimenti di ciascuno dei
-prossimi h giorni, e la loro somma è il rendimento a h giorni. Totale: 61 parametri a 1 giorno,
-301 a 5 giorni.
+prossimi h giorni, e la loro somma è il rendimento a h giorni. Dall'incremento 33 legge anche i
+prezzi del giorno e il rendimento relativo, come regressori ritardati, in una rete lineare a parte
+la cui uscita si somma a quella dell'AR-Net. Totale: 301 parametri a 1 giorno, 1.501 a 5 giorni.
 
 ```mermaid
 flowchart TB
     x["Ingresso<br/>ultimi 60 rendimenti logaritmici giornalieri del titolo,<br/>standardizzati con media e deviazione del training<br/>60"]
+    f["Feature, ultimi 60 giorni<br/>escursione tra massimo e minimo, salto all'apertura,<br/>rendimento tra apertura e chiusura e rendimento relativo<br/>(meno la media dei titoli dello stesso giorno),<br/>ciascuna standardizzata con media e deviazione del training<br/>4 × 60"]
     ar["AR-Net lineare, senza strati nascosti né bias<br/>60 → h<br/>60 parametri a 1 giorno, 300 a 5 giorni"]
+    cv["Rete delle feature, lineare, senza strati nascosti né bias<br/>240 → h<br/>240 parametri a 1 giorno, 1.200 a 5 giorni"]
     b["Costante appresa<br/>1 parametro"]
     s["Somma<br/>h rendimenti giornalieri standardizzati"]
     y["Riportati in scala e sommati:<br/>rendimento logaritmico r a h giorni"]
     p["Prezzo previsto fra h giorni<br/>chiusura di oggi × e^r"]
 
     x --> ar --> s
+    f --> cv --> s
     b --> s
     s --> y --> p
 ```
