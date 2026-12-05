@@ -19,7 +19,7 @@ flowchart TB
         lstm["LSTM<br/>50.882 parametri"]
         gru["GRU<br/>38.210 parametri"]
         tft["TFT<br/>56.225 parametri"]
-        dar["DeepAR<br/>51.074 parametri"]
+        dar["DeepAR<br/>51.330 parametri"]
         np["NeuralProphet<br/>301 o 1.501 parametri"]
     end
     comb["Combinazioni delle previsioni<br/>media e stacking"]
@@ -147,13 +147,14 @@ DeepAR di pytorch-forecasting (incremento 8). Una rete per fold serve entrambi g
 stessa LSTM legge la finestra un giorno alla volta, ricevendo a ogni passo il rendimento del
 giorno prima, poi prevede un giorno alla volta e la media prevista rientra come rendimento del
 giorno dopo, fino a 5 giorni. L'orizzonte h somma le prime h medie. Ogni finestra è divisa per
-la deviazione standard dei suoi rendimenti, senza statistiche da fuori. Totale: 51.074
-parametri.
+la deviazione standard dei suoi rendimenti, senza statistiche da fuori. Dall'incremento 34 legge
+anche il rendimento giornaliero del FTSE MIB in ogni giorno della finestra; nei giorni previsti lo
+riceve a zero, perché la sera di oggi quello di domani non si conosce. Totale: 51.330 parametri.
 
 ```mermaid
 flowchart TB
-    x["Ingresso<br/>60 rendimenti logaritmici giornalieri del titolo, divisi per la loro deviazione standard,<br/>più il logaritmo di quella volatilità e il centro della finestra, sempre 0<br/>60 × 3"]
-    r1["Strato LSTM 1, 64 unità<br/>17.664 parametri"]
+    x["Ingresso<br/>60 rendimenti logaritmici giornalieri del titolo, divisi per la loro deviazione standard,<br/>più il logaritmo di quella volatilità, il centro della finestra, sempre 0,<br/>e il rendimento del FTSE MIB, standardizzato con media e deviazione del training<br/>60 × 4"]
+    r1["Strato LSTM 1, 64 unità<br/>17.920 parametri"]
     r2["Strato LSTM 2, 64 unità<br/>33.280 parametri"]
     pr["Proiezione lineare 64 → 2<br/>media e scala di una normale<br/>130 parametri"]
     m["Media del rendimento del giorno dopo<br/>1"]

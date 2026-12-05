@@ -52,7 +52,11 @@ def fake_dataset(model: DeepARForecaster, tickers: int = 100, days: int = 1500):
     steps = rng.normal(0, 0.015, (days, tickers))
     adj = pd.DataFrame(20 * np.exp(steps.cumsum(0)), index=dates, columns=range(tickers))
     L, P = model.params.lookback_days, model.pred_len
-    frame = pf_data.long_frame(adj, L)
+    features = {  # random values with the shape of the input features of default.yaml
+        name: pd.DataFrame(rng.normal(0, 1, adj.shape), index=dates, columns=adj.columns)
+        for name in model.params.features
+    }
+    frame = pf_data.long_frame(adj, L, features)
     rows, first = pf_data.fit_frame(frame, dates, dates[L], dates[-P - 1], L, P)
     return model.dataset(rows, first)
 
@@ -104,7 +108,7 @@ def main() -> None:
 
     cfg = load_config()
     params = cfg.models.deepar
-    model = DeepARForecaster(params, cfg.target.max_horizon)
+    model = DeepARForecaster(params, cfg.target.max_horizon, features=cfg.features)
     ds = fake_dataset(model)
     print(f"torch {torch.__version__}, {torch.get_num_threads()} thread CPU, {os.cpu_count()} core")
     print(
