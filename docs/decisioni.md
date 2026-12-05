@@ -285,12 +285,14 @@ Intervista del 4 dicembre 2026 dopo il filtro rapido, risposta dell'utente lo st
 
 #### Scelte di dettaglio dell'incremento 29
 
+Confermate dall'utente il 5 dicembre 2026.
+
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Deviazione della finestra | Deviazione standard dei rendimenti della finestra stessa (tutti i 60 giorni, divisore n). Una finestra con deviazione zero, un prezzo fermo per tutta la finestra, non ha scala ed è esclusa, in training e in previsione. Il log della deviazione è uguale per tutti i giorni della finestra e si standardizza con le statistiche del training come gli altri canali (DeepAR usa log(deviazione / 2%): dopo la standardizzazione è la stessa cosa) | da confermare |
-| Cosa si scala per finestra | Solo i rendimenti e l'obiettivo. Le feature hanno la loro standardizzazione canale per canale col training; la rete le mette in relazione con la scala grazie al canale della deviazione | da confermare |
-| Giorni senza FTSE MIB | Un giorno di borsa senza l'indice (su Yahoo due nel 2006-2024: 31 dicembre 2015 e 27 settembre 2019) tiene il livello del giorno prima: rendimento zero quel giorno. Altrimenti `index_return` avrebbe un buco e ogni buco toglierebbe a tutti i titoli i campioni dei 60 giorni dopo | da confermare |
-| Chiavi dei risultati | Con le feature accese entrano nella chiave dei risultati anche le finestre delle feature (`volatility_days`, `momentum_days`, `volume_days`): se cambiano, la rete si riaddestra invece di riusare risultati calcolati con finestre diverse | da confermare |
+| Deviazione della finestra | Deviazione standard dei rendimenti della finestra stessa (tutti i 60 giorni, divisore n). Una finestra con deviazione zero, un prezzo fermo per tutta la finestra, non ha scala ed è esclusa, in training e in previsione. Il log della deviazione è uguale per tutti i giorni della finestra e si standardizza con le statistiche del training come gli altri canali (DeepAR usa log(deviazione / 2%): dopo la standardizzazione è la stessa cosa) | confermata |
+| Cosa si scala per finestra | Solo i rendimenti e l'obiettivo. Le feature hanno la loro standardizzazione canale per canale col training; la rete le mette in relazione con la scala grazie al canale della deviazione | confermata |
+| Giorni senza FTSE MIB | Un giorno di borsa senza l'indice (su Yahoo due nel 2006-2024: 31 dicembre 2015 e 27 settembre 2019) tiene il livello del giorno prima: rendimento zero quel giorno. Altrimenti `index_return` avrebbe un buco e ogni buco toglierebbe a tutti i titoli i campioni dei 60 giorni dopo | confermata |
+| Chiavi dei risultati | Con le feature accese entrano nella chiave dei risultati anche le finestre delle feature (`volatility_days`, `momentum_days`, `volume_days`): se cambiano, la rete si riaddestra invece di riusare risultati calcolati con finestre diverse | confermata |
 
 ## Calcolo e codice
 
