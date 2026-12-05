@@ -111,6 +111,7 @@ models:
     num_workers: 4
     cell: lstm
     distribution: normal
+    features: []
     device: null
   neuralprophet:
     lookback_days: 60

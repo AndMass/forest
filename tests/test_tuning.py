@@ -368,7 +368,8 @@ def test_tune_model_script_runs_deepar(cfg, random_panel, tmp_path, monkeypatch)
     panel, _ = random_panel
     seen = []
 
-    def fake_deepar(params, pred_len, device, seed, on_epoch):
+    def fake_deepar(params, pred_len, device, seed, on_epoch, features):
+        assert features == cfg.features
         seen.append((params.cell, params.distribution, pred_len))
         return FakeNet(params, on_epoch)
 

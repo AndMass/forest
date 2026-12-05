@@ -29,7 +29,10 @@ def make_forecaster(
     if model == "deepar":
         from forest.models.deepar import DeepARForecaster
 
-        return DeepARForecaster(params, cfg.target.max_horizon, device, seed, on_epoch=on_epoch)
+        pred_len = cfg.target.max_horizon
+        return DeepARForecaster(
+            params, pred_len, device, seed, on_epoch=on_epoch, features=cfg.features
+        )
     if model == "tft":
         from forest.models.tft import TFTForecaster
 

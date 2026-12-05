@@ -11,6 +11,12 @@ Scale: each window is divided by the standard deviation of its own returns (not
 centred), and the network gets the log of that volatility as an input, as in the
 DeepAR paper. No statistic comes from outside the window.
 
+Input features (increment 34, forest.features): one input each, read only on the days of
+the window, day t included. The library wants every input of the window also on the
+forecast days, but tomorrow's features are not known on the evening of t: they are
+declared as known inputs and the network sets them to zero, the training mean, on every
+forecast day, in training as in prediction.
+
 Point forecast: the "mean path". At each step the predicted mean is fed back as the
 next input, instead of averaging random sample paths: with 100 samples the sampling
 noise (about 0.2% at 1 day) would be larger than the differences between stocks and
@@ -41,7 +47,8 @@ from torch import distributions
 from forest.backtest.folds import Fold
 from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
-from forest.config import DeepARConfig, result_settings
+from forest.config import DeepARConfig, FeaturesConfig, result_settings
+from forest.features import feature
 from forest.models import pf_data, pf_train
 
 # For every sample pytorch-forecasting rescales the window's centre (log_ret_center, always
@@ -115,7 +122,8 @@ DISTRIBUTIONS = {"normal": NormalDistributionLoss, "student_t": StudentTDistribu
 
 
 class FastDeepAR(DeepAR):
-    """pytorch-forecasting's DeepAR with three changes, none of which alters the model.
+    """pytorch-forecasting's DeepAR with three changes that do not alter the model, and the
+    input features set to zero on the forecast days.
 
     - All windows have the same length, so the recurrent layers skip packing the
       sequences: packing copies the lengths to the CPU at every batch and is slow on MPS.
@@ -123,6 +131,19 @@ class FastDeepAR(DeepAR):
       the library samples 20 paths per window at every step only to log them.
     - `mean_path`, the deterministic forecast described in the module docstring.
     """
+
+    def without_future_features(self, x: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        """`x` with the input features of the forecast days at zero. They are the only
+        inputs declared as known on those days (DeepARForecaster.dataset)."""
+        names = self.hparams.time_varying_reals_decoder
+        if not names:
+            return x
+        cont = x["decoder_cont"].clone()
+        cont[..., [self.hparams.x_reals.index(n) for n in names]] = 0.0
+        return {**x, "decoder_cont": cont}
+
+    def forward(self, x: dict[str, torch.Tensor], n_samples: int | None = None):
+        return super().forward(self.without_future_features(x), n_samples)
 
     def encode(self, x: dict[str, torch.Tensor]):
         lengths = x["encoder_lengths"] - 1
@@ -145,6 +166,7 @@ class FastDeepAR(DeepAR):
     def mean_path(self, x: dict[str, torch.Tensor]) -> torch.Tensor:
         """Mean daily log return of each decoder step, shape (windows, steps), with the
         mean of every step fed back as the input of the next one."""
+        x = self.without_future_features(x)
         hidden_state = self.encode(x)
         rows = torch.arange(x["encoder_cont"].size(0), device=x["encoder_cont"].device)
         last_target = x["encoder_cont"][
@@ -173,13 +195,18 @@ class DeepARForecaster:
         seed: int = 42,
         network_dir: Path | None = None,
         on_epoch: Callable[[dict], None] | None = None,
+        features: FeaturesConfig | None = None,
     ):
+        if params.features and features is None:
+            raise ValueError("deepar: input features need the features settings")
         self.params = params
         self.pred_len = pred_len
         self.device = device
         self.seed = seed
         self.network_dir = network_dir
         self.on_epoch = on_epoch
+        self.features = features
+        self.columns = [*COLUMNS, *params.features]
         self.net: FastDeepAR | None = None
         self.training_log: dict = {}
         self.settings = pf_train.TrainSettings(
@@ -191,12 +218,17 @@ class DeepARForecaster:
             num_workers=params.num_workers,
         )
 
+    def feature_tables(self, history: Panel) -> dict[str, pd.DataFrame]:
+        return {name: feature(history, name, self.features) for name in self.params.features}
+
     # -- training -------------------------------------------------------------------------
     def dataset(self, frame: pd.DataFrame, min_prediction_idx: int) -> TimeSeriesDataSet:
-        """Training samples: `lookback_days` returns in, the next `pred_len` returns out."""
+        """Training samples: `lookback_days` returns in, the next `pred_len` returns out. The
+        input features are standardized with the training rows; declared as known, they
+        are zeroed by the network on the forecast days."""
         L, P = self.params.lookback_days, self.pred_len
         return TimeSeriesDataSet(
-            frame[COLUMNS],
+            frame[self.columns],
             time_idx="time_idx",
             target="log_ret",
             group_ids=["group"],
@@ -205,6 +237,7 @@ class DeepARForecaster:
             max_encoder_length=L,
             min_prediction_length=P,
             max_prediction_length=P,
+            time_varying_known_reals=list(self.params.features),
             time_varying_unknown_reals=["log_ret"],
             target_normalizer=EncoderNormalizer(method="standard", center=False),
             add_target_scales=True,  # the window's volatility as an input
@@ -235,7 +268,7 @@ class DeepARForecaster:
         if saved is not None and saved.exists() and self._load(saved):
             return
         L, P = self.params.lookback_days, self.pred_len
-        frame = pf_data.long_frame(history.adj_close, L)
+        frame = pf_data.long_frame(history.adj_close, L, self.feature_tables(history))
         cal = history.dates
         train_rows, train_min = pf_data.fit_frame(
             frame, cal, fold.train_start, fold.train_end, L, P
@@ -245,7 +278,7 @@ class DeepARForecaster:
             raise ValueError(f"deepar: no training samples for {fold.test_year}")
         train = self.dataset(train_rows, train_min)
         val = TimeSeriesDataSet.from_dataset(
-            train, val_rows[COLUMNS], min_prediction_idx=val_min, stop_randomization=True
+            train, val_rows[self.columns], min_prediction_idx=val_min, stop_randomization=True
         )
         del frame, train_rows, val_rows
         pf_train.seed_all(self.seed)  # before building the network: same initial weights
@@ -274,9 +307,11 @@ class DeepARForecaster:
         tmp.replace(path)  # last: a network file on disk is always complete
 
     def _saved_params(self) -> dict:
-        """The settings saved with a network. cell and distribution only when they are not
-        lstm and normal: the networks saved before they existed stay valid."""
-        return {**result_settings(self.params), "device": self.params.device}
+        """The settings saved with a network. cell, distribution and features only when they
+        are not lstm, normal and none: the networks saved before they existed stay valid. As
+        read back from JSON (a list of features, not a tuple)."""
+        params = {**result_settings(self.params, self.features), "device": self.params.device}
+        return json.loads(json.dumps(params))
 
     def _load(self, path: Path) -> bool:
         """Load a saved network; False if it was trained with other settings."""
@@ -315,12 +350,13 @@ class DeepARForecaster:
         self._check(horizon)
         adj = history.adj_close
         out = pd.DataFrame(np.nan, index=pd.DatetimeIndex(dates), columns=adj.columns)
-        rows = pf_data.prediction_frame(adj, dates, self.params.lookback_days, self.pred_len)
+        L, P = self.params.lookback_days, self.pred_len
+        rows = pf_data.prediction_frame(adj, dates, L, P, self.feature_tables(history))
         if rows.empty:
             return out
         ds = TimeSeriesDataSet.from_parameters(
             self.net.dataset_parameters,
-            rows[COLUMNS],
+            rows[self.columns],
             predict=True,  # one sample per series: the window ending at its forecast date
             stop_randomization=True,
             min_prediction_idx=None,
@@ -347,8 +383,15 @@ class DeepARFactory:
     seed: int = 42
     on_epoch: Callable[[dict], None] | None = None
     network_dir: Path | None = None
+    features: FeaturesConfig | None = None
 
     def __call__(self) -> DeepARForecaster:
         return DeepARForecaster(
-            self.params, self.pred_len, self.device, self.seed, self.network_dir, self.on_epoch
+            self.params,
+            self.pred_len,
+            self.device,
+            self.seed,
+            self.network_dir,
+            self.on_epoch,
+            self.features,
         )

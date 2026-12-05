@@ -121,6 +121,9 @@ models:
     cell: lstm                  # incremento 19: cella ricorrente, lstm o gru
     distribution: normal        # incremento 19: distribuzione del rendimento giornaliero, normal o
                                 # student_t (code più pesanti: i rendimenti estremi pesano meno)
+    features: []                # incremento 34: feature in ingresso accanto ai rendimenti, nomi in
+                                # src/forest/features.py; [] = solo i rendimenti. Entrano nei giorni
+                                # della finestra; nei giorni previsti la rete le riceve a zero
     device: mps                # null = compute.device; misura con scripts/benchmark_deepar.py
   neuralprophet:                # incremento 9: AR-Net globale sui rendimenti, sedute numerate in
                                 # fila, senza trend né stagionalità

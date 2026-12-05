@@ -312,6 +312,27 @@ Intervista del 5 dicembre 2026, confermata dall'utente lo stesso giorno ("ok"). 
 | Interruttore | L'elenco `features` in `models.neuralprophet`, vuoto di default: il modello di oggi, con cache e risultati già salvati validi. Si accende solo con le feature vincenti e l'ok dell'utente. Non entra nello spazio del tuning | confermata |
 | Strumento del confronto | `compare_variant.py` accetta tutti e cinque i modelli. Li costruisce con la funzione di `tune_model.py`, spostata in `src/forest/models/factory.py`, così le selezioni di DeepAR (incremento 34) e TFT (incremento 35) usano lo stesso script | confermata |
 
+### Incremento 34: selezione delle feature di DeepAR
+
+Intervista del 5 dicembre 2026, confermata dall'utente lo stesso giorno (proposta A per
+l'ingresso). L'impostazione è `features` in `models.deepar`.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Come DeepAR legge le feature | Solo nei giorni della finestra, come LSTM e GRU, compreso il giorno t. DeepAR prevede un giorno alla volta e pytorch-forecasting vuole ogni ingresso della finestra anche nei giorni previsti, ma la sera di t le feature dei giorni dopo non si conoscono: le feature sono dichiarate note e la rete le riceve a zero (la media del training, "nessuna informazione") in tutti i giorni previsti, in training come in previsione. Scartate: DeepAR che prevede anche le feature come obiettivi in più (la perdita cambierebbe) e le feature spostate di un giorno che nei giorni previsti ripetono l'ultimo valore (valori che sembrano veri ma non lo sono) | confermata |
+| Gruppi e ordine | I cinque gruppi del catalogo, ciascuno da solo contro la configurazione attuale con `compare_variant.py`, nell'ordine: relativo, indice, giorno, prezzo, volumi. Niente scala per titolo: DeepAR divide già ogni finestra per la sua deviazione | confermata |
+| Riferimento | La configurazione attuale di DeepAR (60 giorni, 2 strati LSTM da 64, distribuzione normale), da addestrare una volta: per DeepAR non è in cache. La ricerca degli iperparametri di DeepAR, non ancora partita, si fa dopo con le feature scelte. Ogni variante sono 9 reti da circa 4-5 minuti sul Mac: circa 4-5 ore con il riferimento, più i vincenti insieme | confermata |
+| Interruttore | L'elenco `features` in `models.deepar`, vuoto di default. Spento resta fuori dalle chiavi dei risultati e dai parametri salvati con le reti: reti, risultati e ricerche già salvati restano validi | confermata |
+
+#### Scelte di dettaglio dell'incremento 34
+
+Confermate dall'utente il 5 dicembre 2026.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Giorni senza una feature | In training un giorno entra nella serie di un titolo solo se rendimento e feature sono tutti noti: una feature mancante spezza la serie come un prezzo mancante, anche nei 5 giorni dell'obiettivo (pytorch-forecasting non accetta valori mancanti). In previsione servono rendimento e feature noti in tutti i giorni della finestra | confermata |
+| Standardizzazione | Ogni feature è standardizzata con media e deviazione delle righe di training, con lo scaler di pytorch-forecasting. I rendimenti restano divisi per la deviazione della propria finestra, come oggi | confermata |
+
 ## Calcolo e codice
 
 | Decisione | Valore | Stato |
