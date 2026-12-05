@@ -141,8 +141,9 @@ models:
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti; si tiene la migliore
     newer_samples_weight: 1.0   # 1 = campioni vecchi e recenti pesano uguale (NeuralProphet: 2)
-    features: []                # incremento 33: feature come regressori ritardati, con la storia
-                                # dei rendimenti e gli strati di ar_layers; [] = solo i rendimenti
+    features: [range, gap, intraday]  # incremento 33: feature come regressori ritardati, con la
+                                # storia dei rendimenti e gli strati di ar_layers; [] = solo i
+                                # rendimenti. I prezzi del giorno hanno vinto l'ablazione (5 dicembre 2026)
     device: cpu                 # modello piccolo: il tempo va nella preparazione dei dati in
                                 # Python, non nei calcoli. Per provare la GPU: --device mps
 
