@@ -24,7 +24,7 @@ Comandi usati, tutti di lettura:
 | `INFOACCOUNT` | `INFOACCOUNT;ora;conto;liquidità;...` | solo mostrato, con il codice conto mascherato |
 | `INFOSTOCKS` | `STOCK;titolo;ora;in portafoglio;Directa;trading;prezzo medio;...` | azioni possedute: il primo numero |
 | `ORDERLIST` | `ORDER;titolo;ora;id;operazione;limite;stop;quantità;stato` | ordini del giorno, stati 2000-2006 |
-| `TABLELIST`, `TABLE` | tabelle dei titoli, per esempio `A1;PRIMA` | controllo dei ticker |
+| `TABLELIST`, `TABLE` | tabelle dei titoli, per esempio `A0;AZIONI - ETF EURO` | controllo dei ticker |
 
 Di suo Darwin non segna la fine di una lista. Per questo, appena collegato, il programma manda
 `FLOWPOINT TRUE`, l'unica impostazione che può cambiare (`live.directa.flowpoint`): da lì Darwin
@@ -56,13 +56,13 @@ norme del servizio (Directa verifica la richiesta). Poi, con Darwin aperto e col
 
 ```bash
 uv run python scripts/live.py check-directa
-uv run python scripts/live.py check-directa --table "A1;PRIMA"   # con la tabella delle azioni
+uv run python scripts/live.py check-directa --table "A0;AZIONI - ETF EURO"   # azioni ed ETF in euro
 ```
 
 Il comando non manda ordini e stampa: stato di Darwin e di FLOWPOINT, liquidità, portafoglio (codice Directa,
 ticker Yahoo, se è nell'universo), ordini aperti, posizioni non gestite, tabelle dei titoli, e i
 titoli dell'universo con un codice Euronext diverso dal ticker Yahoo (candidati a
-`ticker_overrides`). Con `--table` controlla quali titoli dell'universo mancano in quella tabella.
+`ticker_overrides`). Con `--table` controlla quali titoli dell'universo, e quali ETF di `live.hold`, mancano in quella tabella.
 Rapporto e conversazione, con il codice conto mascherato, finiscono in
 `~/forest-live/directa/check-<data>.txt`: mandamelo (o incollalo) per verificare i formati.
 

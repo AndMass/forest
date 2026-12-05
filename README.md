@@ -171,7 +171,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 25 | Schemi delle architetture: LSTM e GRU | completato |
 | 26 | Schemi delle architetture: TFT, DeepAR, NeuralProphet e vista d'insieme | completato |
 | 27 | Feature in ingresso: libreria delle feature e filtro rapido senza reti | completato |
-| 28 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | in revisione |
+| 28 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | completato |
 | 29 | Feature in ingresso: LSTM e GRU a più canali e scala per titolo, con le ablazioni | in revisione: sull'LSTM vince il rendimento relativo, GRU in prova |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
