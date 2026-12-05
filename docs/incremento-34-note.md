@@ -59,3 +59,40 @@ Ogni comando stampa la tabella del confronto e la salva in
   come per LSTM e GRU.
 - I gruppi vincenti si provano poi insieme; solo la combinazione scelta, con l'ok dell'utente,
   accende le feature in `default.yaml`. Dopo si fa la ricerca degli iperparametri di DeepAR.
+
+## Esito
+
+Ablazione sul Mac del 5 dicembre 2026 (IC medio a 5 giorni sui semi 42, 43 e 44; tra parentesi
+la deviazione tra i semi):
+
+| Variante | IC | Guadagno | Esito |
+|----------|----|----------|-------|
+| attuale | 0,0491 (0,0059) | | |
+| relativo: `relative_return` | 0,0518 (0,0083) | +0,0027 | pari |
+| indice: `index_return` | 0,0577 (0,0067) | +0,0086 | vince |
+| giorno: `range`, `gap`, `intraday` | 0,0510 (0,0091) | +0,0019 | pari |
+| prezzo: `volatility`, `momentum` | 0,0511 (0,0101) | +0,0020 | pari |
+| volumi: `volume_ratio`, `turnover` | 0,0368 (0,0077) | −0,0124 | perde |
+
+Vince solo il rendimento del FTSE MIB, con un guadagno pari a 1,3 volte la deviazione tra i semi:
+un margine più sottile di quello del rendimento relativo sull'LSTM (5 volte). È il contrario di
+LSTM e GRU, dove vinceva il relativo; i volumi perdono su tutti e tre i modelli. Con un solo
+vincente non serve la prova dei vincenti insieme: per scelta dell'utente `features:
+[index_return]` è ora la configurazione attuale di DeepAR. Gli anni di validazione sono anche anni
+di test di altri fold e il margine è sottile, quindi il guadagno vero può essere più piccolo: il
+giudice finale resta l'holdout. Ogni sera DeepAR ha bisogno anche della chiusura del FTSE MIB.
+
+Le reti dell'ablazione hanno richiesto circa 1,5-2 minuti l'una, non 4-5: le 54 reti sono finite
+in circa un'ora e mezza.
+
+Conseguenze sul Mac, quando il Mac è libero:
+
+```bash
+git checkout main && git pull --ff-only
+caffeinate -i uv run python scripts/tune_model.py --model deepar
+```
+
+La ricerca degli iperparametri di DeepAR parte con la feature accesa. Se esiste già
+`artifacts/tuning/deepar` da una ricerca senza feature, spostala prima, come per l'LSTM.
+`run_model.py --model deepar` salva le previsioni in una cache nuova e va rilanciato dopo la
+scelta degli iperparametri.
