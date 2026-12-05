@@ -49,6 +49,7 @@ def training_frame(
     last: int,
     lookback: int,
     horizon: int,
+    features: dict[str, np.ndarray] | None = None,
 ) -> pd.DataFrame:
     """Long table whose samples are the sessions `first`..`last` (positions) that have
     `lookback` known returns up to the session and `horizon` known returns after it.
@@ -57,10 +58,13 @@ def training_frame(
     rows (the targets), so a sample dated t needs the rows from t - lookback + 1 to
     t + horizon. The caller makes sure that t + horizon is still before the next period
     (the gap between training, validation and test is as long as the longest horizon).
+    Each of `features` (name -> dates x tickers, like `returns`) is one more column; the
+    caller leaves a return unknown where a feature is, so every row has all of them.
     """
     lo = max(first - lookback + 1, 0)
     hi = min(last + horizon, len(returns) - 1)
     block = returns[lo : hi + 1]
+    extra = {name: values[lo : hi + 1] for name, values in (features or {}).items()}
     parts = []
     for j, ticker in enumerate(tickers):
         for k, (a, b) in enumerate(known_runs(block[:, j], lookback + horizon)):
@@ -69,6 +73,7 @@ def training_frame(
                     {
                         "ds": session_stamps(np.arange(lo + a, lo + b)),
                         "y": block[a:b, j],
+                        **{name: values[a:b, j] for name, values in extra.items()},
                         "ID": f"{ticker}#{k}",
                     }
                 )

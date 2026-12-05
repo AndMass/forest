@@ -121,6 +121,7 @@ models:
     max_epochs: 50
     patience: 5
     newer_samples_weight: 1.0
+    features: []
     device: cpu
 tuning:
   method: optuna_tpe

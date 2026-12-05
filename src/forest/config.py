@@ -39,7 +39,8 @@ KNOWN_DISTRIBUTIONS = {"normal", "student_t"}
 KNOWN_INPUT_SCALES = {"global", "window"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off,
 # then the DeepAR and TFT settings added for the tuning, with the value they had before
-# (increment 19), then the input features of LSTM and GRU (increment 29).
+# (increment 19), then the input features of LSTM and GRU (increment 29) and NeuralProphet
+# (increment 33).
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
 VARIANTS_OFF = {
@@ -174,6 +175,7 @@ class NeuralProphetConfig:
     max_epochs: int
     patience: int
     newer_samples_weight: float
+    features: tuple[str, ...]  # input features as lagged regressors (forest.features.NAMES)
     device: str | None = None  # None: use compute.device
 
 
@@ -499,6 +501,7 @@ def _neuralprophet(raw: dict[str, Any]) -> NeuralProphetConfig:
         max_epochs=int(raw["max_epochs"]),
         patience=int(raw["patience"]),
         newer_samples_weight=float(raw["newer_samples_weight"]),
+        features=tuple(raw["features"] or ()),
         device=raw.get("device"),
     )
 
@@ -517,6 +520,7 @@ def _neuralprophet_errors(npc: NeuralProphetConfig) -> list[str]:
         errors.append("models.neuralprophet.newer_samples_weight must be >= 1")
     if npc.device is not None and npc.device not in KNOWN_DEVICES:
         errors.append(f"models.neuralprophet.device must be null or one of {sorted(KNOWN_DEVICES)}")
+    errors += _features_list_errors("neuralprophet", npc.features)
     return errors
 
 
@@ -614,6 +618,15 @@ def _parse(raw: dict[str, Any]) -> Config:
     )
 
 
+def _features_list_errors(name: str, features: tuple[str, ...]) -> list[str]:
+    """Errors in the input features of models.<name>: distinct names of forest.features.NAMES."""
+    from forest.features import NAMES  # imported here: forest.features reads this module
+
+    if not set(features) <= set(NAMES) or len(set(features)) != len(features):
+        return [f"models.{name}.features: a list of distinct names among {list(NAMES)}"]
+    return []
+
+
 def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
     """Errors in the settings of one recurrent model (models.lstm, models.gru)."""
     errors = []
@@ -641,10 +654,7 @@ def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
         errors.append(f"models.{name}.bidirectional must be true or false")
     elif rnn.bidirectional and rnn.residual:
         errors.append(f"models.{name}: bidirectional and residual cannot both be true")
-    from forest.features import NAMES  # imported here: forest.features reads this module
-
-    if not set(rnn.features) <= set(NAMES) or len(set(rnn.features)) != len(rnn.features):
-        errors.append(f"models.{name}.features: a list of distinct names among {list(NAMES)}")
+    errors += _features_list_errors(name, rnn.features)
     if rnn.input_scale not in KNOWN_INPUT_SCALES:
         errors.append(f"models.{name}.input_scale must be one of {sorted(KNOWN_INPUT_SCALES)}")
     return errors

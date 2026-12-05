@@ -73,8 +73,8 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
 
         params = cfg.models.neuralprophet
         device = select_device(device or params.device or cfg.compute.device)
-        seed = cfg.compute.seed
-        return params, device, lambda: NeuralProphetForecaster(params, device, seed, on_epoch)
+        seed, fe = cfg.compute.seed, cfg.features
+        return params, device, lambda: NeuralProphetForecaster(params, device, seed, on_epoch, fe)
     raise ValueError(f"unknown model {model}")
 
 

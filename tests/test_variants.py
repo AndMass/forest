@@ -167,6 +167,18 @@ def test_summary_compares_each_horizon_with_the_current_configuration():
     assert table.loc[(slice(None), 5), "non_perde"].tolist() == [False, True, True, False]
 
 
+def compare_variant_script(cfg, panel, tmp_path, monkeypatch):
+    """scripts/compare_variant.py on fake data, with cfg as its configuration."""
+    script = load_script("compare_variant")
+    dev = pd.DataFrame({"date": panel.dates})
+    monkeypatch.setattr(script, "load_config", lambda: cfg)
+    monkeypatch.setattr(script, "load_development", lambda *_: dev)
+    monkeypatch.setattr(script, "load_development_benchmark", lambda *_: None)
+    monkeypatch.setattr(script, "build_panel", lambda *_: panel)
+    monkeypatch.setattr(script, "ARTIFACTS_DIR", tmp_path)
+    return script
+
+
 def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypatch, capsys):
     """The script on fake data with a fake network, so it runs without torch."""
     panel, _ = random_panel
@@ -192,13 +204,7 @@ def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypa
         "forest.models.recurrent",
         types.SimpleNamespace(RecurrentForecaster=FakeRecurrent),
     )
-    script = load_script("compare_variant")
-    dev = pd.DataFrame({"date": panel.dates})
-    monkeypatch.setattr(script, "load_config", lambda: cfg)
-    monkeypatch.setattr(script, "load_development", lambda *_: dev)
-    monkeypatch.setattr(script, "load_development_benchmark", lambda *_: None)
-    monkeypatch.setattr(script, "build_panel", lambda *_: panel)
-    monkeypatch.setattr(script, "ARTIFACTS_DIR", tmp_path)
+    script = compare_variant_script(cfg, panel, tmp_path, monkeypatch)
     argv = ["compare_variant.py", "--model", "lstm", "--set", "readout=attention"]
     monkeypatch.setattr(sys, "argv", argv)
 
@@ -236,3 +242,47 @@ def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypa
     monkeypatch.setattr(sys, "argv", [*argv, "--horizons", "3"])
     with pytest.raises(SystemExit, match="Orizzonti"):
         script.main()
+
+
+def test_neuralprophet_without_features_keeps_its_cache_keys(cfg):
+    """Increment 33: the caches and tuning studies of NeuralProphet made before stay valid."""
+    base = cfg.models.neuralprophet
+    before = {k: v for k, v in asdict(base).items() if k not in ("device", "features")}
+    assert result_settings(base, cfg.features) == before
+    on = result_settings(replace(base, features=("gap",)), cfg.features)
+    assert on["features"] == ("gap",) and "feature_windows" in on
+
+
+def test_compare_variant_script_runs_neuralprophet(cfg, random_panel, tmp_path, monkeypatch):
+    panel, _ = random_panel
+    built = []
+
+    class FakeNeuralProphet:
+        def __init__(self, params, device, seed, on_epoch, features):
+            self.params = params
+            built.append((params.features, device, features))
+
+        def fit(self, history, fold, horizon):
+            pass
+
+        def predict(self, history, dates, horizon):
+            adj = history.adj_close
+            if self.params.features:  # sees the future: a perfect ranking
+                return adj.shift(-horizon).reindex(dates)
+            return (adj * adj / adj.shift(1)).reindex(dates)
+
+    monkeypatch.setitem(
+        sys.modules,
+        "forest.models.neural_prophet",
+        types.SimpleNamespace(NeuralProphetForecaster=FakeNeuralProphet),
+    )
+    script = compare_variant_script(cfg, panel, tmp_path, monkeypatch)
+    argv = ["compare_variant.py", "--model", "neuralprophet", "--set", "features=[gap]"]
+    monkeypatch.setattr(sys, "argv", argv)
+    script.main()
+    out = tmp_path / "variants" / "neuralprophet"
+    table = pd.read_csv(out / "neuralprophet_summary_features-gap-.csv").set_index("variante")
+    assert table.loc["features=[gap]", "vince"]
+    assert len(pd.read_csv(out / "neuralprophet_results.csv")) == 2 * 3 * 3
+    assert {(tuple(f), d) for f, d, _ in built} == {((), "cpu"), (("gap",), "cpu")}
+    assert all(fe == cfg.features for *_, fe in built)
