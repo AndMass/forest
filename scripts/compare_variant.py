@@ -64,7 +64,11 @@ def main() -> None:
         sys.exit(f"Orizzonti possibili: {list(cfg.target.horizons_days)}")
     base = getattr(cfg.models, args.model)
     variant = replace(base, **parse_changes(args.changes))
-    validate(replace(cfg, models=replace(cfg.models, **{args.model: variant})))
+    # A variant may lie outside tuning.space (150 days of history, say): the search space
+    # is checked against default.yaml only, the variant against the rules of its model.
+    space = {model: values for model, values in tu.space.items() if model != args.model}
+    models = replace(cfg.models, **{args.model: variant})
+    validate(replace(cfg, models=models, tuning=replace(tu, space=space)))
     if result_settings(variant) == result_settings(base):
         sys.exit("La variante coincide con la configurazione attuale di default.yaml.")
 
