@@ -66,8 +66,9 @@ def main() -> None:
 
     def on_epoch(row: dict) -> None:
         progress(
-            f"  {val_year[row['test_year']]} epoca {row['epoch']}: train {row['train_loss']:.4f}, "
-            f"validazione {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
+            f"  {val_year[row['test_year']]} epoch {row['epoch']}: "
+            f"training loss {row['train_loss']:.4f}, "
+            f"validation loss {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
         )
 
     def evaluate(params, seed: int) -> dict[int, float]:
