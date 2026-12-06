@@ -87,8 +87,9 @@ su LSTM e GRU; il prezzo peggiora come su LSTM e GRU, anche se resta dentro il r
 rendimento relativo, che su LSTM e GRU vinceva largo, qui aggiunge poco: il TFT con i soli
 rendimenti arriva già all'IC che LSTM e GRU avevano senza feature.
 
-Senza vincenti non serve la prova dei vincenti insieme: il TFT resta sui soli rendimenti,
-`features: []` e `input_scale: global`, e reti e risultati già salvati restano validi.
+Senza vincenti non serve la prova dei vincenti insieme: per scelta dell'utente il TFT resta sui
+soli rendimenti, `features: []` e `input_scale: global`, e reti e risultati già salvati restano
+validi.
 
 La deviazione alta del TFT attuale conta anche per la ricerca degli iperparametri: la prova 0 e le
 3 migliori si ripetono con i semi 43 e 44, quindi la scelta finale guarderà la media dei tre semi.
