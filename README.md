@@ -179,6 +179,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 29 | Feature in ingresso: LSTM e GRU a più canali e scala per titolo, con le ablazioni | completato: LSTM e GRU leggono anche il rendimento relativo |
 | 33 | Feature in ingresso: selezione propria di NeuralProphet, con le feature come regressori ritardati | completato: NeuralProphet legge i prezzi del giorno e il rendimento relativo |
 | 34 | Feature in ingresso: selezione propria di DeepAR | completato: DeepAR legge anche il rendimento del FTSE MIB |
-| 35 | Feature in ingresso: selezione propria del TFT, con le feature nell'encoder e la scala per finestra | in revisione |
+| 35 | Feature in ingresso: selezione propria del TFT, con le feature nell'encoder e la scala per finestra | completato: nessuna feature vince, il TFT legge solo i rendimenti |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).

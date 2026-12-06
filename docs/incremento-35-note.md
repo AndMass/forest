@@ -64,3 +64,39 @@ cat artifacts/variants/tft/tft_summary_*.csv
 - Il momentum usa 252 sedute: con la finestra di 60 giorni un titolo dà campioni solo dopo circa
   312 sedute di storia. Sugli anni di validazione non cambia nulla, perché un titolo diventa
   acquistabile dopo 504 sedute.
+
+## Esito
+
+Ablazione sul Mac, risultati del 6 dicembre 2026 (IC medio a 5 giorni sui semi 42, 43 e 44; tra
+parentesi la deviazione tra i semi):
+
+| Variante | IC | Guadagno | Esito |
+|----------|----|----------|-------|
+| attuale | 0,0608 (0,0124) | | |
+| relativo: `relative_return` | 0,0626 (0,0052) | +0,0017 | pari |
+| indice: `index_return` | 0,0607 (0,0068) | −0,0001 | pari |
+| giorno: `range`, `gap`, `intraday` | 0,0656 (0,0037) | +0,0047 | pari |
+| scala per finestra | 0,0622 (0,0033) | +0,0014 | pari |
+| prezzo: `volatility`, `momentum` | 0,0540 (0,0016) | −0,0068 | pari |
+| volumi: `volume_ratio`, `turnover` | 0,0632 (0,0025) | +0,0024 | pari |
+
+Non vince nessuna variante. Il TFT attuale varia molto da un seme all'altro (deviazione 0,0124,
+contro circa 0,002 di LSTM e GRU), e la regola chiede un guadagno più grande della deviazione
+maggiore tra le due: nessun gruppo ci arriva. Il migliore è giorno (+0,0047), che pareggiava già
+su LSTM e GRU; il prezzo peggiora come su LSTM e GRU, anche se resta dentro il rumore. Il
+rendimento relativo, che su LSTM e GRU vinceva largo, qui aggiunge poco: il TFT con i soli
+rendimenti arriva già all'IC che LSTM e GRU avevano senza feature.
+
+Senza vincenti non serve la prova dei vincenti insieme: per scelta dell'utente il TFT resta sui
+soli rendimenti, `features: []` e `input_scale: global`, e reti e risultati già salvati restano
+validi.
+
+La deviazione alta del TFT attuale conta anche per la ricerca degli iperparametri: la prova 0 e le
+3 migliori si ripetono con i semi 43 e 44, quindi la scelta finale guarderà la media dei tre semi.
+
+Sul Mac, quando tocca al TFT nella coda della ricerca:
+
+```bash
+git checkout main && git pull --ff-only
+caffeinate -i uv run python scripts/tune_model.py --model tft
+```
