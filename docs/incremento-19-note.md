@@ -130,3 +130,7 @@ IC medio sui semi 42, 43 e 44 negli anni 2014, 2018 e 2021, orizzonte 5 giorni.
   Student) fa 0,0763: lo scarto dalla 4 è sotto la sua deviazione tra i semi (0,0082), ma la 4
   vince nel 2018 e nel 2021 ed è più stabile. La prova 4 prende circa 21 minuti contro 6,5
   dell'attuale.
+- DeepAR, finestre più lunghe della prova 4 con `compare_variant.py`: 150 giorni 0,0792
+  (deviazione 0,0009) e 180 giorni 0,0876 (0,0049) contro 0,0833 a 120, che rifà esattamente il
+  numero del tuning. Né l'uno né l'altro supera la deviazione tra i semi, e 150 fa peggio di 120:
+  si resta a 120 giorni.
