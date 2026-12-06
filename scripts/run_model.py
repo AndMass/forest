@@ -116,8 +116,9 @@ def main() -> None:
 
     def on_epoch(row: dict) -> None:
         progress(
-            f"  {row['test_year']} epoca {row['epoch']}: train {row['train_loss']:.4f}, "
-            f"validazione {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
+            f"  {row['test_year']} epoch {row['epoch']}: "
+            f"training loss {row['train_loss']:.4f}, "
+            f"validation loss {row['val_loss']:.4f} ({row['seconds']:.0f} s)"
         )
 
     params, device, factory = make_factory(cfg, args.model, on_epoch, args.device)
