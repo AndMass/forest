@@ -112,6 +112,7 @@ IC medio sui semi 42, 43 e 44 negli anni 2014, 2018 e 2021, orizzonte 5 giorni.
 | LSTM | 0,0710 (60 giorni, 2 strati) | 0,0764 (120 giorni, 1 strato da 64, lr 0,003) | adottata |
 | GRU | 0,0744 (60 giorni, 2 strati) | 0,0758 (stessi valori dell'LSTM) | resta l'attuale: sotto il rumore |
 | NeuralProphet | 0,0699 (60 giorni, lineare, lr 0,001) | 0,0697 (lr 0,0003, peso 2) | resta l'attuale: è la migliore |
+| DeepAR | 0,0577 (60 giorni, 2 strati LSTM, normale) | 0,0833 (120 giorni, 3 strati GRU da 64, dropout 0,4, lr 0,0003, t di Student) | adottata |
 
 - In LSTM e GRU le prove migliori usano 120 giorni di storia, le peggiori 20. Sull'LSTM 150 giorni
   (0,0698) e 180 (0,0721, deviazione 0,0057) non migliorano rispetto a 120 (0,0757 rifatto con
@@ -123,3 +124,9 @@ IC medio sui semi 42, 43 e 44 negli anni 2014, 2018 e 2021, orizzonte 5 giorni.
   0,025 e 0,037 contro circa 0,07 della rete lineare. Nel tuning le prove con lr 0,0003 avevano
   fatto 0,0715-0,0718 col seme 42, ma con i semi 43 e 44 scendono sotto l'attuale. Su CPU
   NeuralProphet è deterministico: prove con gli stessi parametri danno lo stesso numero.
+- DeepAR: la t di Student è la scelta che conta di più, tutte le 9 prove migliori la usano; con
+  la normale la migliore arriva a 0,065. Anno per anno la prova 4 fa 0,091, 0,092 e 0,067 nel
+  2014, 2018 e 2021, contro 0,094, 0,062 e 0,018 dell'attuale. La prova 17 (1 strato LSTM, t di
+  Student) fa 0,0763: lo scarto dalla 4 è sotto la sua deviazione tra i semi (0,0082), ma la 4
+  vince nel 2018 e nel 2021 ed è più stabile. La prova 4 prende circa 21 minuti contro 6,5
+  dell'attuale.

@@ -111,22 +111,23 @@ models:
     input_scale: global         # incremento 35: global = una scala per tutti i titoli; window =
                                 # ogni finestra divisa per la deviazione dei suoi rendimenti, come DeepAR
     device: mps                # null = compute.device; misura con scripts/benchmark_tft.py
-  deepar:                       # incremento 8, DeepAR di pytorch-forecasting
-    lookback_days: 60           # rendimenti logaritmici degli ultimi 60 giorni in ingresso
+  deepar:                       # incremento 8, DeepAR di pytorch-forecasting; dal 6 dicembre 2026 i
+                                # valori della prova 4 del tuning (incremento 19): IC 0,083 contro 0,058
+    lookback_days: 120          # rendimenti logaritmici degli ultimi 120 giorni in ingresso
                                 # una rete per fold serve entrambi gli orizzonti: prevede i rendimenti
                                 # giornalieri un giorno alla volta fino all'orizzonte più lungo
-    hidden_size: 64             # rete come l'LSTM: 2 strati LSTM da 64 unità
-    num_layers: 2
-    dropout: 0.2
-    learning_rate: 0.001        # ottimizzatore Adam
+    hidden_size: 64             # 3 strati GRU da 64 unità
+    num_layers: 3
+    dropout: 0.4
+    learning_rate: 0.0003       # ottimizzatore Adam
     gradient_clip: 0.1          # taglio dei gradienti, come negli esempi di pytorch-forecasting
     batch_size: 1024
     batches_per_epoch: null     # null = tutto il training a ogni epoca; un numero = batch a caso
     max_epochs: 50
     patience: 5                 # stop dopo 5 epoche senza miglioramenti in validazione
     num_workers: 4              # processi che preparano i batch in parallelo (Mac M2 Pro)
-    cell: lstm                  # incremento 19: cella ricorrente, lstm o gru
-    distribution: normal        # incremento 19: distribuzione del rendimento giornaliero, normal o
+    cell: gru                   # incremento 19: cella ricorrente, lstm o gru
+    distribution: student_t     # incremento 19: distribuzione del rendimento giornaliero, normal o
                                 # student_t (code più pesanti: i rendimenti estremi pesano meno)
     features: [index_return]    # incremento 34: feature in ingresso accanto ai rendimenti, nomi in
                                 # src/forest/features.py; [] = solo i rendimenti. Entrano nei giorni

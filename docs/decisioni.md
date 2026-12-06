@@ -197,6 +197,7 @@ Intervista del 3 dicembre 2026; obiettivo, anni, dettagli e scelta finale confer
 | Esito dell'LSTM | Si adotta la prova 10: storia di 120 giorni, 1 strato da 64 unità, dropout 0, learning rate 0,003. IC medio 0,0764 nel tuning e 0,0757 rifatto con `compare_variant.py`, contro 0,0710 dell'attuale: vince entrambe le volte di più della deviazione tra i semi. 150 giorni (0,0698) e 180 (0,0721, molto variabile tra i semi) non migliorano | confermata |
 | Esito del GRU | Resta la configurazione attuale. La migliore (120 giorni, 1 strato da 64, learning rate 0,003) fa 0,0758 contro 0,0744: lo scarto è sotto la deviazione tra i semi (0,0019) e nel 2018 perde. Visto che sull'LSTM 150 e 180 giorni non migliorano, non si provano storie più lunghe per il GRU | confermata |
 | Esito di NeuralProphet | Resta la configurazione attuale (60 giorni, rete lineare, learning rate 0,001, peso 1, feature dell'incremento 33): sui tre semi è la migliore, 0,0699 con deviazione 0,0001. Le prove con learning rate 0,0003 fanno 0,0696-0,0697; gli strati nascosti peggiorano sempre (0,025-0,037) | confermata |
+| Esito di DeepAR | Si adotta la prova 4: storia di 120 giorni, 3 strati GRU da 64 unità, dropout 0,4, learning rate 0,0003, distribuzione t di Student. IC medio 0,0833 (deviazione tra i semi 0,0047) contro 0,0577 dell'attuale: vince nel 2018 e nel 2021, pari nel 2014. Tutte le 9 prove migliori usano la t di Student. Addestramento circa 3 volte più lento | confermata |
 
 ## Architettura di LSTM e GRU (incrementi da 20 a 24)
 
@@ -243,7 +244,7 @@ dicembre 2026. Gli schemi sono in [architetture.md](architetture.md).
 | Dettaglio | Schemi a blocchi con la forma dei dati e i parametri di ogni blocco, etichette in italiano. LSTM e GRU completi, perché sono reti nostre; TFT e DeepAR con i blocchi principali di pytorch-forecasting. I parametri si contano creando le reti, senza addestrarle | confermata |
 | Formato | Diagrammi Mermaid in `docs/architetture.md`, collegato dal README: GitHub li disegna da solo e non servono librerie nuove | confermata |
 | Iperparametri | Compaiono solo quelli che cambiano la forma della rete: giorni della finestra, unità, strati, ingressi e uscite. Learning rate, batch, epoche, perdita e dropout restano fuori | confermata |
-| Tempi | Si disegna subito la configurazione attuale. Se la ricerca degli iperparametri o le nuove variabili in ingresso cambiano la forma di una rete, il suo schema si aggiorna | confermata |
+| Tempi | Si disegna subito la configurazione attuale. Gli schemi non si aggiornano a ogni modifica delle reti (tuning, variabili in ingresso): si aggiornano tutti alla fine (utente, 6 dicembre 2026) | confermata |
 | LSTM e GRU | Due schemi separati, uno per cella (utente, 4 dicembre 2026) | confermata |
 | Incrementi | 25: LSTM e GRU, per fissare stile e dettaglio. 26: TFT, DeepAR, NeuralProphet e vista d'insieme | confermata |
 
