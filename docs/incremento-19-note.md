@@ -113,6 +113,7 @@ IC medio sui semi 42, 43 e 44 negli anni 2014, 2018 e 2021, orizzonte 5 giorni.
 | GRU | 0,0744 (60 giorni, 2 strati) | 0,0758 (stessi valori dell'LSTM) | resta l'attuale: sotto il rumore |
 | NeuralProphet | 0,0699 (60 giorni, lineare, lr 0,001) | 0,0697 (lr 0,0003, peso 2) | resta l'attuale: è la migliore |
 | DeepAR | 0,0577 (60 giorni, 2 strati LSTM, normale) | 0,0833 (120 giorni, 3 strati GRU da 64, dropout 0,4, lr 0,0003, t di Student) | adottata |
+| TFT | 0,0608 (60 giorni, hidden 32, 1 strato LSTM) | 0,0630 (120 giorni, 2 strati LSTM) | resta l'attuale: sotto il rumore |
 
 - In LSTM e GRU le prove migliori usano 120 giorni di storia, le peggiori 20. Sull'LSTM 150 giorni
   (0,0698) e 180 (0,0721, deviazione 0,0057) non migliorano rispetto a 120 (0,0757 rifatto con
@@ -134,3 +135,7 @@ IC medio sui semi 42, 43 e 44 negli anni 2014, 2018 e 2021, orizzonte 5 giorni.
   (deviazione 0,0009) e 180 giorni 0,0876 (0,0049) contro 0,0833 a 120, che rifà esattamente il
   numero del tuning. Né l'uno né l'altro supera la deviazione tra i semi, e 150 fa peggio di 120:
   si resta a 120 giorni.
+- TFT: è il modello più variabile tra i semi; l'attuale va da 0,077 (seme 42, la migliore delle
+  20 prove) a 0,047 (seme 43), e con tre semi non si distinguono differenze sotto circa 0,01.
+  Peggiorano 20 giorni di storia, lr 0,003 e dropout 0,3. La prova 12 è un doppione della 8:
+  oltre all'attuale la ripetizione con i semi ha controllato una sola configurazione.

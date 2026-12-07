@@ -166,7 +166,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 16 | Ordini veri su Directa in modalità conferma, primo test con una sola azione | |
 | 17 | Esecuzione automatica e avvio pianificato sul Mac | |
 | 18 | Dopo il 13: dati di oggi e reti riaddestrate fino a oggi | |
-| 19 | Ricerca degli iperparametri con Optuna: LSTM e GRU, poi NeuralProphet, TFT e DeepAR | in revisione |
+| 19 | Ricerca degli iperparametri con Optuna: LSTM e GRU, poi NeuralProphet, TFT e DeepAR | completato: cambiano LSTM e DeepAR |
 | 20 | Architettura di LSTM e GRU, A1: attenzione sulla finestra, confrontata con la rete attuale | completato: vince, accesa per LSTM e GRU |
 | 21 | Architettura di LSTM e GRU, A3: due orizzonti in una rete | completato: non adottata, a 5 giorni perde |
 | 22 | Architettura di LSTM e GRU, A2: testa più profonda | completato: non adottata, perde |
