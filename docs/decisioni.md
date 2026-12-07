@@ -436,3 +436,48 @@ confermate il 4 dicembre 2026.
 | Tobin tax | Gli ETF non la pagano: si applica alle azioni di società italiane, non alle quote di fondi. Commissioni e tassa sulle plusvalenze come per le azioni | confermata |
 | Limite sul volume | La regola dell'1% del volume medio non vale per gli ETF: la loro liquidità viene dai market maker, non dagli scambi in borsa (MIBA scambia in media circa 2.700 quote al giorno, e 60 quote sarebbero già oltre l'1%) | confermata |
 | Acquistabile | Un ETF è acquistabile in ogni seduta in cui ha un prezzo: i filtri di liquidità e storia delle azioni non valgono | confermata |
+
+## Allocazione tra i titoli previsti in rialzo (incremento 30)
+
+L'utente non è convinto della top 10 a pesi uguali ribilanciata. Dal 5 dicembre 2026 la strategia
+è: ogni sera la previsione gira su tutti i titoli e il capitale si ripartisce tra quelli previsti
+in rialzo, mai su un titolo solo. Le scelte confermate sono del 5-7 dicembre 2026.
+
+### Periodi e ruoli
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Periodo di scelta | 2012-2021: si scelgono modello, finestra e avversione al rischio sulle previsioni fuori campione già salvate. Nessuna scelta su modelli, iperparametri, architetture e feature ha usato dati dopo il 2021 | confermata |
+| Periodo di verifica | 2022-2024: solo la strategia scelta (`allocation.chosen`), senza ritocchi. Poi l'holdout una volta sola, nell'incremento 13 | confermata |
+| Orizzonti | La previsione a 1 giorno decide; quella a 5 giorni è solo misurata, per informazione | confermata |
+
+### Regole della strategia
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Quando si cambia | Si tiene ciò che conviene ancora, controllando ogni sera; si cambia solo se conviene: il portafoglio passa ai pesi nuovi solo se il guadagno previsto supera il costo degli ordini. Niente acquisto e vendita nella stessa giornata | confermata |
+| Liquidità | Sempre tutto investito: niente liquidità residua, a parte i resti delle azioni intere | confermata |
+| Pesi | Markowitz solo long: massimizza il rendimento previsto meno avversione/2 × varianza. Diversificazione lasciata all'ottimizzazione, con un tetto del 50% per titolo | confermata |
+| Commissioni | Tre profili a confronto: 5 € per eseguito; a scalare 8, 7, 6, 5, 4 €, poi 3 € dal 6° al 25° eseguito, 2 € dal 26° al 50°, 1,5 € dal 51°; 1,9‰ con minimo 1,5 € e massimo 18 € (l'attuale). Il conteggio degli eseguiti riparte ogni giorno. Tobin tax 0,2% sugli acquisti di azioni, tasse come nell'incremento 4 | confermata |
+| Capitali | 1.000 € e 10.000 € | confermata |
+| Riferimenti | Un ETF sul FTSE MIB comprato all'inizio del periodo e tenuto fino alla fine; la top 10 attuale per confronto. Momentum e filtro BOCPD non entrano nel confronto | confermata |
+| Misure | L'IC resta per i confronti rapidi tra modelli. In più: taratura per decili (rendimento previsto contro realizzato, dalla chiusura e dall'apertura del giorno dopo), quanti segnali superano il costo di andata e ritorno, quante volte vanno davvero oltre e il rendimento medio netto dall'apertura. La scelta finale si fa sul backtest netto | confermata |
+| Loss dei modelli | Invariate per ora | confermata |
+| Stop loss e take profit | Stop loss obbligatorio, take profit eventuale: incremento 31, con la sua intervista | confermata |
+| Modello del gap | Apertura contro chiusura precedente: incremento 32, solo dopo l'ok a cambiare la regola confermata "i modelli usano solo la chiusura" | confermata |
+
+### Scelte tecniche proposte
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| ETF di riferimento | iShares FTSE MIB UCITS ETF Acc (CSMIB.MI, IE00B53L4X51), aggiunto a `data.etfs`: quotato dal 2010, mentre MIBA esiste solo dall'aprile 2021. Niente Tobin tax. 10.000 € diventano 22.851 € nel 2012-2021 e 14.174 € nel 2022-2024 (prezzi Yahoo, prima delle tasse) | da confermare |
+| Covarianza | Rendimenti logaritmici giornalieri dell'ultimo anno (252 sedute), con almeno 200 rendimenti validi per comprare un titolo. Spinta per metà verso le sole varianze (shrinkage 0,5) per stabilità | da confermare |
+| Avversione al rischio | Si provano 1, 10 e 100 sul periodo di scelta e se ne tiene una | da confermare |
+| Guadagno previsto | Valore del portafoglio × differenza di utilità (rendimento previsto meno la penalità di rischio dell'ottimizzatore) tra i pesi ottimi e quelli attuali. Costo: commissioni del profilo contate in ordine, vendite prima, più Tobin tax sugli acquisti | da confermare |
+| Come si cambia | Quando conviene si passa a tutti i pesi ottimi, aggiustamenti piccoli compresi (il loro costo entra nel conto). La prima sera si investe sempre | da confermare |
+| Ordini | Decisi con la chiusura, eseguiti all'apertura del giorno dopo, vendite prima. Quantità in azioni intere sulla chiusura; ciò che non entra resta in liquidità. Un acquisto non eseguito decade, una vendita senza prezzo aspetta il giorno dopo | da confermare |
+| Titoli non più acquistabili | Escono dai pesi ottimi e si vendono alla prossima mossa che conviene | da confermare |
+| Dividendi | Restano in liquidità fino alla prossima mossa | da confermare |
+| Fonti delle previsioni | Ogni modello con le previsioni complete, più la media dei modelli (come nell'incremento 11) | da confermare |
+| Top 10 di confronto | Solo con il profilo attuale (1,9‰), ribilanciata ogni giorno sulla previsione a 1 giorno | da confermare |
+| Soglia dei segnali | 0,58%: 1,9‰ in acquisto, Tobin tax 0,2%, 1,9‰ in vendita, con ordini sopra 790 € | da confermare |

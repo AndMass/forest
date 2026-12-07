@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 import yaml
 
+import forest.allocation.config
 import forest.config
 import forest.live.config
 import forest.regime.config
@@ -35,7 +36,12 @@ def config_dir(tmp_path_factory):
         yaml.safe_dump(_merge(real, fixed), allow_unicode=True, sort_keys=False), encoding="utf-8"
     )
     with pytest.MonkeyPatch.context() as mp:
-        for module in (forest.config, forest.live.config, forest.regime.config):
+        for module in (
+            forest.allocation.config,
+            forest.config,
+            forest.live.config,
+            forest.regime.config,
+        ):
             mp.setattr(module, "CONFIG_DIR", folder)
         yield folder
 
