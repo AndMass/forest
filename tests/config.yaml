@@ -263,6 +263,28 @@ regime_filter:
   action: cash
   reduced_top_n: 5
   min_off_days: 5
+allocation:
+  horizon_days: 1
+  info_horizon_days: 5
+  method: markowitz
+  risk_aversion: [1, 10, 100]
+  max_weight: 0.5
+  covariance_days: 252
+  min_history_days: 200
+  shrinkage: 0.5
+  capitals_eur: [1000, 10000]
+  benchmark_etf: ETF.MI
+  choice_years: [2012, 2021]
+  check_years: [2022, 2024]
+  chosen: null
+  commissions:
+    percent: {rate: 0.0019, min_eur: 1.5, max_eur: 18.0}
+    flat: {per_order_eur: [[1, 5.0]]}
+    tiered:
+      per_order_eur: [[1, 8.0], [2, 7.0], [3, 6.0], [4, 5.0], [5, 4.0], [6, 3.0], [26, 2.0],
+                      [51, 1.5]]
+  signal_threshold: 0.0058
+  calibration_bins: 10
 live:
   mode: paper
   data: replay

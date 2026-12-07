@@ -10,8 +10,9 @@ data:
   min_median_turnover_eur: 100000   # filtro di liquidità (controvalore mediano giornaliero)
   price_column: adj_close       # i modelli usano solo la chiusura aggiustata; OHLCV salvato comunque
   benchmark: FTSEMIB.MI         # indice FTSE MIB su Yahoo (indice di prezzo, senza dividendi)
-  etfs: [MIBA.MI]               # ETF scaricati accanto alle azioni, sigillati allo stesso modo; niente
+  etfs: [MIBA.MI, CSMIB.MI]     # ETF scaricati accanto alle azioni, sigillati allo stesso modo; niente
                                 # Tobin tax. MIBA = Amundi FTSE MIB UCITS ETF Acc (FR0014002H76)
+                                # CSMIB = iShares FTSE MIB UCITS ETF Acc (IE00B53L4X51), dal 2010
 
 holdout:
   start: "2025-01-01"           # tutto da qui in poi è sigillato fino all'ok finale dell'utente
@@ -289,7 +290,31 @@ regime_filter:                  # incremento 10: BOCPD solo come filtro sulle cl
   reduced_top_n: 5
   min_off_days: 5               # isteresi: dopo un'uscita si resta fuori almeno 5 giorni di borsa
 
-live:                           # incremento 14: pipeline giornaliera di trading
+allocation:                     # incremento 30: capitale ripartito tra i titoli previsti in rialzo
+  horizon_days: 1               # la previsione a 1 giorno decide i pesi di ogni sera
+  info_horizon_days: 5          # la previsione a 5 giorni è solo misurata, per informazione
+  method: markowitz             # massimizza rendimento previsto - avversione/2 x varianza
+  risk_aversion: [1, 10, 100]   # valori provati sul periodo di scelta; se ne tiene uno
+  max_weight: 0.5               # tetto per titolo: mai un titolo solo. Sempre tutto investito
+  covariance_days: 252          # covarianza dei rendimenti giornalieri sull'ultimo anno di borsa
+  min_history_days: 200         # rendimenti validi necessari per comprare un titolo
+  shrinkage: 0.5                # covarianza spinta per metà verso le sole varianze (più stabile)
+  capitals_eur: [1000, 10000]
+  benchmark_etf: CSMIB.MI       # ETF FTSE MIB comprato all'inizio e tenuto (MIBA esiste solo dal 2021)
+  choice_years: [2012, 2021]    # periodo di scelta: modello, finestra, avversione al rischio
+  check_years: [2022, 2024]     # periodo di verifica: solo la strategia scelta, senza ritocchi
+  chosen: null                  # dopo la scelta, per esempio {model: lstm, window: expanding,
+                                # risk_aversion: 10}; serve a run_allocation.py --check
+  commissions:                  # profili provati; il conteggio degli eseguiti riparte ogni giorno
+    percent: {rate: 0.0019, min_eur: 1.5, max_eur: 18.0}   # 1,9 per mille, minimo 1,5, massimo 18
+    flat: {per_order_eur: [[1, 5.0]]}                      # 5 € per eseguito
+    tiered:                     # 8, 7, 6, 5, 4 €, poi 3 € dal 6° al 25°, 2 € dal 26° al 50°, 1,5 € dopo
+      per_order_eur: [[1, 8.0], [2, 7.0], [3, 6.0], [4, 5.0], [5, 4.0], [6, 3.0], [26, 2.0],
+                      [51, 1.5]]
+  signal_threshold: 0.0058      # andata e ritorno: 1,9‰ + Tobin 0,2% + 1,9‰. Sopra si misura il segnale
+  calibration_bins: 10          # gruppi di previsioni (decili) per la taratura
+
+live:                          # incremento 14: pipeline giornaliera di trading
   mode: paper                   # paper: broker simulato (predefinito) | confirm: ordini veri dopo il
                                 # tuo sì | auto: ordini veri senza conferma, solo con --auto nel comando.
                                 # confirm e auto arrivano con l'incremento 16; soldi veri solo dopo il

@@ -135,6 +135,7 @@ uv run python scripts/compare_variant.py --model lstm --set "features=[volatilit
 uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"  # lo stesso per gli altri modelli
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
+uv run python scripts/run_allocation.py              # capitale ripartito con Markowitz (--check: periodo di verifica)
 uv run python scripts/live.py replay --start 2022-01-03 --end 2024-12-18  # pipeline di trading simulata
 uv run python scripts/live.py check-directa          # conto Directa da Darwin, sola lettura (solo sul Mac)
 uv run pytest                                        # test
