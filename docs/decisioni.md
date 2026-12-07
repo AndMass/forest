@@ -82,7 +82,7 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Metriche aggiuntive | Commissioni e tasse pagate, rotazione del portafoglio. Sharpe con tasso privo di rischio a zero | confermata |
 | Indici di riferimento lordi | FTSE MIB ed equipesato sono indici, senza commissioni né tasse. Il momentum invece paga gli stessi costi e tasse dei modelli | confermata |
 | Titoli troppo cari | Se una sola azione costa più di 1/10 del portafoglio, si passa al titolo successivo in classifica | confermata |
-| Vendite che non coprono la commissione | Se il ricavo di una vendita non supera la commissione, la vendita non si fa: il titolo resta in portafoglio e la vendita si riprova all'apertura successiva. Così il conto non va mai sotto zero, anche a capitale quasi azzerato | da confermare |
+| Vendite che non coprono la commissione | Se il ricavo di una vendita non supera la commissione, la vendita non si fa: il titolo resta in portafoglio e la vendita si riprova all'apertura successiva. Così il conto non va mai sotto zero, anche a capitale quasi azzerato | confermata |
 | Fine del backtest | Le posizioni aperte non si vendono: il valore finale è a prezzi di mercato e la tassa che si pagherebbe vendendo è riportata a parte | confermata |
 
 ## LSTM (incremento 5)
