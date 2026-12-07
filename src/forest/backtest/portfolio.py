@@ -118,14 +118,18 @@ def simulate(
                 cash += gross - tax
                 dividends.append((day, tickers[j], n, gross, tax))
 
-        # 2. orders at the open: sales first, a sale without a price waits for the next day
+        # 2. orders at the open: sales first, a sale without a price waits for the next day,
+        # and so does one whose proceeds do not cover the commission
         for j in sorted(pending_sells):
             price = open_[i, j]
             if not np.isfinite(price) or price <= 0:
                 continue
-            n = shares.pop(j)
+            n = shares[j]
             value = n * price
             commission = co.commission(value)
+            if value <= commission:
+                continue
+            del shares[j]
             gain = value - commission - basis.pop(j)
             tax = cgt.realize(gain, day.year)
             cash += value - commission - tax

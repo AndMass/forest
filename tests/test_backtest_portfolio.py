@@ -141,3 +141,15 @@ def test_ten_positions_with_equal_entry(make_panel):
     # 1,000 € each at 20 €; costs leave too little cash for the last one in full
     assert res.trades["shares"].tolist() == [50] * 9 + [48]
     assert res.positions.iloc[-1] == 10
+
+
+def test_sale_that_does_not_cover_the_commission_is_not_made(make_panel, bt):
+    # 3 € buy one share of A at 1 € (1,5 € commission): what is left is less than the
+    # commission, so selling A would leave the account below zero
+    bt = replace(bt, initial_capital_eur=3.0)
+    panel = make_panel(close={"A": [1.0] * 5, "B": [1.0] * 5})
+    scores = scores_for(panel, {0: {"A": 2, "B": 1}, 1: {"A": 1, "B": 2}})
+    res = run(panel, scores, bt, rebalance_rows=[0, 1])
+    assert res.trades["side"].tolist() == ["buy"]
+    assert (res.cash >= 0).all() and (res.equity >= 0).all()
+    assert res.positions.iloc[-1] == 1
