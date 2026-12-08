@@ -92,6 +92,17 @@ def test_fit_and_predict_prices(params, panel, fold):
     assert pred["S5"].loc[:first].iloc[:-1].isna().all() and pred["S5"].loc[first:].notna().all()
 
 
+def test_from_open_target_leaves_out_the_first_day(params, panel, fold):
+    """Increment 36: from tomorrow's open the forecast is the sum of days 2 to h, so at one
+    day there is nothing left to forecast."""
+    model = fitted(params, panel, fold, target="from_open")
+    test = panel.dates[panel.dates >= fold.test_start]
+    pred = model.predict(panel, test, 1)
+    known = pred.notna()
+    assert known.any().any()
+    np.testing.assert_allclose(pred[known].stack(), panel.adj_close.loc[test][known].stack())
+
+
 def test_learns_the_reversal(params, panel, fold):
     params = replace(params, learning_rate=0.05, max_epochs=15, patience=15)
     model = fitted(params, panel, fold)

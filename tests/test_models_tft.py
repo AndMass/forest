@@ -162,6 +162,18 @@ def test_five_day_forecast_adds_up_the_daily_medians(params, panel, fold):
     assert np.all(np.abs(p5.to_numpy()) < 5 * 0.05)
 
 
+def test_from_open_target_leaves_out_the_first_day(params, panel, fold):
+    """Increment 36: from tomorrow's open the forecast is the sum of days 2 to h."""
+    model = fitted(params, panel, fold)
+    test = panel.dates[panel.dates >= fold.test_start][:20]
+    adj = panel.adj_close.loc[test]
+    one = np.log(model.predict(panel, test, 1) / adj)
+    five = np.log(model.predict(panel, test, 5) / adj)
+    model.target = "from_open"
+    later = np.log(model.predict(panel, test, 5) / adj)
+    np.testing.assert_allclose(later.to_numpy(), (five - one).to_numpy(), atol=1e-6)
+
+
 def test_horizon_longer_than_the_network_is_rejected(params, panel, fold):
     model = TFTForecaster(params, pred_len=5)
     with pytest.raises(ValueError, match="horizon"):

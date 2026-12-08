@@ -3,7 +3,8 @@
 One model per fold and horizon. NeuralProphet here is its autoregressive part only
 (AR-Net): it reads the last `lookback_days` daily log returns of a stock and predicts
 the next `horizon` daily returns; their sum is the log return to the close `horizon`
-sessions later, and the predicted price is today's adjusted close times its exp.
+sessions later (from tomorrow's close with the from_open target of increment 36: the first
+day is left out), and the predicted price is today's adjusted close times its exp.
 Trend and seasonality are off: the calendar is made of trading sessions (see
 `forest.models.segments`), so calendar dates have no meaning for the model.
 
@@ -45,7 +46,7 @@ from forest.models.segments import (
     stamp_positions,
     training_frame,
 )
-from forest.models.sequences import log_returns
+from forest.models.sequences import log_returns, summed_returns
 
 LOSSES = {"huber": torch.nn.HuberLoss, "mse": torch.nn.MSELoss}  # Huber with delta 1, as the LSTM
 ACCELERATORS = {"cpu": "cpu", "mps": "mps", "cuda": "gpu"}
@@ -97,6 +98,7 @@ class NeuralProphetForecaster:
         seed: int = 42,
         on_epoch: Callable[[dict], None] | None = None,
         features: FeaturesConfig | None = None,
+        target: str = "close_price",
     ):
         if device not in ACCELERATORS:
             raise ValueError(f"neuralprophet: unknown device {device!r}")
@@ -107,6 +109,7 @@ class NeuralProphetForecaster:
         self.device = device
         self.seed = seed
         self.on_epoch = on_epoch
+        self.target = target  # target.kind: which forecast days are summed
         self.model: NeuralProphet | None = None
         self.horizon: int | None = None
         self.training_log: dict = {}
@@ -239,7 +242,7 @@ class NeuralProphetForecaster:
             # a raw row is dated with the first forecast session: the forecast is made at the
             # session before, with the returns up to it
             origin = stamp_positions(raw["ds"]) - 1
-            log_ret[origin, col] = raw[steps].to_numpy(float).sum(axis=1)
+            log_ret[origin, col] = summed_returns(raw[steps].to_numpy(float), horizon, self.target)
         out = adj.to_numpy(float) * np.exp(log_ret)
         pred = pd.DataFrame(out, index=adj.index, columns=adj.columns)
         return pred.iloc[rows].set_axis(dates)

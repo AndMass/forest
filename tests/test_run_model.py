@@ -3,10 +3,8 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 from forest.backtest.forecasters import RandomWalk
-from forest.config import load_config
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -65,10 +63,3 @@ def test_predictions_of_the_from_open_target_have_their_own_folder(
     run_with_toy_model(load_script(), random_panel, tmp_path, monkeypatch, "--config", str(config))
     assert [p.name for p in tmp_path.glob("models*")] == ["models_from_open"]
     assert (tmp_path / "models_from_open" / "lstm").is_dir()
-
-
-@pytest.mark.parametrize("model", ["tft", "deepar", "neuralprophet"])
-def test_from_open_target_is_only_for_lstm_and_gru_for_now(model, config_dir, tmp_path):
-    cfg = load_config(from_open_config(config_dir, tmp_path))
-    with pytest.raises(SystemExit, match=model):
-        load_script().make_factory(cfg, model)

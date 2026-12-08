@@ -1,3 +1,4 @@
+import copy
 import json
 from dataclasses import fields, replace
 
@@ -107,6 +108,18 @@ def test_horizons_share_the_first_step(model, panel, fold):
     assert not np.allclose(one.to_numpy(), five.to_numpy())
     with pytest.raises(ValueError):
         model.predict(panel, test, PRED_LEN + 1)
+
+
+def test_from_open_target_leaves_out_the_first_day(model, panel, fold):
+    """Increment 36: from tomorrow's open the forecast is the sum of days 2 to h."""
+    test = panel.dates[panel.dates >= fold.test_start][:20]
+    adj = panel.adj_close.loc[test]
+    one = np.log(model.predict(panel, test, 1) / adj)
+    five = np.log(model.predict(panel, test, 5) / adj)
+    from_open = copy.copy(model)  # same network, the module's model is shared
+    from_open.target = "from_open"
+    later = np.log(from_open.predict(panel, test, 5) / adj)
+    np.testing.assert_allclose(later.to_numpy(), (five - one).to_numpy(), atol=1e-6)
 
 
 def window_batch(model, panel, fold):

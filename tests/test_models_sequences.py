@@ -10,6 +10,7 @@ from forest.models.sequences import (
     log_returns,
     log_targets,
     sample_positions,
+    summed_returns,
 )
 
 
@@ -47,6 +48,13 @@ def test_targets_from_tomorrows_open(adj):
     # from the open of t + 1 (1.5 x 2^(t+1)) to the close of t + 2 (2^(t+2))
     np.testing.assert_allclose(t[:-2, 0], np.log(2 / 1.5))
     assert np.isnan(t[-2:]).all()
+
+
+def test_daily_forecasts_summed_over_the_horizon():
+    daily = np.array([[0.01, 0.02, 0.03, 0.04], [0.5, -0.1, -0.1, 9.0]])
+    np.testing.assert_allclose(summed_returns(daily, 3, "close_price"), [0.06, 0.3])
+    # from tomorrow's open: the first day (the night and tomorrow's session) is left out
+    np.testing.assert_allclose(summed_returns(daily, 3, "from_open"), [0.05, -0.2])
 
 
 def test_complete_inputs_needs_the_whole_window(adj):
