@@ -104,6 +104,21 @@ misurata. I costi di andata e ritorno sono gli stessi, ma il movimento è più a
 è una su cinque. Il rischio è la varianza sui 5 giorni (covarianza giornaliera per 5), così le
 avversioni 1, 10 e 100 valgono come prima. La top 10 di confronto si ribilancia ogni 5 giorni.
 
+## Esito con la previsione a 5 giorni (8 dicembre 2026)
+
+Va un po' peggio che a 1 giorno. Il riferimento equo, gli stessi titoli a pesi uguali senza costi,
+porta 10.000 € a 35.462 € e 1.000 € a 3.546 €. Con 10.000 € lo battono solo il 17% delle strategie
+ad avversione 100 (mediana 28.874 €) e quasi nessuna delle altre.
+
+L'unica eccezione è il TFT expanding ad avversione 1, che porta 10.000 € a 45.166 €: metà del
+guadagno lordo viene da pochi titoli, i primi due Sesa e Reply, saliti di 22 e 49 volte nel
+periodo. Ha pagato 14.500 € di commissioni e Tobin tax, ha perso fino al 69%, e con 1.000 € resta
+sotto il riferimento. La taratura del TFT a 5 giorni va al contrario: i titoli che prevede peggio
+rendono di più.
+
+Nessuna strategia è stata scelta e la verifica sul 2022-2024 non è stata usata: le previsioni
+attuali non hanno un vantaggio che sopravviva ai costi. Lo script resta per i modelli futuri.
+
 ## Dopo la scelta
 
 Si sceglie sul periodo 2012-2021 la combinazione di modello, finestra e avversione al rischio,

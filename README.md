@@ -188,7 +188,7 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 27 | Feature in ingresso: libreria delle feature e filtro rapido senza reti | completato |
 | 28 | Strategia di prova della pipeline: ETF FTSE MIB comprato e tenuto, capitale 1.000 € | completato |
 | 29 | Feature in ingresso: LSTM e GRU a più canali e scala per titolo, con le ablazioni | completato: LSTM e GRU leggono anche il rendimento relativo |
-| 30 | Allocazione tra i titoli previsti in rialzo: pesi di Markowitz, si cambia solo se conviene, tre profili di commissioni | in revisione |
+| 30 | Allocazione tra i titoli previsti in rialzo: pesi di Markowitz, si cambia solo se conviene, tre profili di commissioni | completato: nessuna strategia batte gli stessi titoli a pesi uguali, le previsioni non pagano i costi |
 | 31 | Stop loss obbligatorio ed eventuale take profit, con la sua intervista | |
 | 32 | Modello del gap (apertura contro chiusura precedente), solo dopo l'ok a cambiare la regola "i modelli usano solo la chiusura" | |
 | 33 | Feature in ingresso: selezione propria di NeuralProphet, con le feature come regressori ritardati | completato: NeuralProphet legge i prezzi del giorno e il rendimento relativo |
