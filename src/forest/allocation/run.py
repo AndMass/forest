@@ -86,6 +86,7 @@ def run_allocation(
 
         mu = expected_returns(preds[(source, window, al.horizon_days)].loc[dates], panel)
         for lam in aversions:
+            label = f"{source} {window}, avversione al rischio {lam:g}"
             targets = markowitz_targets(
                 mu,
                 log_returns,
@@ -96,8 +97,8 @@ def run_allocation(
                 al.covariance_days,
                 al.min_history_days,
                 al.shrinkage,
+                lambda year, label=label: progress(f"{label}: pesi {year}"),
             )
-            progress(f"{source} {window}, avversione al rischio {lam:g}: pesi pronti")
             for profile in al.commissions:
                 for capital in al.capitals_eur:
                     name = f"{source}_{window}_ra{lam:g}_{profile.name}_{capital:g}"

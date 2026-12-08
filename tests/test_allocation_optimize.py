@@ -75,9 +75,10 @@ def test_projection_on_the_capped_simplex():
     rng = np.random.default_rng(1)
     for _ in range(50):
         v, cap = rng.normal(0, 1, 12), rng.uniform(0.1, 0.9)
-        w = project_capped_simplex(v, cap)
-        assert w.sum() == pytest.approx(1) and w.min() >= 0 and w.max() <= cap + 1e-12
-        assert np.allclose(w, projection_by_bisection(v, cap), atol=1e-9)
+        for v in (v, np.round(v, 1)):  # also with equal values
+            w = project_capped_simplex(v, cap)
+            assert w.sum() == pytest.approx(1) and w.min() >= 0 and w.max() <= cap + 1e-12
+            assert np.allclose(w, projection_by_bisection(v, cap), atol=1e-9)
 
 
 def test_too_few_stocks_take_the_cap_and_leave_cash():
@@ -109,6 +110,23 @@ def test_markowitz_meets_the_optimality_conditions():
     assert np.allclose(grad[free], level, atol=1e-7)
     assert np.all(grad[w <= 1e-9] <= level + 1e-7)
     assert np.all(grad[w >= cap - 1e-9] >= level - 1e-7)
+
+
+def test_markowitz_converges_quickly_on_correlated_stocks():
+    # real stocks move together (one market factor): the plain accelerated method then
+    # oscillates and used all its 1000 iterations every day, hours on 200 stocks
+    rng = np.random.default_rng(6)
+    n = 200
+    beta = rng.uniform(0.5, 1.5, n)
+    returns = rng.normal(0, 0.012, (252, 1)) * beta + rng.normal(0, 1, (252, n)) * 0.015
+    mu, cap, lam = 0.0005 + 0.002 * rng.normal(0, 1, n), 0.5, 100.0
+    risk = RiskModel(returns, 0.5)
+    w = markowitz(mu, risk, lam, cap, max_iter=400)
+    grad = mu - lam * risk.times(w)
+    free = (w > 1e-9) & (w < cap - 1e-9)
+    level = grad[free].mean()
+    assert np.allclose(grad[free], level, atol=1e-8)
+    assert np.all(grad[w <= 1e-9] <= level + 1e-8)
 
 
 def test_risk_aversion_moves_from_the_best_forecasts_to_spreading():
