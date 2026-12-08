@@ -80,6 +80,30 @@ I risultati vanno in `artifacts/backtests/allocation/choice/`:
 | `calibration.csv`, `signals.csv` | Taratura e segnali, come sopra |
 | `sources.json` | Anni e cartelle delle previsioni usate |
 
+## Esito con la previsione a 1 giorno (8 dicembre 2026)
+
+Sul 2012-2021 nessuna strategia mostra un vantaggio che venga dalle previsioni:
+
+- con avversione 100 e 10.000 € la mediana è 32.252 €, contro 22.829 € dell'ETF, ma con ordini in
+  10 giorni su 10 anni: in pratica un paniere comprato nel 2012 e tenuto. Gli stessi 68 titoli a
+  pesi uguali, comprati nel 2012 e tenuti, senza costi, arrivano a 36.575 €. L'universo è fatto dei
+  titoli quotati oggi, sopravvissuti fino a oggi; l'ETF contiene anche quelli usciti dal listino.
+  Per questo c'è ora il riferimento `equal_weight`, sugli stessi titoli;
+- il risultato migliore (1.000 € che diventano 14.222 €) sono due titoli al 50% con 5 cambi in
+  10 anni: una coppia a caso fa più di 7 volte in un caso su 10, e le combinazioni provate sono 216;
+- dalla chiusura i modelli ordinano bene i titoli (il decimo migliore rende dallo 0,1 allo 0,35% al
+  giorno più del peggiore), ma dall'apertura del giorno dopo tutti i decimi rendono meno di zero:
+  il movimento previsto avviene di notte, prima che si possa comprare. Il decimo con le previsioni
+  più alte rende meno del nono, e i modelli prevedono rendimenti 2-3 volte più grandi del vero;
+- la top 10 ribilanciata ogni giorno perde quasi tutto con ogni modello.
+
+## Prova con la previsione a 5 giorni
+
+Ora decide la previsione a 5 giorni (`allocation.horizon_days: 5`) e quella a 1 giorno è solo
+misurata. I costi di andata e ritorno sono gli stessi, ma il movimento è più ampio e la notte persa
+è una su cinque. Il rischio è la varianza sui 5 giorni (covarianza giornaliera per 5), così le
+avversioni 1, 10 e 100 valgono come prima. La top 10 di confronto si ribilancia ogni 5 giorni.
+
 ## Dopo la scelta
 
 Si sceglie sul periodo 2012-2021 la combinazione di modello, finestra e avversione al rischio,

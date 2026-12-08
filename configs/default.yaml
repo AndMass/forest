@@ -291,10 +291,12 @@ regime_filter:                  # incremento 10: BOCPD solo come filtro sulle cl
   min_off_days: 5               # isteresi: dopo un'uscita si resta fuori almeno 5 giorni di borsa
 
 allocation:                     # incremento 30: capitale ripartito tra i titoli previsti in rialzo
-  horizon_days: 1               # la previsione a 1 giorno decide i pesi di ogni sera
-  info_horizon_days: 5          # la previsione a 5 giorni è solo misurata, per informazione
+  horizon_days: 5               # prova dell'8 dicembre 2026: la previsione a 5 giorni decide i pesi
+                                # di ogni sera (a 1 giorno il guadagno dall'apertura non paga i costi)
+  info_horizon_days: 1          # la previsione a 1 giorno è solo misurata, per informazione
   method: markowitz             # massimizza rendimento previsto - avversione/2 x varianza
-  risk_aversion: [1, 10, 100]   # valori provati sul periodo di scelta; se ne tiene uno
+  risk_aversion: [1, 10, 100]   # valori provati sul periodo di scelta; se ne tiene uno. Il rischio è
+                                # la varianza sull'orizzonte che decide: covarianza giornaliera x giorni
   max_weight: 0.5               # tetto per titolo: mai un titolo solo. Sempre tutto investito
   covariance_days: 252          # covarianza dei rendimenti giornalieri sull'ultimo anno di borsa
   min_history_days: 200         # rendimenti validi necessari per comprare un titolo

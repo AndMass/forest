@@ -451,7 +451,10 @@ in rialzo, mai su un titolo solo. Le scelte confermate sono del 5-7 dicembre 202
 |-----------|--------|-------|
 | Periodo di scelta | 2012-2021: si scelgono modello, finestra e avversione al rischio sulle previsioni fuori campione già salvate. Nessuna scelta su modelli, iperparametri, architetture e feature ha usato dati dopo il 2021 | confermata |
 | Periodo di verifica | 2022-2024: solo la strategia scelta (`allocation.chosen`), senza ritocchi. Poi l'holdout una volta sola, nell'incremento 13 | confermata |
-| Orizzonti | La previsione a 1 giorno decide; quella a 5 giorni è solo misurata, per informazione | confermata |
+| Orizzonti | La previsione a 1 giorno decide; quella a 5 giorni è solo misurata, per informazione. Dall'8 dicembre 2026 si prova il contrario (riga sotto) | confermata |
+| Esito con la previsione a 1 giorno | Nessun vantaggio dalle previsioni sul 2012-2021. Con avversione 100 e 10.000 € la mediana è 32.252 €, contro 22.829 € dell'ETF, ma con ordini in 10 giorni su 10 anni: è un paniere comprato e tenuto. Gli stessi titoli a pesi uguali, comprati nel 2012 e tenuti, senza costi, arrivano a 36.575 €. Dalla chiusura i modelli ordinano bene i titoli, ma dall'apertura del giorno dopo tutti i decimi di previsione rendono meno di zero: il movimento previsto avviene di notte. Nessuna strategia scelta per la verifica | confermata |
+| Prova a 5 giorni | Sul periodo di scelta decide la previsione a 5 giorni e quella a 1 giorno è solo misurata (`allocation.horizon_days: 5`). A 5 giorni i costi e la notte persa pesano meno: per LSTM e DeepAR i decimi dal 6° al 9° rendono dallo 0,2 allo 0,46% in 5 giorni anche dall'apertura | confermata |
+| Riferimento a pesi uguali | Tutti i titoli acquistabili in parti uguali, riequilibrati a fine mese, senza costi (come la strategia di riferimento dell'incremento 4), sullo stesso periodo. Sono gli stessi titoli quotati oggi, quindi mostra quanto di un risultato viene dall'universo e non dalle previsioni. L'ETF resta, ma contiene anche i titoli usciti dal listino | confermata |
 
 ### Regole della strategia
 
@@ -475,6 +478,7 @@ in rialzo, mai su un titolo solo. Le scelte confermate sono del 5-7 dicembre 202
 | ETF di riferimento | iShares FTSE MIB UCITS ETF Acc (CSMIB.MI, IE00B53L4X51), aggiunto a `data.etfs`: quotato dal 2010, mentre MIBA esiste solo dall'aprile 2021. Niente Tobin tax. 10.000 € diventano 22.851 € nel 2012-2021 e 14.174 € nel 2022-2024 (prezzi Yahoo, prima delle tasse) | da confermare |
 | Covarianza | Rendimenti logaritmici giornalieri dell'ultimo anno (252 sedute), con almeno 200 rendimenti validi per comprare un titolo. Spinta per metà verso le sole varianze (shrinkage 0,5) per stabilità | da confermare |
 | Avversione al rischio | Si provano 1, 10 e 100 sul periodo di scelta e se ne tiene una | da confermare |
+| Rischio sull'orizzonte | Il rischio è la varianza sui giorni dell'orizzonte che decide: covarianza giornaliera per 5 con la previsione a 5 giorni. Così un'avversione al rischio vale lo stesso su ogni orizzonte | da confermare |
 | Guadagno previsto | Valore del portafoglio × differenza di utilità (rendimento previsto meno la penalità di rischio dell'ottimizzatore) tra i pesi ottimi e quelli attuali. Costo: commissioni del profilo contate in ordine, vendite prima, più Tobin tax sugli acquisti | da confermare |
 | Come si cambia | Quando conviene si passa a tutti i pesi ottimi, aggiustamenti piccoli compresi (il loro costo entra nel conto). La prima sera si investe sempre | da confermare |
 | Ordini | Decisi con la chiusura, eseguiti all'apertura del giorno dopo, vendite prima. Quantità in azioni intere sulla chiusura; ciò che non entra resta in liquidità. Un acquisto non eseguito decade, una vendita senza prezzo aspetta il giorno dopo | da confermare |

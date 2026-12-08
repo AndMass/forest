@@ -3,8 +3,12 @@
 Choice period: every source of forecasts (each model and their mean), both windows, every
 risk aversion of the grid, every commission profile and capital. Check period: only the
 strategy chosen on the choice period, with every profile and capital. The references are
-the FTSE MIB ETF bought and held and the current top 10 on the same forecasts, with the
-current commission profile.
+the FTSE MIB ETF bought and held, the current top 10 on the same forecasts with the current
+commission profile, and the tradable stocks in equal parts without costs: the same stocks
+listed today, so it shows how much of a result comes from the universe and not the forecasts.
+
+The forecast of `horizon_days` decides. Its risk is the variance over the same days, the
+daily covariance times `horizon_days`, so a risk aversion means the same on any horizon.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from forest.allocation.config import AllocationConfig, Chosen
 from forest.allocation.engine import buy_and_hold, simulate_allocation
 from forest.allocation.measures import calibration, signals
 from forest.allocation.optimize import markowitz_targets
-from forest.backtest.baselines import rebalance_dates
+from forest.backtest.baselines import equal_weight_index, rebalance_dates
 from forest.backtest.forecasters import expected_returns
 from forest.backtest.metrics import annual_returns, forecast_metrics, trading_metrics
 from forest.backtest.panel import Panel, future_price
@@ -87,12 +91,13 @@ def run_allocation(
         mu = expected_returns(preds[(source, window, al.horizon_days)].loc[dates], panel)
         for lam in aversions:
             label = f"{source} {window}, avversione al rischio {lam:g}"
+            per_day = lam * al.horizon_days  # variance over the horizon = days x daily
             targets = markowitz_targets(
                 mu,
                 log_returns,
                 panel.tradable,
                 dates,
-                lam,
+                per_day,
                 al.max_weight,
                 al.covariance_days,
                 al.min_history_days,
@@ -108,7 +113,7 @@ def run_allocation(
                         targets,
                         log_returns,
                         al,
-                        lam,
+                        per_day,
                         profile,
                         cfg.backtest.costs,
                         capital,
@@ -133,8 +138,15 @@ def run_allocation(
             res = simulate(panel, mu, reb, bt, dates[0], dates[-1], name=name)
             add(res, kind=f"top{bt.top_n}", source=source, window=window, capital=capital)
 
-    if etf is not None and sources:
+    if sources:
         dates = period_dates(preds[(*sources[0], al.horizon_days)].index, years)
+        for capital in al.capitals_eur:
+            name = f"equal_weight_{capital:g}"
+            curves[name] = equal_weight_index(panel, dates[0], dates[-1], capital).rename(name)
+            metrics = trading_metrics(curves[name], None, cfg.backtest.risk_free_rate)
+            rows.append({"strategy": name, "kind": "equal_weight", "capital": capital, **metrics})
+
+    if etf is not None and sources:
         table = etf.set_index("date").reindex(dates)
         for profile in al.commissions:
             for capital in al.capitals_eur:
