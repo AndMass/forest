@@ -1,10 +1,11 @@
 """Development data as wide tables (one row per trading day, one column per ticker).
 
-Models read only `adj_close` (split and dividend adjusted). The portfolio engine
-trades on the real `open` and `close` and receives `dividends` in cash, as agreed
-for increment 4. Yahoo's real prices and dividends are split adjusted, so shares
-are counted in today's units. The input features of increment 27 also read `high`,
-`low`, `volume` and the FTSE MIB close (`market`).
+Models read only `adj_close` (split and dividend adjusted); the from_open target also
+reads the open (`future_price`). The portfolio engine trades on the real `open` and
+`close` and receives `dividends` in cash, as agreed for increment 4. Yahoo's real prices
+and dividends are split adjusted, so shares are counted in today's units. The input
+features of increment 27 also read `high`, `low`, `volume` and the FTSE MIB close
+(`market`).
 """
 
 from __future__ import annotations
@@ -75,6 +76,15 @@ def build_panel(dev: pd.DataFrame, benchmark: pd.DataFrame | None = None) -> Pan
     )
 
 
-def future_price(adj_close: pd.DataFrame, horizon: int) -> pd.DataFrame:
-    """Adjusted close `horizon` trading days after each date (the forecasting target)."""
-    return adj_close.shift(-horizon)
+def future_price(panel: Panel, horizon: int, kind: str) -> pd.DataFrame:
+    """The forecasting target of each date (target.kind), as an adjusted price.
+
+    close_price: the adjusted close `horizon` trading days later. from_open (increment 36):
+    today's adjusted close moved by the return from tomorrow's open to that close, both on
+    the adjusted scale, so a dividend is not a loss.
+    """
+    later = panel.adj_close.shift(-horizon)
+    if kind == "close_price":
+        return later
+    adj_open = panel.open * panel.adj_close / panel.close
+    return panel.adj_close * later / adj_open.shift(-1)

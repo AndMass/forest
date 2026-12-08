@@ -11,6 +11,7 @@ from forest.backtest.forecasters import check_no_lookahead  # noqa: E402
 from forest.backtest.panel import Panel  # noqa: E402
 from forest.config import load_config  # noqa: E402
 from forest.features import NAMES  # noqa: E402
+from forest.models import recurrent  # noqa: E402
 from forest.models.recurrent import RecurrentForecaster, RecurrentNet  # noqa: E402
 from forest.models.sequences import gather_windows  # noqa: E402
 
@@ -95,6 +96,21 @@ def test_fit_and_predict_prices(params, panel, fold, cell):
     assert pred.notna().all().all()
     ratio = (pred / panel.adj_close.loc[test]).to_numpy()
     assert np.all((ratio > 0.8) & (ratio < 1.2))  # a daily move, not a level
+
+
+def test_learns_the_return_of_the_chosen_target(params, panel, fold, cell, monkeypatch):
+    """With from_open (increment 36) the network learns the return from tomorrow's open."""
+    seen = []
+    real = recurrent.log_targets
+
+    def recording(history, horizon, target):
+        seen.append(target)
+        return real(history, horizon, target)
+
+    monkeypatch.setattr(recurrent, "log_targets", recording)
+    model = RecurrentForecaster(params, cell, "cpu", 42, target="from_open")
+    model.fit(panel.until(fold.fit_until), fold, 1)
+    assert seen and set(seen) == {"from_open"}
 
 
 def test_learns_the_reversal(params, panel, fold, cell):

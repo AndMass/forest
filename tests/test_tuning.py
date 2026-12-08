@@ -38,8 +38,9 @@ class Oracle(RandomWalk):
 
     name = "oracle"
 
-    def __init__(self, full):
+    def __init__(self, full, target="close_price"):
         self.full = full
+        self.target = target
         self.last_seen = []
 
     def fit(self, history, fold, horizon):
@@ -48,7 +49,7 @@ class Oracle(RandomWalk):
     def predict(self, history, dates, horizon):
         self.last_seen.append(history.dates[-1])
         self.days = dates
-        return future_price(self.full.adj_close, horizon).reindex(dates)
+        return future_price(self.full, horizon, self.target).reindex(dates)
 
 
 def test_folds_have_the_chosen_validation_years(cfg, random_panel):
@@ -63,15 +64,24 @@ def test_validation_ic_scores_the_validation_year_without_the_test_year(cfg, ran
     panel, _ = random_panel
     fold = tuning_folds(panel.dates, cfg)[1]
     model = Oracle(panel)
-    assert validation_ic(lambda: model, panel, fold, 5) == pytest.approx(1.0)
+    assert validation_ic(lambda: model, panel, fold, 5, "close_price") == pytest.approx(1.0)
     assert max(model.last_seen) == fold.fit_until < fold.test_start
     assert model.days[0] == fold.val_start and model.days[-1] == fold.val_end
+
+
+def test_validation_ic_measures_the_chosen_target(cfg, random_panel):
+    """A model that knows the return from tomorrow's open is perfect only on from_open."""
+    panel, _ = random_panel
+    fold = tuning_folds(panel.dates, cfg)[1]
+    oracle = Oracle(panel, "from_open")
+    assert validation_ic(lambda: oracle, panel, fold, 5, "from_open") == pytest.approx(1.0)
+    assert validation_ic(lambda: oracle, panel, fold, 5, "close_price") < 0.95
 
 
 def test_validation_scores_are_keyed_by_validation_year(cfg, random_panel):
     panel, _ = random_panel
     folds = tuning_folds(panel.dates, cfg)
-    scores = validation_scores(lambda: Oracle(panel), panel, folds, 5)
+    scores = validation_scores(lambda: Oracle(panel), panel, folds, 5, "close_price")
     assert scores == pytest.approx({2014: 1.0, 2018: 1.0, 2021: 1.0})
 
 

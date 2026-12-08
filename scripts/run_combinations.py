@@ -27,7 +27,7 @@ from forest.backtest.compare import Candidate, RegimeFilter, compare_predictions
 from forest.backtest.evaluate import strategy_name
 from forest.backtest.folds import make_folds
 from forest.backtest.panel import Panel, build_panel
-from forest.backtest.predictions import load_model_predictions
+from forest.backtest.predictions import load_model_predictions, models_folder
 from forest.config import load_config
 from forest.data.prepare import load_development, load_development_benchmark
 from forest.models.combinations import COMBINERS, walk_forward_combination
@@ -102,8 +102,9 @@ def main() -> None:
     panel = build_panel(load_development(PROCESSED_DIR, HOLDOUT_DIR))
     benchmark = load_development_benchmark(PROCESSED_DIR, HOLDOUT_DIR)
     folds = {w.kind: make_folds(panel.dates, bt, w) for w in windows}
+    root = ARTIFACTS_DIR / models_folder(cfg.target.kind)
     preds, used = load_model_predictions(
-        ARTIFACTS_DIR / "models", models, folds, horizons, panel, parse_settings(args.settings)
+        root, models, folds, horizons, panel, parse_settings(args.settings)
     )
     for model, folder in used.items():
         progress(f"{model}: previsioni da {folder}")
@@ -116,7 +117,7 @@ def main() -> None:
                 candidates.append(Candidate(m, window, h, base[m]))
             for method in [x for x in COMBINERS if x in cb.methods]:
                 pred, logs = walk_forward_combination(
-                    method, base, panel, folds[window], h, cb.stacking
+                    method, base, panel, folds[window], h, cb.stacking, cfg.target.kind
                 )
                 candidates.append(Candidate(method, window, h, pred))
                 weights.extend(logs)
@@ -133,7 +134,7 @@ def main() -> None:
             days = stress.loc[panel.dates[panel.dates >= folds[windows[0].kind][0].test_start]]
             progress(f"filtro BOCPD: fuori mercato {days.mean():.0%} dei giorni di test")
 
-    report = compare_predictions(bt, panel, candidates, filters, progress)
+    report = compare_predictions(bt, cfg.target.kind, panel, candidates, filters, progress)
     base_report = run_baselines(cfg, panel, benchmark)
     write_baseline_report(base_report, ARTIFACTS_DIR / "backtests" / "baselines")
 

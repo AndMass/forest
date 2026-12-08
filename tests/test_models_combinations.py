@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -21,13 +23,13 @@ def cfg():
     return load_config()
 
 
-def synthetic_base(panel, folds, horizon, seed=1):
+def synthetic_base(panel, folds, horizon, seed=1, target="close_price"):
     """Saved forecasts of two toy models on the test years: 'good' knows the future
-    return up to some noise and a market-wide bias, 'noise' is pure noise."""
+    return (of `target`) up to some noise and a market-wide bias, 'noise' is pure noise."""
     rng = np.random.default_rng(seed)
     adj = panel.adj_close
     dates = panel.dates[(panel.dates >= folds[0].test_start) & (panel.dates <= folds[-1].test_end)]
-    actual = np.log(future_price(adj, horizon) / adj).reindex(dates).fillna(0.0)
+    actual = np.log(future_price(panel, horizon, target) / adj).reindex(dates).fillna(0.0)
     shape = actual.shape
     bias = rng.normal(0, 0.01, size=(shape[0], 1))  # same for every stock on a day
     good = 0.5 * actual + bias + rng.normal(0, 0.01, size=shape)
@@ -105,13 +107,13 @@ def test_stacking_learns_from_earlier_years_only(cfg, random_panel):
     base = synthetic_base(panel, folds, 5)
     params = cfg.combinations.stacking
 
-    first = StackingCombination(base, params)
+    first = StackingCombination(base, params, cfg.target.kind)
     first.fit(panel.until(folds[0].fit_until), folds[0], 5)
     assert first.training_log["fallback"] and first.training_log["rows"] == 0
     np.testing.assert_allclose(first.weights, [0.5, 0.5])
 
     fold = folds[2]
-    model = StackingCombination(base, params)
+    model = StackingCombination(base, params, cfg.target.kind)
     model.fit(panel.until(fold.fit_until), fold, 5)
     log = model.training_log
     assert not log["fallback"] and log["rows"] > 0
@@ -123,12 +125,30 @@ def test_stacking_learns_from_earlier_years_only(cfg, random_panel):
     later = {k: v.copy() for k, v in base.items()}
     for v in later.values():
         v.loc[v.index > fold.val_end] *= 1.5
-    again = StackingCombination(later, params)
+    again = StackingCombination(later, params, cfg.target.kind)
     again.fit(panel.until(fold.fit_until), fold, 5)
     np.testing.assert_array_equal(again.weights, model.weights)
 
     with pytest.raises(ValueError, match="before the test year"):
         again.fit(panel.until(fold.test_end), fold, 5)
+
+
+def test_stacking_fits_the_configured_target(cfg, random_panel):
+    """With the from_open target (increment 36) the weights go to the model that knows
+    the return from tomorrow's open, with close_price to the one that knows the close."""
+    panel, _ = random_panel
+    gaps = np.random.default_rng(5).normal(0, 0.01, size=panel.close.shape)
+    panel = replace(panel, open=panel.close.shift(1) * np.exp(gaps))  # a real overnight move
+    window = next(w for w in cfg.backtest.windows if w.kind == "expanding")
+    folds = make_folds(panel.dates, cfg.backtest, window)[:3]
+    close = synthetic_base(panel, folds, 5, seed=1, target="close_price")["good"]
+    from_open = synthetic_base(panel, folds, 5, seed=2, target="from_open")["good"]
+    base = {"close": close, "open": from_open}
+    for target, best in (("close_price", "w_close"), ("from_open", "w_open")):
+        model = StackingCombination(base, cfg.combinations.stacking, target)
+        model.fit(panel.until(folds[2].fit_until), folds[2], 5)
+        weights = model.weights_log()
+        assert weights[best] == max(weights.values()), (target, weights)
 
 
 @pytest.mark.parametrize("method", ["mean", "stacking"])
@@ -140,7 +160,7 @@ def test_combinations_do_not_look_ahead(cfg, random_panel, method):
     model = (
         MeanCombination(base)
         if method == "mean"
-        else StackingCombination(base, cfg.combinations.stacking)
+        else StackingCombination(base, cfg.combinations.stacking, cfg.target.kind)
     )
     model.fit(panel.until(folds[1].fit_until), folds[1], 1)
     days = panel.dates[(panel.dates >= folds[1].test_start)][[0, 50, 100]]
@@ -153,8 +173,9 @@ def test_walk_forward_combination_and_regime_filter(cfg, random_panel):
     folds = make_folds(panel.dates, cfg.backtest, window)[:2]  # 2012-2013
     base = synthetic_base(panel, folds, 5)
     params = cfg.combinations.stacking
-    stack, logs = walk_forward_combination("stacking", base, panel, folds, 5, params)
-    mean, _ = walk_forward_combination("mean", base, panel, folds, 5, params)
+    kind = cfg.target.kind
+    stack, logs = walk_forward_combination("stacking", base, panel, folds, 5, params, kind)
+    mean, _ = walk_forward_combination("mean", base, panel, folds, 5, params, kind)
     assert [r["test_year"] for r in logs] == [2012, 2013]
     assert logs[0]["fallback"] and not logs[1]["fallback"]
     test_dates = panel.dates[(panel.dates >= folds[0].test_start)]
@@ -171,7 +192,8 @@ def test_walk_forward_combination_and_regime_filter(cfg, random_panel):
 
     candidates = [Candidate("good", "expanding", 5, base["good"].loc[stack.index])]
     candidates += [Candidate("stacking", "expanding", 5, stack)]
-    report = compare_predictions(cfg.backtest, panel, candidates, {"bocpd": regime_filter})
+    filters = {"bocpd": regime_filter}
+    report = compare_predictions(cfg.backtest, kind, panel, candidates, filters)
     assert list(report.equity.columns) == [
         "good_expanding_h5",
         "good_expanding_h5_bocpd",
@@ -200,12 +222,12 @@ def test_real_bocpd_filter_plugs_in(cfg, random_panel):
     window = next(w for w in cfg.backtest.windows if w.kind == "expanding")
     folds = make_folds(panel.dates, cfg.backtest, window)[:2]
     base = synthetic_base(panel, folds, 5)
-    mean, _ = walk_forward_combination("mean", base, panel, folds, 5, cfg.combinations.stacking)
+    params, kind = cfg.combinations.stacking, cfg.target.kind
+    mean, _ = walk_forward_combination("mean", base, panel, folds, 5, params, kind)
 
     def bocpd(scores, rebalance):
         return regime.apply_regime_filter(scores, rebalance, stress, rf, panel.tradable)
 
-    report = compare_predictions(
-        cfg.backtest, panel, [Candidate("mean", "expanding", 5, mean)], {"bocpd": bocpd}
-    )
+    candidates = [Candidate("mean", "expanding", 5, mean)]
+    report = compare_predictions(cfg.backtest, kind, panel, candidates, {"bocpd": bocpd})
     assert list(report.equity.columns) == ["mean_expanding_h5", "mean_expanding_h5_bocpd"]

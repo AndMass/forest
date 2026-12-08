@@ -81,9 +81,9 @@ def run_allocation(
             pred = preds[(source, window, h)].loc[dates]
             ret = expected_returns(pred, panel)
             key = {"source": source, "window": window, "horizon": h}
-            adj = panel.adj_close
+            actual = future_price(panel, h, cfg.target.kind)
             forecasts.append(
-                {**key, **forecast_metrics(pred, adj, future_price(adj, h), panel.tradable)}
+                {**key, **forecast_metrics(pred, panel.adj_close, actual, panel.tradable)}
             )
             calib.append(calibration(ret, panel, h, al.calibration_bins).assign(**key))
             sigs.append(signals(ret, panel, h, al.signal_threshold).assign(**key))

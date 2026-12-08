@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from forest.backtest.panel import Panel
 from forest.models.sequences import (
     Scaler,
     complete_inputs,
@@ -20,13 +21,31 @@ def adj():
     return pd.DataFrame({"A": a, "B": b}, index=dates)
 
 
+def as_panel(adj, open_=None):
+    return Panel(
+        open=adj if open_ is None else open_,
+        close=adj,
+        adj_close=adj,
+        dividends=adj * 0.0,
+        tradable=adj.notna(),
+    )
+
+
 def test_log_returns_and_targets(adj):
     r = log_returns(adj)
     assert np.isnan(r[0]).all()
     np.testing.assert_allclose(r[1:, 0], np.log(2))
     assert np.isnan(r[2, 1]) and np.isnan(r[3, 1])  # a gap breaks two returns
-    t = log_targets(adj, 2)
+    t = log_targets(as_panel(adj), 2, "close_price")
     np.testing.assert_allclose(t[:-2, 0], np.log(4))
+    assert np.isnan(t[-2:]).all()
+
+
+def test_targets_from_tomorrows_open(adj):
+    open_ = adj * 1.5  # every open 50% above the close of its day
+    t = log_targets(as_panel(adj, open_), 2, "from_open")
+    # from the open of t + 1 (1.5 x 2^(t+1)) to the close of t + 2 (2^(t+2))
+    np.testing.assert_allclose(t[:-2, 0], np.log(2 / 1.5))
     assert np.isnan(t[-2:]).all()
 
 
@@ -38,7 +57,7 @@ def test_complete_inputs_needs_the_whole_window(adj):
 
 
 def test_sample_positions_respect_dates_and_targets(adj):
-    r, t = log_returns(adj), log_targets(adj, 1)
+    r, t = log_returns(adj), log_targets(as_panel(adj), 1, "close_price")
     mask = np.array([True] * 8)
     rows, cols = sample_positions(r, t, mask, 3)
     # A: rows 3..6 (row 7 has no target); B: row 6 only

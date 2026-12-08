@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 
+from forest.backtest.panel import Panel
 from forest.models.segments import (
     known_runs,
     prediction_runs,
@@ -69,7 +70,9 @@ def test_training_samples_match_the_lstm():
 
     mask = np.zeros(len(prices), dtype=bool)
     mask[first : last + 1] = True
-    rows, cols = sample_positions(returns, log_targets(prices, horizon), mask, lookback)
+    history = Panel(prices, prices, prices, prices * 0.0, prices.notna())
+    targets = log_targets(history, horizon, "close_price")
+    rows, cols = sample_positions(returns, targets, mask, lookback)
     lstm = {(int(i), prices.columns[j]) for i, j in zip(rows, cols, strict=True)}
     assert origins(frame, lookback, horizon) == lstm
     assert sample_count(frame, lookback, horizon) == len(lstm)

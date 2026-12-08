@@ -20,6 +20,7 @@ KNOWN_STACKING_UNIVERSES = {"tradable"}
 KNOWN_STACKING_HISTORY = {"previous_test_years"}
 KNOWN_STACKING_FALLBACK = {"mean"}
 KNOWN_WINDOWS = {"expanding", "rolling"}
+KNOWN_TARGETS = {"close_price", "from_open"}
 KNOWN_REBALANCE = {"every_horizon"}
 KNOWN_EXECUTION = {"next_open"}
 KNOWN_SIZING = {"equal_entry"}
@@ -738,9 +739,8 @@ def validate(cfg: Config) -> None:
         errors.append("target.horizons_days must be a non-empty list of values >= 1")
     elif len(set(horizons)) != len(horizons):
         errors.append("target.horizons_days must not contain duplicates")
-    # The gap keeps the last training labels from peeking into the holdout.
-    elif cfg.holdout.gap_days < cfg.target.max_horizon:
-        errors.append("holdout.gap_days must be >= the longest horizon in target.horizons_days")
+    if cfg.target.kind not in KNOWN_TARGETS:
+        errors.append(f"unknown target.kind: {cfg.target.kind}")
 
     if cfg.holdout.gap_days < 0:
         errors.append("holdout.gap_days must be >= 0")

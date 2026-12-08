@@ -79,10 +79,11 @@ def main() -> None:
             panel,
             folds,
             tu.horizon_days,
+            cfg.target.kind,
             progress,
         )
 
-    # A study only resumes with the same data, folds, device and fixed settings.
+    # A study only resumes with the same data, folds, device, target and fixed settings.
     setup = {
         "data": f"{len(dev)}_{panel.dates[-1].date()}",
         "device": device,
@@ -93,6 +94,8 @@ def main() -> None:
         "space": space,
         "fixed": {k: v for k, v in result_settings(base, cfg.features).items() if k not in space},
     }
+    if cfg.target.kind != "close_price":  # the studies of before increment 36 still resume
+        setup["target"] = cfg.target.kind
     setup = json.loads(json.dumps(setup))
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     db = renamed(out / "study.db", out / f"{args.model}_study.db")
@@ -111,8 +114,8 @@ def main() -> None:
         study.set_user_attr("setup", setup)
     elif saved != setup:
         sys.exit(
-            f"{out} contiene una ricerca con altri dati, anni, device o parametri fissi. "
-            "Spostala o cancellala per ricominciare."
+            f"{out} contiene una ricerca con altri dati, anni, device, obiettivo o parametri "
+            "fissi. Spostala o cancellala per ricominciare."
         )
 
     def save_trials(study, _trial=None) -> None:

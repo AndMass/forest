@@ -22,6 +22,8 @@ def make_forecaster(
     """A forecaster of `model` with the settings `params`. DeepAR and TFT predict every
     horizon up to target.max_horizon with one network, as in run_model.py. `networks` is
     where LSTM and GRU keep a network shared by the horizons (joint_horizons)."""
+    if cfg.target.kind != "close_price" and model not in ("lstm", "gru"):
+        raise ValueError(f"{model}: target {cfg.target.kind} only for LSTM and GRU for now")
     if model == "neuralprophet":
         from forest.models.neural_prophet import NeuralProphetForecaster
 
@@ -42,5 +44,5 @@ def make_forecaster(
 
     horizons = cfg.target.horizons_days
     return RecurrentForecaster(
-        params, model, device, seed, on_epoch, horizons, networks, cfg.features
+        params, model, device, seed, on_epoch, horizons, networks, cfg.features, cfg.target.kind
     )

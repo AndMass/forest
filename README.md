@@ -52,7 +52,7 @@ uv run python scripts/run_model.py --model deepar  # lo stesso per DeepAR
 uv run python scripts/run_model.py --model neuralprophet  # NeuralProphet, su CPU
 uv run python scripts/tune_model.py --model lstm  # ricerca degli iperparametri con Optuna (anche gru, neuralprophet, deepar e tft)
 uv run python scripts/compare_variant.py --model lstm --set readout=attention  # variante di architettura
-uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5
+uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 5 10
 uv run python scripts/compare_variant.py --model lstm --set head_hidden=64
 uv run python scripts/compare_variant.py --model lstm --set residual=true
 uv run python scripts/compare_variant.py --model lstm --set bidirectional=true
@@ -194,5 +194,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 33 | Feature in ingresso: selezione propria di NeuralProphet, con le feature come regressori ritardati | completato: NeuralProphet legge i prezzi del giorno e il rendimento relativo |
 | 34 | Feature in ingresso: selezione propria di DeepAR | completato: DeepAR legge anche il rendimento del FTSE MIB |
 | 35 | Feature in ingresso: selezione propria del TFT, con le feature nell'encoder e la scala per finestra | completato: nessuna feature vince, il TFT legge solo i rendimenti |
+| 36 | Obiettivo dei modelli dall'apertura di domani, orizzonti 5 e 10: prima LSTM e GRU, poi DeepAR, TFT e NeuralProphet | in revisione (LSTM e GRU) |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).

@@ -86,9 +86,8 @@ def evaluate_model(
                     training.append(
                         {"window": window.kind, "horizon": h, "test_year": fold.test_year, **row}
                     )
-            m = forecast_metrics(
-                pred, panel.adj_close, future_price(panel.adj_close, h), panel.tradable
-            )
+            actual = future_price(panel, h, cfg.target.kind)
+            m = forecast_metrics(pred, panel.adj_close, actual, panel.tradable)
             forecasts.append({"model": name, "window": window.kind, "horizon": h, **m})
 
             dates = pred.index

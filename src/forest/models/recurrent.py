@@ -1,9 +1,11 @@
 """Global recurrent forecaster (LSTM in increment 5), trained on all stocks together.
 
 One network per fold and horizon. It reads the last `lookback_days` log returns
-of a stock and predicts the log return to the close `horizon` days later; the
-predicted price is today's adjusted close times exp(predicted return). The
-validation year only decides when to stop training (early stopping).
+of a stock and predicts the log return to the close `horizon` days later, from today's
+close or, with the from_open target (increment 36), from tomorrow's open; the
+predicted price is today's adjusted close times exp(predicted return), like the target in
+forest.backtest.panel.future_price. The validation year only decides when to stop
+training (early stopping).
 
 With `joint_horizons` (increment 21) one network per fold has an output for each of the
 horizons, trained together; with `network_dir` it is saved there and reused by the other
@@ -133,6 +135,7 @@ class RecurrentForecaster:
         horizons: Sequence[int] = (),
         network_dir: Path | None = None,
         features: FeaturesConfig | None = None,
+        target: str = "close_price",
     ):
         if params.joint_horizons and not horizons:
             raise ValueError(f"{cell}: joint_horizons needs the horizons to predict")
@@ -147,6 +150,7 @@ class RecurrentForecaster:
         self.horizons = tuple(horizons)
         self.network_dir = network_dir
         self.features = features
+        self.target = target  # target.kind: the return the network learns
         self.net: RecurrentNet | None = None
         self.outputs: tuple[int, ...] = ()  # the horizon of each output of the network
         self.scalers: list[Scaler] = []  # one per output: the targets are scaled separately
@@ -191,7 +195,7 @@ class RecurrentForecaster:
     ):
         """Input windows and targets (samples, horizons) of the samples with every target;
         with input_scale window the targets are divided by the scale of their window."""
-        targets = [log_targets(history.adj_close, h) for h in horizons]
+        targets = [log_targets(history, h, self.target) for h in horizons]
         dates = history.dates
         mask = np.asarray((dates >= first) & (dates <= last))
         known = sum(targets)  # finite only where every target is
@@ -376,6 +380,7 @@ class RecurrentFactory:
     on_epoch: Callable[[dict], None] | None = None
     network_dir: Path | None = None
     features: FeaturesConfig | None = None
+    target: str = "close_price"
 
     def __call__(self) -> RecurrentForecaster:
         return RecurrentForecaster(
@@ -387,4 +392,5 @@ class RecurrentFactory:
             self.horizons,
             self.network_dir,
             self.features,
+            self.target,
         )

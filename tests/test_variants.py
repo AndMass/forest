@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 
 from forest.config import ConfigError, load_config, result_settings, validate
+from forest.models.factory import make_forecaster
 from forest.tuning import tuning_folds
 from forest.variants import CURRENT, run, summary
 
@@ -185,7 +186,9 @@ def test_compare_variant_script_end_to_end(cfg, random_panel, tmp_path, monkeypa
     built = []
 
     class FakeRecurrent:
-        def __init__(self, params, cell, device, seed, on_epoch, horizons, network_dir, features):
+        def __init__(
+            self, params, cell, device, seed, on_epoch, horizons, network_dir, features, target
+        ):
             self.params, self.on_epoch = params, on_epoch
             built.append((horizons, network_dir))
 
@@ -335,3 +338,11 @@ def test_compare_variant_script_runs_deepar(cfg, random_panel, tmp_path, monkeyp
     horizon = max(cfg.target.horizons_days)
     assert {(tuple(f), h) for f, h, _ in built} == {((), horizon), (("relative_return",), horizon)}
     assert all(fe == cfg.features for *_, fe in built)
+
+
+@pytest.mark.parametrize("model", ["tft", "deepar", "neuralprophet"])
+def test_from_open_target_is_refused_where_the_model_does_not_learn_it_yet(cfg, model):
+    from_open = replace(cfg, target=replace(cfg.target, kind="from_open"))
+    params = getattr(cfg.models, model)
+    with pytest.raises(ValueError, match="from_open"):
+        make_forecaster(model, params, from_open, "cpu", 42)
