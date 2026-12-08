@@ -16,21 +16,27 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
-import pandas as pd
+# Before numpy: its OpenBLAS splits every product over all the cores, and on the Mac
+# coordinating them costs far more than the small products of the optimizer (2 minutes
+# per year of weights instead of a few seconds).
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-from forest.allocation.config import load_allocation
-from forest.allocation.run import run_allocation
-from forest.backtest.folds import make_folds
-from forest.backtest.panel import build_panel
-from forest.backtest.predictions import MissingPredictionsError, load_model_predictions
-from forest.config import load_config
-from forest.data.prepare import load_development, load_development_etfs
-from forest.models.combinations import walk_forward_combination
-from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR
-from forest.reports.backtest import plot_equity
+import pandas as pd  # noqa: E402
+
+from forest.allocation.config import load_allocation  # noqa: E402
+from forest.allocation.run import run_allocation  # noqa: E402
+from forest.backtest.folds import make_folds  # noqa: E402
+from forest.backtest.panel import build_panel  # noqa: E402
+from forest.backtest.predictions import MissingPredictionsError, load_model_predictions  # noqa: E402
+from forest.config import load_config  # noqa: E402
+from forest.data.prepare import load_development, load_development_etfs  # noqa: E402
+from forest.models.combinations import walk_forward_combination  # noqa: E402
+from forest.paths import ARTIFACTS_DIR, HOLDOUT_DIR, PROCESSED_DIR  # noqa: E402
+from forest.reports.backtest import plot_equity  # noqa: E402
 
 
 def main() -> None:
