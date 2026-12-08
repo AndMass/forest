@@ -4,10 +4,14 @@ Each evening the weights w maximise  mu . w - risk_aversion / 2 * w' S w  where 
 predicted return of tomorrow and S the covariance of daily returns over the last year,
 shrunk towards its diagonal (the variances alone): S = (1 - s) * sample + s * diag(sample).
 S is never built: S w comes from the window of returns, so the cost stays O(days x stocks).
-The problem is concave and is solved with accelerated projected gradient ascent (FISTA).
+The problem is concave and is solved with accelerated projected gradient ascent (FISTA). The
+momentum restarts whenever it points against the gradient step (O'Donoghue and Candès, 2015):
+stocks move together, and without the restart the method oscillates for hundreds of steps.
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -19,9 +23,15 @@ def project_capped_simplex(v: np.ndarray, cap: float) -> np.ndarray:
     n = len(v)
     if n * cap <= 1:
         return np.full(n, cap)
-    # w = clip(v - tau, 0, cap); the sum decreases with tau and bends only at these points
-    points = np.sort(np.concatenate([v - cap, v]))
-    sums = np.clip(v[None, :] - points[:, None], 0.0, cap).sum(axis=1)
+    # w = clip(v - tau, 0, cap); the sum decreases with tau and bends only at these points.
+    # At each point: `cap` for the v above it by at least cap, v - tau for those just above
+    # it, nothing for the rest. Counts and partial sums come from v sorted once.
+    b = np.sort(v)
+    points = np.sort(np.concatenate([b - cap, b]))
+    above = np.searchsorted(b, points, "right")  # v from this index on are > tau
+    full = np.searchsorted(b - cap, points, "left")  # v from this index on are >= tau + cap
+    partial = np.concatenate([[0.0], np.cumsum(b)])
+    sums = cap * (n - full) + partial[full] - partial[above] - points * (full - above)
     k = int(np.flatnonzero(sums >= 1.0)[-1])
     lo, hi = points[k], points[min(k + 1, len(points) - 1)]
     drop = sums[k] - sums[min(k + 1, len(points) - 1)]
@@ -79,9 +89,13 @@ def markowitz(
         w_next = project_capped_simplex(y + step * grad, cap)
         if np.max(np.abs(w_next - w)) < tol:
             return w_next
-        t_next = (1 + np.sqrt(1 + 4 * t * t)) / 2
-        y = w_next + (t - 1) / t_next * (w_next - w)
-        w, t = w_next, t_next
+        if np.dot(y - w_next, w_next - w) > 0:  # the momentum works against the step
+            y, t = w_next, 1.0
+        else:
+            t_next = (1 + np.sqrt(1 + 4 * t * t)) / 2
+            y = w_next + (t - 1) / t_next * (w_next - w)
+            t = t_next
+        w = w_next
     return w
 
 
@@ -103,9 +117,11 @@ def markowitz_targets(
     window: int,
     min_history: int,
     shrinkage: float,
+    progress: Callable[[int], None] = lambda _: None,
 ) -> pd.DataFrame:
     """Optimal weights at the close of each date (rows sum to 1, or less with too few
-    stocks). Only returns up to that close enter the covariance."""
+    stocks). Only returns up to that close enter the covariance. `progress` gets each year
+    once its weights are done."""
     tickers = mu.columns
     rets = log_returns.reindex(columns=tickers)
     tradable = tradable.reindex(index=rets.index, columns=tickers).fillna(False)
@@ -124,4 +140,6 @@ def markowitz_targets(
         w = markowitz(mu.loc[day, cols].to_numpy(float), risk, risk_aversion, cap, start)
         out[k, j] = w
         last = pd.Series(w, index=cols)
+        if k == len(dates) - 1 or dates[k + 1].year != day.year:
+            progress(day.year)
     return pd.DataFrame(out, index=dates, columns=tickers)
