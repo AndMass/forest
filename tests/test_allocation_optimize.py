@@ -74,8 +74,8 @@ def test_projection_on_the_capped_simplex():
     assert np.allclose(project_capped_simplex(np.array([3.0, 0, 0, 0]), 0.5), [0.5, *[1 / 6] * 3])
     rng = np.random.default_rng(1)
     for _ in range(50):
-        v, cap = rng.normal(0, 1, 12), rng.uniform(0.1, 0.9)
-        for v in (v, np.round(v, 1)):  # also with equal values
+        raw, cap = rng.normal(0, 1, 12), rng.uniform(0.1, 0.9)
+        for v in (raw, np.round(raw, 1)):  # also with equal values
             w = project_capped_simplex(v, cap)
             assert w.sum() == pytest.approx(1) and w.min() >= 0 and w.max() <= cap + 1e-12
             assert np.allclose(w, projection_by_bisection(v, cap), atol=1e-9)
