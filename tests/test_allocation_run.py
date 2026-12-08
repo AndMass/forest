@@ -67,6 +67,7 @@ def test_choice_period_runs_every_strategy_next_to_its_references(setup):
         "markowitz": len(al.risk_aversion) * n_profiles * n_capitals,
         "etf": n_profiles * n_capitals,
         "top10": n_capitals,
+        "equal_weight": n_capitals,
     }
     first = report.equity.iloc[0]
     capital = report.trading.set_index("strategy")["capital"]
@@ -85,4 +86,31 @@ def test_check_period_runs_only_the_chosen_strategy(setup):
     assert set(markowitz["risk_aversion"]) == {10.0}
     assert len(markowitz) == len(al.commissions) * len(al.capitals_eur)
     assert "etf" not in set(report.trading["kind"])
-    assert set(report.engine_results) == set(report.trading["strategy"])
+    engine = report.trading[report.trading["kind"] != "equal_weight"]
+    assert set(report.engine_results) == set(engine["strategy"])
+
+
+def test_equal_weight_reference_holds_the_same_stocks_without_costs(setup):
+    panel, preds, _ = setup
+    report = run_allocation(load_config(), load_allocation(), panel, preds, None, (2024, 2024))
+    ref = report.trading.set_index("strategy").loc["equal_weight_10000"]
+    assert ref["kind"] == "equal_weight" and ref["capital"] == 10000
+    assert report.equity["equal_weight_10000"].iloc[0] == 10000
+
+
+def test_five_day_forecast_decides_with_the_risk_over_five_days(setup, monkeypatch):
+    import forest.allocation.run as run
+
+    panel, preds, _ = setup
+    seen = []
+    real = run.markowitz_targets
+
+    def spy(*args, **kwargs):
+        seen.append(args[4])  # risk_aversion
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(run, "markowitz_targets", spy)
+    al = replace(load_allocation(), horizon_days=5, info_horizon_days=1, risk_aversion=(10.0,))
+    report = run_allocation(load_config(), al, panel, preds, None, (2024, 2024))
+    assert seen == [50.0]  # the variance of 5 days is 5 times the daily one
+    assert set(report.trading.loc[report.trading["kind"] == "markowitz", "risk_aversion"]) == {10.0}
