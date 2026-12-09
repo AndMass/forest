@@ -2,10 +2,12 @@
 
 Layout written by `walk_forward_predict` with a cache:
 
-    artifacts/models/<model>/<settings>/h<horizon>/<fold key>.parquet
+    artifacts/<models folder>/<model>/<settings>/h<horizon>/<fold key>.parquet
 
 one file per fold, with the test days as rows and the tickers as columns: the adjusted
-close predicted `horizon` trading days ahead. Every row is out of sample: it comes from
+close predicted `horizon` trading days ahead (with the from_open target, today's adjusted
+close moved by the predicted return from tomorrow's open, see `future_price`). The models
+folder depends on target.kind (`models_folder`). Every row is out of sample: it comes from
 the model trained for that test year, which never saw the test year.
 
 A model can have several <settings> folders (other hyperparameters, data or device). The
@@ -22,6 +24,13 @@ import pandas as pd
 from forest.backtest.folds import Fold
 from forest.backtest.forecasters import fold_key
 from forest.backtest.panel import Panel
+
+
+def models_folder(target: str) -> str:
+    """The folder of artifacts/ with the predictions of target.kind: models for close_price,
+    as before increment 36, models_<target> for the others, so that the newest predictions
+    of one target are never read as those of another."""
+    return "models" if target == "close_price" else f"models_{target}"
 
 
 class MissingPredictionsError(FileNotFoundError):

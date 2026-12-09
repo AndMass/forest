@@ -3,7 +3,8 @@
 A sample is a (date t, ticker) pair:
 - input: the last `lookback` daily log returns of the adjusted close, up to t, and of
   each input feature (increment 29), one channel each;
-- target: the log return from the close of t to the close of t + horizon.
+- target: the log return to the close of t + horizon, from the close of t or, with the
+  from_open target (increment 36), from the open of t + 1 (target.kind).
 
 A sample is usable only if all its inputs are known; for training, the target
 must be known too. Inputs and targets are standardized with statistics of the
@@ -18,6 +19,8 @@ import numpy as np
 import pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
 
+from forest.backtest.panel import Panel, future_price
+
 
 def log_returns(adj_close: pd.DataFrame) -> np.ndarray:
     """Daily log returns, dates x tickers; the first row and any gap are NaN."""
@@ -28,12 +31,10 @@ def log_returns(adj_close: pd.DataFrame) -> np.ndarray:
     return out
 
 
-def log_targets(adj_close: pd.DataFrame, horizon: int) -> np.ndarray:
-    values = adj_close.to_numpy(float)
-    out = np.full_like(values, np.nan)
+def log_targets(history: Panel, horizon: int, target: str) -> np.ndarray:
+    """The log return each sample learns, dates x tickers (target.kind, see future_price)."""
     with np.errstate(divide="ignore", invalid="ignore"):
-        out[:-horizon] = np.log(values[horizon:] / values[:-horizon])
-    return out
+        return np.log(future_price(history, horizon, target) / history.adj_close).to_numpy(float)
 
 
 def complete_inputs(returns: np.ndarray, lookback: int) -> np.ndarray:

@@ -3,7 +3,7 @@ GRU; any model since increment 33), on the Mac.
 
 Usage:
     uv run python scripts/compare_variant.py --model lstm --set readout=attention
-    uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5
+    uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 5 10
     uv run python scripts/compare_variant.py --model lstm --set "features=[volatility,momentum]"
     uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"
 
@@ -92,9 +92,11 @@ def main() -> None:
         )
 
     def key(params, horizon: int | None = None) -> str:
-        """Results are reused only with the same settings, data, device, window and horizon.
-        Without a horizon: the folder of the networks shared by the horizons."""
+        """Results are reused only with the same settings, data, device, window, target and
+        horizon. Without a horizon: the folder of the networks shared by the horizons."""
         same = {"data": data_tag, "device": device, "window": tu.window}
+        if cfg.target.kind != "close_price":  # the keys of before increment 36 stay valid
+            same["target"] = cfg.target.kind
         if horizon is not None:
             same["horizon"] = horizon
         raw = json.dumps({**result_settings(params, cfg.features), **same}, sort_keys=True)
@@ -107,7 +109,7 @@ def main() -> None:
             networks = out / "networks" / key(params) / f"seed{seed}"  # joint_horizons only
             return make_forecaster(args.model, params, cfg, device, seed, on_epoch, networks)
 
-        return validation_ic(make, panel, fold, horizon)
+        return validation_ic(make, panel, fold, horizon, cfg.target.kind)
 
     label = " ".join(args.changes)
     settings = {

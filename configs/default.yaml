@@ -16,7 +16,8 @@ data:
 
 holdout:
   start: "2025-01-01"           # tutto da qui in poi è sigillato fino all'ok finale dell'utente
-  gap_days: 5                   # giorni di borsa scartati prima dell'holdout (orizzonte più lungo)
+  gap_days: 5                   # giorni di borsa scartati prima dell'holdout (sigillo del 2026-12-01;
+                                # con orizzonti più lunghi gli ultimi giorni restano senza obiettivo)
   unseal_env: FOREST_UNSEAL_HOLDOUT   # variabile che sblocca la lettura (solo incremento 13)
 
 cleaning:                       # regole applicate allo sviluppo; all'holdout solo nell'incremento 13
@@ -32,8 +33,9 @@ eligibility:                    # quali titoli il backtest può comprare, data p
   min_history_days: 504         # 2 anni di borsa di storia valida
 
 target:
-  kind: close_price             # i modelli prevedono il prezzo di chiusura futuro
-  horizons_days: [1, 5]         # chiusura di domani e tra 5 giorni, testati separatamente
+  kind: from_open               # incremento 36: rendimento dall'apertura di domani alla chiusura tra h
+                                # giorni (close_price: dalla chiusura di oggi, come fino all'incr. 35)
+  horizons_days: [5, 10]        # chiusura tra 5 e tra 10 giorni, testati separatamente
 
 models:
   global: true                  # un modello unico addestrato su tutti i titoli
@@ -157,7 +159,7 @@ tuning:                         # incremento 19: ricerca degli iperparametri, so
   objective: information_coefficient  # IC medio giornaliero sui titoli acquistabili negli anni
                                 # di validazione: conta la classifica, come nella strategia
   window: rolling               # la finestra più leggera; i valori scelti valgono per entrambe
-  horizon_days: 5               # i valori scelti valgono anche per l'orizzonte di 1 giorno
+  horizon_days: 5               # i valori scelti valgono anche per l'orizzonte di 10 giorni
   years: [2014, 2018, 2021]     # anni di validazione (laterale, ribasso, rialzo), dei fold con
                                 # test 2015, 2019 e 2022. Gli anni di test non si guardano mai
   trials: 20                    # prove completate per modello; la prima è la configurazione attuale
@@ -222,7 +224,7 @@ combinations:                   # incremento 11: combina le previsioni già salv
 backtest:
   side: long_only
   top_n: 10
-  rebalance: every_horizon      # ogni giorno per l'orizzonte 1, ogni 5 giorni di borsa per il 5
+  rebalance: every_horizon      # ogni 5 giorni di borsa per l'orizzonte 5, ogni 10 per il 10
   execution: next_open          # ordini decisi con la chiusura, eseguiti all'apertura del giorno dopo
   sizing: equal_entry           # ogni titolo entra con 1/top_n del portafoglio; si scambiano solo
                                 # i titoli che entrano ed escono, gli altri non si toccano
@@ -238,7 +240,8 @@ backtest:
     first_test_year: 2012
     last_test_year: 2024        # l'ultimo anno di test finisce con lo sviluppo
     validation_years: 1         # l'ultimo anno prima del test fa da validazione
-    gap_days: 5                 # giorni di borsa scartati tra training, validazione e test
+    gap_days: 10                # giorni di borsa scartati tra training, validazione e test
+                                # (almeno l'orizzonte più lungo)
   retrain_every: yearly
   initial_capital_eur: 10000
   costs:
@@ -293,7 +296,7 @@ regime_filter:                  # incremento 10: BOCPD solo come filtro sulle cl
 allocation:                     # incremento 30: capitale ripartito tra i titoli previsti in rialzo
   horizon_days: 5               # prova dell'8 dicembre 2026: la previsione a 5 giorni decide i pesi
                                 # di ogni sera (a 1 giorno il guadagno dall'apertura non paga i costi)
-  info_horizon_days: 1          # la previsione a 1 giorno è solo misurata, per informazione
+  info_horizon_days: 10         # la previsione a 10 giorni è solo misurata, per informazione
   method: markowitz             # massimizza rendimento previsto - avversione/2 x varianza
   risk_aversion: [1, 10, 100]   # valori provati sul periodo di scelta; se ne tiene uno. Il rischio è
                                 # la varianza sull'orizzonte che decide: covarianza giornaliera x giorni

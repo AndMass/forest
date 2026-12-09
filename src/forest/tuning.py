@@ -39,16 +39,17 @@ def tuning_folds(calendar: pd.DatetimeIndex, cfg: Config) -> list[Fold]:
 
 
 def validation_ic(
-    make_forecaster: Callable[[], Forecaster], panel: Panel, fold: Fold, horizon: int
+    make_forecaster: Callable[[], Forecaster], panel: Panel, fold: Fold, horizon: int, target: str
 ) -> float:
-    """Train a new model on the fold and return the mean daily IC of its validation year,
-    on the tradable stocks. Only data up to the day before the test year is used."""
+    """Train a new model on the fold and return the mean daily IC of its validation year
+    against `target` (target.kind), on the tradable stocks. Only data up to the day before
+    the test year is used."""
     history = panel.until(fold.fit_until)
     model = make_forecaster()
     model.fit(history, fold, horizon)
     days = history.dates[(history.dates >= fold.val_start) & (history.dates <= fold.val_end)]
     pred = model.predict(history, days, horizon)
-    actual = future_price(history.adj_close, horizon)
+    actual = future_price(history, horizon, target)
     metrics = forecast_metrics(pred, history.adj_close, actual, history.tradable)
     return metrics["information_coefficient"]
 
@@ -58,13 +59,14 @@ def validation_scores(
     panel: Panel,
     folds: Sequence[Fold],
     horizon: int,
+    target: str,
     progress: Callable[[str], None] | None = None,
 ) -> dict[int, float]:
     """IC of each validation year, keyed by year."""
     scores = {}
     for fold in folds:
         year = fold.val_start.year
-        scores[year] = validation_ic(make_forecaster, panel, fold, horizon)
+        scores[year] = validation_ic(make_forecaster, panel, fold, horizon, target)
         if progress is not None:
             progress(f"  validazione {year}: IC {scores[year]:.4f}")
     return scores

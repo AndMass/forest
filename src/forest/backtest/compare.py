@@ -46,19 +46,19 @@ class ComparisonReport:
 
 def compare_predictions(
     bt: BacktestConfig,
+    target: str,
     panel: Panel,
     candidates: Sequence[Candidate],
     regime_filters: dict[str, RegimeFilter] | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> ComparisonReport:
     """Each candidate is scored as it is and once per regime filter, whose name is added
-    to the strategy name (e.g. mean_expanding_h5_bocpd)."""
+    to the strategy name (e.g. mean_expanding_h5_bocpd). `target` is target.kind."""
     regime_filters = regime_filters or {}
     curves, totals, forecasts, engine = {}, {}, [], {}
     for c in candidates:
-        m = forecast_metrics(
-            c.predicted, panel.adj_close, future_price(panel.adj_close, c.horizon), panel.tradable
-        )
+        actual = future_price(panel, c.horizon, target)
+        m = forecast_metrics(c.predicted, panel.adj_close, actual, panel.tradable)
         forecasts.append({"model": c.model, "window": c.window, "horizon": c.horizon, **m})
 
         dates = c.predicted.index

@@ -129,7 +129,7 @@ uv run python scripts/benchmark_deepar.py            # cpu o mps per DeepAR, men
 uv run python scripts/run_model.py --model deepar    # DeepAR: una rete per fold per entrambi gli orizzonti
 uv run python scripts/tune_model.py --model lstm     # ricerca degli iperparametri con Optuna (anche gru, neuralprophet, deepar e tft)
 uv run python scripts/compare_variant.py --model lstm --set readout=attention  # variante di architettura contro l'attuale
-uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 1 5  # anche sull'orizzonte a 1 giorno
+uv run python scripts/compare_variant.py --model lstm --set joint_horizons=true --horizons 5 10  # anche sull'orizzonte a 10 giorni
 uv run python scripts/screen_features.py             # filtro rapido delle feature, senza reti
 uv run python scripts/compare_variant.py --model lstm --set "features=[volatility,momentum]"  # feature in ingresso contro l'attuale
 uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"  # lo stesso per gli altri modelli

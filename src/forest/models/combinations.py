@@ -151,9 +151,10 @@ class StackingCombination(_Combination):
 
     name = "stacking"
 
-    def __init__(self, base: Mapping[str, pd.DataFrame], params: StackingConfig):
+    def __init__(self, base: Mapping[str, pd.DataFrame], params: StackingConfig, target: str):
         super().__init__(base)
         self.params = params
+        self.target = target  # target.kind: what the weights are fitted to
 
     def fit(self, history: Panel, fold: Fold, horizon: int) -> None:
         adj = history.adj_close
@@ -168,7 +169,8 @@ class StackingCombination(_Combination):
         if len(dates):
             returns = stacked_returns(self.base, adj, dates)
             with np.errstate(divide="ignore", invalid="ignore"):
-                target = np.log(future_price(adj, horizon) / adj).reindex(dates)
+                actual = future_price(history, horizon, self.target)
+                target = np.log(actual / adj).reindex(dates)
             universe = history.tradable.reindex(index=dates, columns=adj.columns)
             weights, rows = fit_weights(
                 returns,
@@ -194,6 +196,7 @@ def walk_forward_combination(
     folds: Sequence[Fold],
     horizon: int,
     params: StackingConfig,
+    target: str,
 ) -> tuple[pd.DataFrame, list[dict]]:
     """Stitched test-year forecasts of a combination, refitted on each fold like a model,
     with the weights used in each test year."""
@@ -202,7 +205,9 @@ def walk_forward_combination(
     logs: list[dict] = []
 
     def make() -> _Combination:
-        return MeanCombination(base) if method == "mean" else StackingCombination(base, params)
+        if method == "mean":
+            return MeanCombination(base)
+        return StackingCombination(base, params, target)
 
     def on_fold(fold: Fold, model: _Combination) -> None:
         logs.append(

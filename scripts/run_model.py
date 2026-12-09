@@ -2,14 +2,15 @@
 
 Usage:
     python scripts/run_model.py --model lstm                    # every window, horizon, year
-    python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 1
+    python scripts/run_model.py --model gru --years 2012 --windows expanding --horizons 5
     python scripts/run_model.py --model tft --years 2012 --windows expanding   # trial year
     python scripts/run_model.py --model deepar --years 2012 --windows expanding  # trial year
     python scripts/run_model.py --model neuralprophet
 
-Predictions of each fold are cached in artifacts/models/<model>/<settings>/, so an
-interrupted run picks up where it stopped. Results go to artifacts/backtests/<model>/, every
-file starting with the model name (lstm_trading_metrics.csv, lstm_trades_rolling_h5.csv, ...).
+Predictions of each fold are cached in artifacts/models/<model>/<settings>/ (models_from_open
+with the from_open target), so an interrupted run picks up where it stopped. Results go to
+artifacts/backtests/<model>/, every file starting with the model name
+(lstm_trading_metrics.csv, lstm_trades_rolling_h5.csv, ...).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ import pandas as pd
 from forest.backtest.baselines import run_baselines, write_baseline_report
 from forest.backtest.evaluate import evaluate_model
 from forest.backtest.panel import build_panel
+from forest.backtest.predictions import models_folder
 from forest.config import Config, load_config, result_settings
 from forest.data.prepare import load_development, load_development_benchmark
 from forest.device import select_device
@@ -43,6 +45,8 @@ LABELS = {
 
 def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = None):
     """Forecaster factory. Device: --device, else the model's own, else compute.device."""
+    if cfg.target.kind != "close_price" and model not in RECURRENT:
+        raise SystemExit(f"{model}: l'obiettivo {cfg.target.kind} per ora vale solo per LSTM e GRU")
     if model in RECURRENT:
         from forest.models.recurrent import RecurrentFactory
 
@@ -51,7 +55,14 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         horizons = cfg.target.horizons_days  # used only with joint_horizons
         seed = cfg.compute.seed
         factory = RecurrentFactory(
-            params, model, horizons, device, seed, on_epoch, features=cfg.features
+            params,
+            model,
+            horizons,
+            device,
+            seed,
+            on_epoch,
+            features=cfg.features,
+            target=cfg.target.kind,
         )
         return params, device, factory
     if model == "tft":
@@ -125,7 +136,7 @@ def main() -> None:
     data_tag = f"{len(dev)}_{panel.dates[-1].date()}"
     cache_root = (
         ARTIFACTS_DIR
-        / "models"
+        / models_folder(cfg.target.kind)
         / args.model
         / settings_key(params, cfg.compute.seed, data_tag, device, cfg.features)
     )

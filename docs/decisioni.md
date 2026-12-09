@@ -13,7 +13,7 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 | Liquidità minima | Controvalore mediano giornaliero di almeno 100.000 € | confermata |
 | Storia | 20 anni, granularità giornaliera | confermata |
 | Dati salvati | OHLCV completo, per usi futuri | confermata |
-| Dati usati dai modelli | Solo la chiusura aggiustata per split e dividendi | confermata |
+| Dati usati dai modelli | Solo la chiusura aggiustata per split e dividendi. Dall'incremento 36 l'obiettivo parte dall'apertura di domani; gli ingressi restano le chiusure (sezione dell'incremento 36) | confermata |
 
 ## Holdout
 
@@ -27,8 +27,8 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Obiettivo | Prezzo di chiusura futuro (internamente su prezzi normalizzati, output in prezzo) | confermata |
-| Orizzonti | Chiusura di domani (1 giorno) e tra 5 giorni, testati separatamente | confermata |
+| Obiettivo | Prezzo di chiusura futuro (internamente su prezzi normalizzati, output in prezzo). Dall'incremento 36 il rendimento dall'apertura di domani (sezione dell'incremento 36) | confermata |
+| Orizzonti | Chiusura di domani (1 giorno) e tra 5 giorni, testati separatamente. Dall'incremento 36: 5 e 10 giorni | confermata |
 | Tipo | Modelli globali, addestrati su tutti i titoli insieme | confermata |
 | Modelli | LSTM, GRU, TFT e DeepAR (da pytorch-forecasting), NeuralProphet | confermata |
 | BOCPD | Solo come filtro di regime sugli altri modelli | confermata |
@@ -69,7 +69,7 @@ Stato: **confermata** oppure **da confermare** (proposta in attesa di risposta).
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Esecuzione | Gli ordini si decidono con la chiusura e si eseguono all'apertura del giorno dopo. L'apertura serve solo all'esecuzione, i modelli usano solo la chiusura | confermata |
+| Esecuzione | Gli ordini si decidono con la chiusura e si eseguono all'apertura del giorno dopo. L'apertura serve solo all'esecuzione, i modelli usano solo la chiusura. Dall'incremento 36 l'apertura entra anche nell'obiettivo dei modelli, non negli ingressi | confermata |
 | Pesi | Ogni titolo entra con 1/10 del portafoglio. A ogni ribilanciamento si vendono i titoli usciti e si comprano quelli entrati, gli altri non si toccano | confermata |
 | Azioni intere | Solo azioni intere; la liquidità avanzata resta in conto senza interessi | confermata |
 | Prezzi e dividendi | Il backtest usa la chiusura reale e accredita i dividendi in contanti al netto del 26% | confermata |
@@ -487,3 +487,26 @@ in rialzo, mai su un titolo solo. Le scelte confermate sono del 5-7 dicembre 202
 | Fonti delle previsioni | Ogni modello con le previsioni complete, più la media dei modelli (come nell'incremento 11) | da confermare |
 | Top 10 di confronto | Solo con il profilo attuale (1,9‰), ribilanciata ogni giorno sulla previsione a 1 giorno | da confermare |
 | Soglia dei segnali | 0,58%: 1,9‰ in acquisto, Tobin tax 0,2%, 1,9‰ in vendita, con ordini sopra 790 € | da confermare |
+
+## Obiettivo dall'apertura di domani (incremento 36)
+
+L'incremento 30 ha mostrato che dalla chiusura i modelli ordinano bene i titoli, ma il movimento
+previsto avviene di notte: comprando all'apertura del giorno dopo non resta nulla che paghi i
+costi. Nell'intervista dell'8 dicembre 2026 l'utente ha scelto che i modelli imparino il
+rendimento che si può davvero incassare comprando all'apertura di domani, sugli orizzonti 5 e 10,
+con tutti i modelli uno dopo l'altro; il criterio per fermarsi si decide dopo i primi risultati.
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Obiettivo | log(chiusura aggiustata tra h giorni / apertura aggiustata di domani). Apertura aggiustata = apertura × chiusura aggiustata / chiusura dello stesso giorno, così un dividendo non è una perdita. Il prezzo previsto resta la chiusura di oggi × exp(rendimento previsto), e tutte le misure lo confrontano con la chiusura di oggi × il rendimento realizzato dall'apertura (`target.kind: from_open`; `close_price` resta per confrontare con i risultati di prima) | da confermare |
+| Ingressi | Restano le chiusure aggiustate e le feature di ogni modello: l'apertura entra solo nell'obiettivo | da confermare |
+| Orizzonti | 5 e 10 giorni, testati separatamente; l'orizzonte di 1 giorno esce | confermata |
+| Modelli | Tutti e cinque, uno dopo l'altro | confermata |
+| LSTM e GRU | Imparano l'obiettivo esatto (prima PR) | da confermare |
+| DeepAR, TFT e NeuralProphet | Prevedono i rendimenti giornalieri da chiusura a chiusura e li sommano, senza vedere l'apertura. Proposta: la previsione dall'apertura è la somma dal giorno 2 al giorno h; resta fuori solo la seduta di domani (seconda PR). Fino ad allora `run_model.py` li ferma con l'obiettivo dall'apertura | da confermare |
+| Distacco del walk-forward | 10 giorni di borsa tra training, validazione e test, almeno l'orizzonte più lungo | da confermare |
+| Holdout | Resta il sigillo con 5 giorni di distacco. Il controllo "distacco dell'holdout di almeno l'orizzonte più lungo" esce: lo sviluppo non legge l'holdout, quindi gli ultimi 10 giorni dello sviluppo restano semplicemente senza obiettivo | da confermare |
+| Iperparametri | Restano quelli del tuning (incremento 19, scelti sull'orizzonte 5 con l'obiettivo dalla chiusura) | da confermare |
+| Previsioni salvate | In `artifacts/models_from_open/`, separate da quelle dalla chiusura in `artifacts/models/`: le une non si leggono mai al posto delle altre | da confermare |
+| Allocazione | Decide la previsione a 5 giorni, quella a 10 è misurata per informazione (`allocation.info_horizon_days: 10`) | da confermare |
+| Criterio per fermarsi | Da decidere dopo i primi risultati | da confermare |

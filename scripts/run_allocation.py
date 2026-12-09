@@ -31,7 +31,11 @@ from forest.allocation.config import load_allocation  # noqa: E402
 from forest.allocation.run import run_allocation  # noqa: E402
 from forest.backtest.folds import make_folds  # noqa: E402
 from forest.backtest.panel import build_panel  # noqa: E402
-from forest.backtest.predictions import MissingPredictionsError, load_model_predictions  # noqa: E402
+from forest.backtest.predictions import (  # noqa: E402
+    MissingPredictionsError,
+    load_model_predictions,
+    models_folder,
+)
 from forest.config import load_config  # noqa: E402
 from forest.data.prepare import load_development, load_development_etfs  # noqa: E402
 from forest.models.combinations import walk_forward_combination  # noqa: E402
@@ -80,7 +84,7 @@ def main() -> None:
     for model in args.models or cfg.models.enabled:
         try:
             found, folder = load_model_predictions(
-                ARTIFACTS_DIR / "models", [model], folds, horizons, panel
+                ARTIFACTS_DIR / models_folder(cfg.target.kind), [model], folds, horizons, panel
             )
         except MissingPredictionsError as exc:
             progress(f"{model}: salto, {exc}")
@@ -89,11 +93,12 @@ def main() -> None:
         used.update(folder)
         progress(f"{model}: previsioni da {folder[model]}")
     if len(used) >= 2:  # the mean of the models found, as in increment 11
+        kind = cfg.target.kind
         for window in folds:
             for h in horizons:
                 base = {m: preds[(m, window, h)] for m in used}
                 preds[("mean", window, h)], _ = walk_forward_combination(
-                    "mean", base, panel, folds[window], h, cfg.combinations.stacking
+                    "mean", base, panel, folds[window], h, cfg.combinations.stacking, kind
                 )
     if not preds:
         raise SystemExit("nessuna previsione salvata: lancia prima scripts/run_model.py")

@@ -22,9 +22,21 @@ def test_project_config_is_valid():
     load_regime_filter(project)
 
 
-def test_gap_shorter_than_horizon_is_rejected(cfg):
-    bad = replace(cfg, holdout=replace(cfg.holdout, gap_days=cfg.target.max_horizon - 1))
-    with pytest.raises(ConfigError, match="gap_days"):
+def test_horizon_longer_than_the_holdout_gap_is_accepted(cfg):
+    # Development never reads the holdout: the last days just have no target (increment 36)
+    longer = cfg.holdout.gap_days + 5
+    wf = replace(cfg.backtest.walk_forward, gap_days=longer)
+    ok = replace(
+        cfg,
+        target=replace(cfg.target, horizons_days=(*cfg.target.horizons_days, longer)),
+        backtest=replace(cfg.backtest, walk_forward=wf),
+    )
+    validate(ok)
+
+
+def test_unknown_target_kind_is_rejected(cfg):
+    bad = replace(cfg, target=replace(cfg.target, kind="from_midday"))
+    with pytest.raises(ConfigError, match="from_midday"):
         validate(bad)
 
 

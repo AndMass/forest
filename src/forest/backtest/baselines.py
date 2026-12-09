@@ -122,9 +122,8 @@ def run_baselines(cfg: Config, panel: Panel, benchmark: pd.DataFrame) -> Baselin
         fold_tables.append(folds_table(folds))
         for h in cfg.target.horizons_days:
             pred = walk_forward_predict(RandomWalk, panel, folds, h)
-            m = forecast_metrics(
-                pred, panel.adj_close, future_price(panel.adj_close, h), panel.tradable
-            )
+            actual = future_price(panel, h, cfg.target.kind)
+            m = forecast_metrics(pred, panel.adj_close, actual, panel.tradable)
             rows.append({"model": RandomWalk.name, "window": window.kind, "horizon": h, **m})
 
     return BaselineReport(
