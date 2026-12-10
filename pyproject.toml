@@ -23,7 +23,7 @@ dependencies = [
     "yfinance>=0.2.50",
 ]
 
-# Gruppi di dipendenze (PEP 735), gestiti da uv: `uv sync` li installa entrambi.
+# Gruppi di dipendenze (PEP 735), gestiti da uv: `uv sync` li installa tutti.
 # La CI e le prove nel cloud saltano i modelli con UV_NO_GROUP=models.
 [dependency-groups]
 models = [
@@ -40,9 +40,14 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
 ]
+# Test statistici sulle serie (scripts/check_time_series.py, incremento 37).
+analysis = [
+    "statsmodels>=0.14",
+    "arch>=7",
+]
 
 [tool.uv]
-default-groups = ["dev", "models"]
+default-groups = ["dev", "models", "analysis"]
 # Il lock deve contenere un wheel per il Mac (Apple Silicon) e per la CI (Linux x86_64).
 required-environments = [
     "sys_platform == 'darwin' and platform_machine == 'arm64'",

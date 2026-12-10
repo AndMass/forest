@@ -19,9 +19,10 @@ uv run python scripts/check_env.py    # verifica librerie e acceleratore (MPS su
 uv run pytest
 ```
 
-Le librerie sono in due gruppi: `dev` (pytest, ruff) e `models` (torch, lightning,
-pytorch-forecasting, NeuralProphet, scikit-learn). `uv sync` li installa entrambi; senza i
-modelli: `uv sync --no-group models`. `uv run` aggiorna l'ambiente se `uv.lock` è cambiato,
+Le librerie sono in tre gruppi: `dev` (pytest, ruff), `models` (torch, lightning,
+pytorch-forecasting, NeuralProphet, scikit-learn) e `analysis` (statsmodels, arch, per i test
+statistici sulle serie). `uv sync` li installa tutti; senza i modelli:
+`uv sync --no-group models`. `uv run` aggiorna l'ambiente se `uv.lock` è cambiato,
 quindi non serve attivare la venv. Per aggiornare le librerie: `uv lock --upgrade`, poi i test.
 
 ## Dati
@@ -60,6 +61,7 @@ uv run python scripts/screen_features.py         # filtro rapido delle feature i
 uv run python scripts/compare_variant.py --model lstm --set "features=[volatility,momentum]"  # feature in ingresso
 uv run python scripts/compare_variant.py --model lstm --set input_scale=window  # scala per titolo
 uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"  # anche gli altri modelli
+uv run python scripts/check_time_series.py --out docs/serie-storiche  # prove del documento sulle serie storiche
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
@@ -83,7 +85,9 @@ legge le feature in [docs/incremento-34-note.md](docs/incremento-34-note.md), co
 TFT in [docs/incremento-35-note.md](docs/incremento-35-note.md).
 Le proprietà statistiche dei nostri dati (stazionarietà, volatilità, code, notte e giorno,
 dipendenza tra titoli), il confronto con la pipeline e le lacune trovate sono in
-[docs/serie-storiche.md](docs/serie-storiche.md).
+[docs/serie-storiche.md](docs/serie-storiche.md); ogni numero è ricalcolato da
+`scripts/check_time_series.py`, con il metodo e il risultato in
+[docs/serie-storiche/prove.md](docs/serie-storiche/prove.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
