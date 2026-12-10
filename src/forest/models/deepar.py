@@ -4,8 +4,9 @@ DeepAR reads the last `lookback_days` daily log returns of a stock and gives the
 distribution (normal or Student's t) of the next day's return; for longer horizons it
 feeds its own forecast back in, one day at a time. One network per fold serves both
 horizons: it is trained on windows followed by `pred_len` days (the longest horizon) and
-the forecast for horizon h is the sum of the first h daily means. The predicted price is
-today's adjusted close times exp(sum). No ticker id and no calendar inputs, as for the LSTM.
+the forecast for horizon h is the sum of the first h daily means (of days 2 to h with the
+from_open target, increment 36). The predicted price is today's adjusted close times
+exp(sum). No ticker id and no calendar inputs, as for the LSTM.
 
 Scale: each window is divided by the standard deviation of its own returns (not
 centred), and the network gets the log of that volatility as an input, as in the
@@ -50,6 +51,7 @@ from forest.backtest.panel import Panel
 from forest.config import DeepARConfig, FeaturesConfig, result_settings
 from forest.features import feature
 from forest.models import pf_data, pf_train
+from forest.models.sequences import summed_returns
 
 # For every sample pytorch-forecasting rescales the window's centre (log_ret_center, always
 # 0) with a StandardScaler fitted on a DataFrame but called with an array: sklearn warns
@@ -191,6 +193,7 @@ class DeepARForecaster:
         network_dir: Path | None = None,
         on_epoch: Callable[[dict], None] | None = None,
         features: FeaturesConfig | None = None,
+        target: str = "close_price",
     ):
         if params.features and features is None:
             raise ValueError("deepar: input features need the features settings")
@@ -201,6 +204,7 @@ class DeepARForecaster:
         self.network_dir = network_dir
         self.on_epoch = on_epoch
         self.features = features
+        self.target = target  # target.kind: which forecast days are summed
         self.columns = [*COLUMNS, *params.features]
         self.net: FastDeepAR | None = None
         self.training_log: dict = {}
@@ -357,7 +361,7 @@ class DeepARForecaster:
             min_prediction_idx=None,
         )
         means, groups = self.mean_paths(ds)
-        log_ret = means[:, :horizon].sum(axis=1)
+        log_ret = summed_returns(means, horizon, self.target)
         where = rows.groupby("group", sort=False)[["ticker", "origin"]].first()
         where = where.loc[groups.to_numpy()]
         r = adj.index.get_indexer(where["origin"])
@@ -379,6 +383,7 @@ class DeepARFactory:
     on_epoch: Callable[[dict], None] | None = None
     network_dir: Path | None = None
     features: FeaturesConfig | None = None
+    target: str = "close_price"
 
     def __call__(self) -> DeepARForecaster:
         return DeepARForecaster(
@@ -389,4 +394,5 @@ class DeepARFactory:
             self.network_dir,
             self.on_epoch,
             self.features,
+            self.target,
         )

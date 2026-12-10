@@ -37,6 +37,15 @@ def log_targets(history: Panel, horizon: int, target: str) -> np.ndarray:
         return np.log(future_price(history, horizon, target) / history.adj_close).to_numpy(float)
 
 
+def summed_returns(daily: np.ndarray, horizon: int, target: str) -> np.ndarray:
+    """Log return over `horizon` days from forecast daily log returns, (samples, days), for
+    the models that forecast one close after the other (TFT, DeepAR, NeuralProphet): the
+    sum of the first `horizon` days or, with the from_open target (increment 36), of days 2
+    to `horizon`. They do not see tomorrow's open, so they leave out the first day."""
+    first = 1 if target == "from_open" else 0
+    return daily[:, first:horizon].sum(axis=1)
+
+
 def complete_inputs(returns: np.ndarray, lookback: int) -> np.ndarray:
     """True where the `lookback` returns ending at each date are all known."""
     known = np.isfinite(returns).astype(np.int64)

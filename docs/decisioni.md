@@ -505,7 +505,7 @@ con tutti i modelli uno dopo l'altro; il criterio per fermarsi si decide dopo i 
 | Orizzonti | 5 e 10 giorni, testati separatamente; l'orizzonte di 1 giorno esce | confermata |
 | Modelli | Tutti e cinque, uno dopo l'altro | confermata |
 | LSTM e GRU | Imparano l'obiettivo esatto (prima PR) | da confermare |
-| DeepAR, TFT e NeuralProphet | Prevedono i rendimenti giornalieri da chiusura a chiusura e li sommano, senza vedere l'apertura. Proposta: la previsione dall'apertura è la somma dal giorno 2 al giorno h; resta fuori solo la seduta di domani (seconda PR). Fino ad allora `run_model.py` li ferma con l'obiettivo dall'apertura | da confermare |
+| DeepAR, TFT e NeuralProphet | Prevedono i rendimenti giornalieri da chiusura a chiusura e li sommano, senza vedere l'apertura: la previsione dall'apertura è la somma dal giorno 2 al giorno h, e resta fuori solo la seduta di domani. L'addestramento non cambia (seconda PR) | da confermare |
 | Distacco del walk-forward | 10 giorni di borsa tra training, validazione e test, almeno l'orizzonte più lungo | da confermare |
 | Holdout | Resta il sigillo con 5 giorni di distacco. Il controllo "distacco dell'holdout di almeno l'orizzonte più lungo" esce: lo sviluppo non legge l'holdout, quindi gli ultimi 10 giorni dello sviluppo restano semplicemente senza obiettivo | da confermare |
 | Iperparametri | Restano quelli del tuning (incremento 19, scelti sull'orizzonte 5 con l'obiettivo dalla chiusura) | da confermare |

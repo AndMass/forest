@@ -45,8 +45,7 @@ LABELS = {
 
 def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = None):
     """Forecaster factory. Device: --device, else the model's own, else compute.device."""
-    if cfg.target.kind != "close_price" and model not in RECURRENT:
-        raise SystemExit(f"{model}: l'obiettivo {cfg.target.kind} per ora vale solo per LSTM e GRU")
+    target = cfg.target.kind
     if model in RECURRENT:
         from forest.models.recurrent import RecurrentFactory
 
@@ -62,7 +61,7 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
             seed,
             on_epoch,
             features=cfg.features,
-            target=cfg.target.kind,
+            target=target,
         )
         return params, device, factory
     if model == "tft":
@@ -72,7 +71,8 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         device = select_device(device or params.device or cfg.compute.device)
         horizon = cfg.target.max_horizon  # one network predicts every horizon up to this
         seed = cfg.compute.seed
-        factory = TFTFactory(params, horizon, device, seed, on_epoch, features=cfg.features)
+        fe = cfg.features
+        factory = TFTFactory(params, horizon, device, seed, on_epoch, features=fe, target=target)
         return params, device, factory
     if model == "deepar":
         from forest.models.deepar import DeepARFactory
@@ -81,7 +81,8 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         device = select_device(device or params.device or cfg.compute.device)
         horizon = cfg.target.max_horizon  # one network predicts every horizon up to this
         seed = cfg.compute.seed
-        factory = DeepARFactory(params, horizon, device, seed, on_epoch, features=cfg.features)
+        fe = cfg.features
+        factory = DeepARFactory(params, horizon, device, seed, on_epoch, features=fe, target=target)
         return params, device, factory
     if model == "neuralprophet":
         from forest.models.neural_prophet import NeuralProphetForecaster
@@ -89,7 +90,11 @@ def make_factory(cfg: Config, model: str, on_epoch=None, device: str | None = No
         params = cfg.models.neuralprophet
         device = select_device(device or params.device or cfg.compute.device)
         seed, fe = cfg.compute.seed, cfg.features
-        return params, device, lambda: NeuralProphetForecaster(params, device, seed, on_epoch, fe)
+
+        def make():
+            return NeuralProphetForecaster(params, device, seed, on_epoch, fe, target)
+
+        return params, device, make
     raise ValueError(f"unknown model {model}")
 
 

@@ -13,7 +13,6 @@ import pandas as pd
 import pytest
 
 from forest.config import ConfigError, load_config, result_settings, validate
-from forest.models.factory import make_forecaster
 from forest.tuning import tuning_folds
 from forest.variants import CURRENT, run, summary
 
@@ -266,7 +265,7 @@ def test_compare_variant_script_runs_neuralprophet(cfg, random_panel, tmp_path, 
     built = []
 
     class FakeNeuralProphet:
-        def __init__(self, params, device, seed, on_epoch, features):
+        def __init__(self, params, device, seed, on_epoch, features, target):
             self.params = params
             built.append((params.features, device, features))
 
@@ -311,7 +310,7 @@ def test_compare_variant_script_runs_deepar(cfg, random_panel, tmp_path, monkeyp
     built = []
 
     class FakeDeepAR:
-        def __init__(self, params, pred_len, device, seed, on_epoch, features):
+        def __init__(self, params, pred_len, device, seed, on_epoch, features, target):
             self.params = params
             built.append((params.features, pred_len, features))
 
@@ -338,11 +337,3 @@ def test_compare_variant_script_runs_deepar(cfg, random_panel, tmp_path, monkeyp
     horizon = max(cfg.target.horizons_days)
     assert {(tuple(f), h) for f, h, _ in built} == {((), horizon), (("relative_return",), horizon)}
     assert all(fe == cfg.features for *_, fe in built)
-
-
-@pytest.mark.parametrize("model", ["tft", "deepar", "neuralprophet"])
-def test_from_open_target_is_refused_where_the_model_does_not_learn_it_yet(cfg, model):
-    from_open = replace(cfg, target=replace(cfg.target, kind="from_open"))
-    params = getattr(cfg.models, model)
-    with pytest.raises(ValueError, match="from_open"):
-        make_forecaster(model, params, from_open, "cpu", 42)

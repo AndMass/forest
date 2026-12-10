@@ -3,7 +3,8 @@
 One network per fold serves both horizons. From the last `lookback_days` daily log
 returns of a stock it predicts quantiles of the daily log returns of the next
 `pred_len` days (the longest horizon). The forecast for horizon h is the sum of the
-first h medians, and the predicted price is today's adjusted close times exp(sum).
+first h medians (of days 2 to h with the from_open target, increment 36), and the
+predicted price is today's adjusted close times exp(sum).
 No ticker id and no calendar inputs, as for the LSTM. Inputs and target are
 standardized with statistics of the training rows only; the validation year only
 decides when to stop training.
@@ -42,6 +43,7 @@ from forest.config import FeaturesConfig, TFTConfig, result_settings
 from forest.features import feature
 from forest.models import pf_data, pf_train
 from forest.models.deepar import exp_vol, log_vol
+from forest.models.sequences import summed_returns
 
 COLUMNS = ["group", "time_idx", "log_ret"]
 
@@ -58,6 +60,7 @@ class TFTForecaster:
         network_dir: Path | None = None,
         on_epoch: Callable[[dict], None] | None = None,
         features: FeaturesConfig | None = None,
+        target: str = "close_price",
     ):
         if params.features and features is None:
             raise ValueError("tft: input features need the features settings")
@@ -68,6 +71,7 @@ class TFTForecaster:
         self.network_dir = network_dir
         self.on_epoch = on_epoch
         self.features = features
+        self.target = target  # target.kind: which forecast days are summed
         self.columns = [*COLUMNS, *params.features]
         self.net: TemporalFusionTransformer | None = None
         self.training_log: dict = {}
@@ -221,7 +225,7 @@ class TFTForecaster:
         )
         quantiles, index = pf_train.predict(self.net, ds, self.settings, self.device)
         median = list(self.params.quantiles).index(0.5)
-        log_ret = quantiles[:, :horizon, median].sum(axis=1)
+        log_ret = summed_returns(quantiles[:, :, median], horizon, self.target)
         where = rows.groupby("group", sort=False)[["ticker", "origin"]].first()
         where = where.loc[index["group"].to_numpy()]
         r = adj.index.get_indexer(where["origin"])
@@ -243,6 +247,7 @@ class TFTFactory:
     on_epoch: Callable[[dict], None] | None = None
     network_dir: Path | None = None
     features: FeaturesConfig | None = None
+    target: str = "close_price"
 
     def __call__(self) -> TFTForecaster:
         return TFTForecaster(
@@ -253,4 +258,5 @@ class TFTFactory:
             self.network_dir,
             self.on_epoch,
             self.features,
+            self.target,
         )
