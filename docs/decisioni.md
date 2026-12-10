@@ -525,3 +525,4 @@ Intervista del 10 dicembre 2026, risposte dell'utente lo stesso giorno. Il docum
 | Verifiche | Test statistici leggeri sui dati di sviluppo del Mac (mai l'holdout) e sulle previsioni già salvate, nessuna rete addestrata | confermata |
 | Ambito | Anche la parte trasversale: titoli insieme, correlazioni che cambiano nel tempo | confermata |
 | Esito | Solo diagnosi: per ogni lacuna una proposta di incremento, nessun cambio al codice; le proposte le decide l'utente | confermata |
+| Prove | Richiesta dell'utente dopo la PR #76: ogni affermazione del documento va provata. Lo script `scripts/check_time_series.py` e il modulo `forest.series_checks` (con test) entrano nel repository e ricalcolano ogni numero in `docs/serie-storiche/prove.md`; nuovo gruppo di dipendenze `analysis` (statsmodels, arch). La pipeline dei modelli non cambia | da confermare |

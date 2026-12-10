@@ -108,8 +108,8 @@ predittivi. L'utente scrive in italiano: rispondi in italiano.
 - Ambiente gestito con uv: Python 3.12 in `.python-version`, librerie bloccate in `uv.lock`
   (versionato). `uv sync` crea `.venv`; i comandi si lanciano con `uv run`, senza attivarla.
   Dopo ogni modifica alle dipendenze in `pyproject.toml` lancia `uv lock` e versiona `uv.lock`.
-- Dipendenze in due gruppi: `dev` (pytest, ruff) e `models` (torch & co.), installati entrambi
-  di default. Nel cloud usa `export UV_NO_GROUP=models`: i test non richiedono torch, e torch
+- Dipendenze in tre gruppi: `dev` (pytest, ruff), `models` (torch & co.) e `analysis`
+  (statsmodels, arch, solo per `scripts/check_time_series.py`), installati tutti di default. Nel cloud usa `export UV_NO_GROUP=models`: i test non richiedono torch, e torch
   per Linux scarica gigabyte di librerie CUDA.
 - NeuralProphet 0.9 impone numpy < 2, pandas < 3, pyarrow < 25 e Python ≤ 3.12. Non alzare
   questi limiti senza averlo verificato.
@@ -136,6 +136,7 @@ uv run python scripts/compare_variant.py --model neuralprophet --set "features=[
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
 uv run python scripts/run_allocation.py              # capitale ripartito con Markowitz (--check: periodo di verifica)
+uv run python scripts/check_time_series.py --out docs/serie-storiche  # prove di docs/serie-storiche.md, senza reti
 uv run python scripts/live.py replay --start 2022-01-03 --end 2024-12-18  # pipeline di trading simulata
 uv run python scripts/live.py check-directa          # conto Directa da Darwin, sola lettura (solo sul Mac)
 uv run pytest                                        # test
