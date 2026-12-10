@@ -35,23 +35,23 @@ che resiste alle code pesanti, e DeepAR con la t di Student ha la distribuzione 
 - I rendimenti non sono rumore indipendente: la media è quasi imprevedibile, la volatilità
   invece è molto prevedibile (si raggruppa, ricorda per mesi, sale dopo i ribassi), e le code
   sono così pesanti che il quarto momento probabilmente non esiste (indice di coda intorno a 3)
-  ([P5](serie-storiche/prove.md#p5), [P7](serie-storiche/prove.md#p7), [P8](serie-storiche/prove.md#p8)).
+  ([P5](#p5), [P7](#p7), [P8](#p8)).
 - La varianza cambia continuamente, ma per lo più come un processo stazionario a memoria lunga e
   non per rotture nette: nel FTSE MIB il test robusto trova una rottura nel luglio 2016 e, con la
-  soglia asintotica, altre cinque nella crisi del 2007-2009 ([P9](serie-storiche/prove.md#p9)).
+  soglia asintotica, altre cinque nella crisi del 2007-2009 ([P9](#p9)).
 - Le relazioni che servono a prevedere cambiano: gli IC delle inversioni di breve cambiano segno
-  da un anno all'altro, e per nessun segnale l'IC di un anno prevede quello dell'anno dopo ([P19](serie-storiche/prove.md#p19)).
+  da un anno all'altro, e per nessun segnale l'IC di un anno prevede quello dell'anno dopo ([P19](#p19)).
 - Tutto il rendimento medio dei titoli arriva di notte (+0,125% a seduta) e di giorno si perde
   (-0,117%): la notte è positiva in tutti i 16 anni dal 2009, il giorno negativo in 15; lo stesso
-  sull'ETF del FTSE MIB ([P11](serie-storiche/prove.md#p11)).
+  sull'ETF del FTSE MIB ([P11](#p11)).
 - I titoli si muovono insieme: tra il 22% e il 47% della varianza giornaliera è un solo fattore, e
   la correlazione media raddoppia nelle crisi. Tolta la media del giorno la correlazione media va a
-  zero e le dimensioni effettive della matrice di correlazione passano da 4-17 a 23-50 ([P13](serie-storiche/prove.md#p13), [P14](serie-storiche/prove.md#p14)).
+  zero e le dimensioni effettive della matrice di correlazione passano da 4-17 a 23-50 ([P13](#p13), [P14](#p14)).
 - L'IC dell'LSTM (0,062) è statisticamente solido anche con l'errore corretto per la
   sovrapposizione (t di Newey-West 9), ma metà viene da momentum, bassa volatilità e inversione
   di breve, segnali che non richiedono una rete; la previsione cambia in fretta (correlazione
   0,63 dopo 5 sedute contro 0,97 del momentum), e a ogni ribilanciamento di 5 sedute cambia metà
-  dei primi 10 titoli, contro il 13% del momentum ([P20](serie-storiche/prove.md#p20)).
+  dei primi 10 titoli, contro il 13% del momentum ([P20](#p20)).
 
 **Le lacune più importanti** (sezione 6): misuriamo senza errore standard e scegliamo con un
 criterio che non distingue il segnale dal caso; la perdita insegue il movimento comune del
@@ -64,7 +64,7 @@ dei campioni di training viene da titoli non acquistabili, con un'altra microstr
 - **Dati.** `data/processed/dev.parquet` del Mac dell'utente, letto il 10 dicembre 2026: 198
   titoli, dal 1° dicembre 2006 al 18 dicembre 2024 (ultimo giorno di sviluppo). L'holdout non è
   stato letto. Per i test titolo per titolo servono almeno 1.000 rendimenti: restano 176 titoli,
-  con una mediana di 4.584 sedute ([P1](serie-storiche/prove.md#p1)).
+  con una mediana di 4.584 sedute ([P1](#p1)).
 - **Previsioni.** Quelle già salvate dell'LSTM con l'obiettivo dall'apertura, orizzonte 5,
   finestre expanding e rolling, 2012-2024 (`artifacts/models_from_open/lstm/`). Nessuna rete è
   stata addestrata.
@@ -73,14 +73,17 @@ dei campioni di training viene da titoli non acquistabili, con un'altra microstr
   `forest.backtest.panel.future_price` con `from_open`.
 - **Soglia.** Test al 5%. "Acquistabili" sono i titoli con `tradable` vero quel giorno.
 - **Strumenti.** statsmodels 0.15 e arch 9.0 (gruppo di dipendenze `analysis`).
-- **Prove.** Ogni numero del documento è ricalcolato da `scripts/check_time_series.py` (meno di
-  un minuto, nessuna rete): `uv run python scripts/check_time_series.py --out docs/serie-storiche`
-  riscrive i grafici, [prove.md](serie-storiche/prove.md) con il metodo e il risultato di ogni
-  affermazione, [per_titolo.csv](serie-storiche/per_titolo.csv) con i test di ogni titolo e
-  [risultati.json](serie-storiche/risultati.json) con tutti i numeri. I rimandi tra parentesi
-  (P1-P20) portano alla sezione di `prove.md`. Le statistiche scritte a mano sono in
-  `src/forest/series_checks.py`, verificate su dati simulati in `tests/test_series_checks.py`. Le
-  formule e le affermazioni sul codice sono provate nella [sezione 8](#8-prove-delle-formule-e-delle-affermazioni-sul-codice).
+- **Prove.** Ogni sezione del capitolo 4 finisce con le prove delle sue affermazioni: riquadri
+  "Prova P1" ... "Prova P20" che si aprono con un clic e riportano il metodo e i risultati. I
+  rimandi tra parentesi, come ([P7](#p7)), portano al riquadro. Non si scrivono a mano: le
+  riscrive `uv run python scripts/check_time_series.py` (meno di un minuto, nessuna rete), che
+  ricalcola tutto dai dati di sviluppo e dalle previsioni salvate e rifà anche i grafici,
+  [per_titolo.csv](serie-storiche/per_titolo.csv) con i test di ogni titolo e
+  [risultati.json](serie-storiche/risultati.json) con tutti i numeri. Le statistiche scritte a
+  mano sono in `src/forest/series_checks.py`, verificate su dati simulati in
+  `tests/test_series_checks.py`; gli altri test vengono da statsmodels e arch. Le formule e le
+  affermazioni sul codice sono provate nella
+  [sezione 8](#8-prove-delle-formule-e-delle-affermazioni-sul-codice).
 
 ## 3. Teoria
 
@@ -297,7 +300,56 @@ Con molti titoli i dati sono un panel (titoli × giorni) e si aggiungono altri p
 110-121 titoli che sono sopravvissuti tutti fino al 2024. Il FTSE MIB (indice di prezzo) è sceso
 dell'1,1% l'anno nel 2007-2024; l'ETF CSMIB, che include i dividendi e i titoli usciti, ha reso il
 6,3% l'anno da marzo 2010; i nostri titoli acquistabili a pesi uguali, sullo stesso periodo e con
-i dividendi, il 7,1% ([P1](serie-storiche/prove.md#p1), [P2](serie-storiche/prove.md#p2)).
+i dividendi, il 7,1% ([P1](#p1), [P2](#p2)).
+
+<!-- prova P1 -->
+<a id="p1"></a>
+<details>
+<summary><b>Prova P1. Universo</b></summary>
+
+**Metodo.** Titoli con almeno un prezzo nell'anno; media giornaliera dei titoli acquistabili; data del primo prezzo. I test titolo per titolo usano i titoli con almeno 1.000 rendimenti (un rendimento a cavallo di un buco nei dati è scartato).
+
+| Anno | Titoli con dati | Acquistabili, media giornaliera |
+|---|---|---|
+| 2006 | 110 | 0 |
+| 2007 | 121 | 0 |
+| 2008 | 122 | 5 |
+| 2009 | 123 | 65 |
+| 2010 | 124 | 69 |
+| 2011 | 126 | 70 |
+| 2012 | 128 | 63 |
+| 2013 | 130 | 58 |
+| 2014 | 135 | 79 |
+| 2015 | 145 | 86 |
+| 2016 | 151 | 77 |
+| 2017 | 162 | 85 |
+| 2018 | 166 | 104 |
+| 2019 | 172 | 97 |
+| 2020 | 175 | 103 |
+| 2021 | 179 | 114 |
+| 2022 | 187 | 123 |
+| 2023 | 193 | 110 |
+| 2024 | 198 | 122 |
+
+- Titoli: 198; con almeno 1.000 rendimenti: 176, mediana 4.584 rendimenti.
+- Primo prezzo dopo il 30 giugno 2007: 83 titoli.
+
+</details>
+<!-- fine prova P1 -->
+
+<!-- prova P2 -->
+<a id="p2"></a>
+<details>
+<summary><b>Prova P2. Sopravvivenza</b></summary>
+
+**Metodo.** Crescita composta annua = (ultimo / primo)^(365,25 / giorni) − 1. FTSE MIB: indice di prezzo (`benchmark.parquet`). CSMIB.MI: chiusura aggiustata dell'ETF, con i dividendi reinvestiti. Pesi uguali: media dei rendimenti semplici dei titoli acquistabili di ogni giorno, composta (ribilanciata ogni giorno, senza costi), dal primo giorno dell'ETF.
+
+- FTSE MIB, prezzo, 2007-2024: -1,1% l'anno.
+- ETF CSMIB dal 2010-03-09: 6,3% l'anno.
+- Titoli acquistabili a pesi uguali, stesso periodo: 7,1% l'anno.
+
+</details>
+<!-- fine prova P2 -->
 
 ### 4.2 Prezzi: radice unitaria
 
@@ -308,7 +360,24 @@ i dividendi, il 7,1% ([P1](serie-storiche/prove.md#p1), [P2](serie-storiche/prov
 | Zivot-Andrews su FTSE MIB e indice a pesi uguali (con una rottura) | non rifiuta (p 0,58 e 0,50) |
 
 I log-prezzi sono $I(1)$, anche ammettendo una rottura: nessun trend deterministico da togliere.
-L'8% di rifiuti dell'ADF è vicino al 5% atteso per caso ([P3](serie-storiche/prove.md#p3)).
+L'8% di rifiuti dell'ADF è vicino al 5% atteso per caso ([P3](#p3)).
+
+<!-- prova P3 -->
+<a id="p3"></a>
+<details>
+<summary><b>Prova P3. Prezzi: radice unitaria</b></summary>
+
+**Metodo.** Per ogni titolo, sul log-prezzo: ADF con costante e trend e ritardi scelti con l'AIC (`statsmodels` `adfuller`); KPSS attorno al trend con ritardi automatici (`kpss`). Zivot-Andrews con una rottura in costante e trend (`arch.unitroot.ZivotAndrews`) sul log del FTSE MIB e sulla somma dei rendimenti medi dei titoli acquistabili (prima del 2009, quando quasi nessun titolo è acquistabile, di tutti i titoli).
+
+| Test | Quota dei titoli che rifiuta al 5% |
+|---|---|
+| ADF sul log-prezzo (nulla: radice unitaria) | 8,0% |
+| KPSS sul log-prezzo (nulla: stazionario attorno al trend) | 100,0% |
+
+Zivot-Andrews: FTSE MIB statistica -3,88, p 0,58; pesi uguali -4,01, p 0,50. Con 176 titoli e tutti con radice unitaria ci si aspetta il 5% di rifiuti dell'ADF, con un errore standard di 1,6% se i titoli fossero indipendenti.
+
+</details>
+<!-- fine prova P3 -->
 
 ### 4.3 Rendimenti: stazionarietà in media e in varianza
 
@@ -326,7 +395,26 @@ di memoria lunga stazionaria (Lee e Schmidt, 1996), quindi da solo non distingue
 La media, poi, è quasi invisibile: il titolo mediano ha una volatilità del 35% l'anno e un
 rendimento logaritmico medio del 2,6% l'anno. Con 5 anni di dati l'errore standard della media
 annua di un titolo è circa $35\%/\sqrt5 \approx 16\%$: la media del singolo titolo non si stima.
-Per questo servono modelli globali e confronti tra titoli, non previsioni del livello ([P4](serie-storiche/prove.md#p4)).
+Per questo servono modelli globali e confronti tra titoli, non previsioni del livello ([P4](#p4)).
+
+<!-- prova P4 -->
+<a id="p4"></a>
+<details>
+<summary><b>Prova P4. Rendimenti: stazionarietà in media e in varianza</b></summary>
+
+**Metodo.** ADF con costante (ritardi con l'AIC) sui rendimenti; KPSS attorno a una costante sui rendimenti, sui loro quadrati e su log|r| (senza i rendimenti nulli). Volatilità annua = deviazione × √252; media annua = media × 252.
+
+| Test | Quota dei titoli che rifiuta al 5% |
+|---|---|
+| ADF sui rendimenti | 100,0% |
+| KPSS sui rendimenti | 8,5% |
+| KPSS sui quadrati | 55,7% |
+| KPSS su log\|r\| | 75,0% |
+
+Titolo mediano: volatilità 35,4%, rendimento logaritmico medio 2,6% l'anno. Errore standard della media annua stimata su 5 anni: 35,4% / √5 = 15,8%.
+
+</details>
+<!-- fine prova P4 -->
 
 ### 4.4 Dipendenza lineare
 
@@ -343,7 +431,7 @@ Per questo servono modelli globali e confronti tra titoli, non previsioni del li
 Il FTSE MIB (titoli grandi) è una passeggiata aleatoria; la media a pesi uguali dei nostri titoli
 no: ha autocorrelazione positiva (0,08 e 0,07 ai primi due ritardi) perché i titoli piccoli
 seguono i grandi con un giorno di ritardo. È la firma degli scambi non sincroni di Lo e MacKinlay
-(1990), non un trend da sfruttare ([P5](serie-storiche/prove.md#p5)).
+(1990), non un trend da sfruttare ([P5](#p5)).
 
 L'autocorrelazione dipende dalla liquidità (terzili del controvalore mediano):
 
@@ -359,7 +447,50 @@ acquistabili). Sono quasi mai acquistabili, ma il 47% dei rendimenti validi del 
 giorni in cui il titolo non è acquistabile, e i modelli si addestrano su tutti. L'ipotesi che i
 titoli abbiano la stessa dinamica è rifiutata: la dispersione delle autocorrelazioni al ritardo 1
 tra titoli è molto più grande di quella dovuta al campionamento ($Q=2.722$ con 175 gradi di
-libertà, p ≈ 0) ([P6](serie-storiche/prove.md#p6)).
+libertà, p ≈ 0) ([P6](#p6)).
+
+<!-- prova P5 -->
+<a id="p5"></a>
+<details>
+<summary><b>Prova P5. Dipendenza lineare</b></summary>
+
+**Metodo.** Autocorrelazione (`statsmodels` `acf`); significativa se fuori da ±2/√n. Ljung-Box a 10 ritardi. Rapporto di varianza robusto all'eteroschedasticità di Lo e MacKinlay (`arch.unitroot.VarianceRatio`, `robust=True`) sul log-prezzo; per gli indici sul livello logaritmico. Grandi e piccoli: terzili del controvalore giornaliero mediano (chiusura × volumi); rendimento medio dei titoli acquistabili di ogni gruppo; correlazione tra quello di ieri di un gruppo e quello di oggi dell'altro.
+
+| Misura | Valore |
+|---|---|
+| Autocorrelazione al ritardo 1, mediana (10°-90° percentile) | -0,016 (-0,097 / 0,050) |
+| Titoli con autocorrelazione al ritardo 1 significativa | 36,4% negativa, 21,0% positiva |
+| Ljung-Box a 10 ritardi che rifiuta | 65,9% |
+| Rapporto di varianza a 5 giorni che rifiuta; mediana | 27,8%; 0,989 |
+| FTSE MIB: VR a 2, 5, 10, 20 giorni | 0,97 (p 0,216), 0,95 (p 0,413), 0,94 (p 0,511), 0,96 (p 0,751) |
+| Pesi uguali: VR a 2, 5, 10, 20 giorni | 1,08 (p 0,001), 1,23 (p 0,000), 1,31 (p 0,000), 1,41 (p 0,000) |
+| Pesi uguali: autocorrelazione ai ritardi 1 e 2 | 0,082, 0,073 |
+| FTSE MIB: autocorrelazione ai ritardi 1 e 2 | -0,031, 0,008 |
+| Grandi ieri, piccoli oggi | 0,101 |
+| Piccoli ieri, grandi oggi | 0,025 |
+
+</details>
+<!-- fine prova P5 -->
+
+<!-- prova P6 -->
+<a id="p6"></a>
+<details>
+<summary><b>Prova P6. Liquidità ed eterogeneità</b></summary>
+
+**Metodo.** Terzili dei titoli per controvalore giornaliero mediano; in ogni terzile la mediana di: autocorrelazione al ritardo 1, quota di giorni a rendimento zero, quota di giorni acquistabili, quota della varianza dovuta alla notte Var(notte) / Var(notte + giorno), gradi di libertà della t del GJR-GARCH. Apertura ferma: apertura uguale alla chiusura del giorno prima. Omogeneità: se tutti i titoli avessero la stessa autocorrelazione, con Var(ρ̂ᵢ) ≈ 1/nᵢ la statistica Q = Σ nᵢ (ρ̂ᵢ − ρ̄)² sarebbe un χ² con N − 1 gradi di libertà.
+
+| Terzile | Autocorr. ritardo 1 | Giorni a rendimento zero | Giorni acquistabili | Varianza dovuta alla notte | Gradi di libertà t |
+|---|---|---|---|---|---|
+| basso | -0,045 | 12,5% | 2,5% | 50% | 3,2 |
+| medio | 0,006 | 4,1% | 52,0% | 28% | 4,1 |
+| alto | 0,005 | 1,9% | 89,0% | 24% | 5,2 |
+
+- Aperture ferme: 17,5% dei giorni non acquistabili, 10,4% di quelli acquistabili.
+- Rendimenti validi 2007-2024 in giorni non acquistabili: 46,8%.
+- Omogeneità: Q = 2.721,6 con 175 gradi di libertà, p < 10⁻¹⁵.
+
+</details>
+<!-- fine prova P6 -->
 
 ### 4.5 Volatilità
 
@@ -385,7 +516,38 @@ La volatilità è la parte prevedibile: si raggruppa, ricorda per mesi (memoria 
 Sul FTSE MIB l'effetto leva è tutto: α = 0, γ = 0,15, β = 0,90; la correlazione tra il rendimento
 di oggi e la somma dei valori assoluti dei 5 giorni dopo è -0,18. Un GARCH(1,1) con t di Student
 toglie quasi tutto il raggruppamento (l'ARCH-LM sui residui rifiuta solo nel 10% dei titoli)
-([P7](serie-storiche/prove.md#p7)).
+([P7](#p7)).
+
+<!-- prova P7 -->
+<a id="p7"></a>
+<details>
+<summary><b>Prova P7. Volatilità</b></summary>
+
+**Metodo.** Autocorrelazione dei valori assoluti. ARCH-LM a 5 ritardi (`het_arch`). GJR-GARCH(1,1) con media costante e innovazioni t di Student su 100 × r (`arch_model(..., p=1, o=1, q=1, dist="t")`). Persistenza α + β + γ/2: con innovazioni simmetriche lo shock negativo capita metà delle volte. Emivita = ln 0,5 / ln(persistenza), per i titoli con persistenza minore di 1. ARCH-LM sui residui standardizzati del GARCH. d di GPH: regressione del log-periodogramma sulle prime √n frequenze. Effetto leva sul FTSE MIB: correlazione tra il rendimento di oggi e la somma dei valori assoluti dei 5 giorni dopo.
+
+| Misura | Mediana | 10° percentile | 90° percentile |
+|---|---|---|---|
+| Autocorrelazione di \|r\| al ritardo 1 | 0,225 | 0,167 | 0,349 |
+| Autocorrelazione di \|r\| al ritardo 5 | 0,135 | 0,088 | 0,193 |
+| Autocorrelazione di \|r\| al ritardo 20 | 0,070 | 0,034 | 0,125 |
+| Autocorrelazione di \|r\| al ritardo 60 | 0,046 | 0,001 | 0,086 |
+| Autocorrelazione di \|r\| al ritardo 120 | 0,028 | -0,011 | 0,062 |
+| Autocorrelazione di \|r\| al ritardo 250 | 0,002 | -0,020 | 0,030 |
+| GJR-GARCH: α | 0,10 | 0,02 | 0,24 |
+| GJR-GARCH: γ | 0,10 | 0,04 | 0,22 |
+| GJR-GARCH: β | 0,82 | 0,60 | 0,92 |
+| Persistenza α + β + γ/2 | 0,981 | 0,916 | 1,000 |
+| Gradi di libertà della t | 4,2 | 3,0 | 5,7 |
+| d di GPH su \|r\| | 0,31 | 0,17 | 0,45 |
+| d di GPH su r | -0,01 | -0,14 | 0,10 |
+
+- ARCH-LM che rifiuta: 97,7% dei titoli; sui residui del GARCH 9,7%.
+- Ljung-Box sui quadrati a 10 ritardi che rifiuta: 97,7%.
+- Emivita, quartili: 14,6, 26,5, 59,1 sedute; persistenza ≥ 0,99 per il 35,2% dei titoli, uguale a 1 (emivita infinita) per il 15,3%.
+- FTSE MIB: α = 0,000, γ = 0,155, β = 0,901, gradi di libertà 7,1; correlazione con i valori assoluti dei 5 giorni dopo -0,179.
+
+</details>
+<!-- fine prova P7 -->
 
 ### 4.6 Code
 
@@ -406,7 +568,32 @@ stime. Il GARCH spiega una parte delle code, non tutte: restano salti. Per l'obi
 dall'apertura, standardizzato come nel training (una media e una deviazione per tutti i
 campioni), l'1% dei campioni più estremi fa il 32% della somma dei quadrati e il 10% ne fa il
 70%; il 19% dei campioni cade oltre 1 deviazione, nella zona lineare della Huber con delta 1
-([P8](serie-storiche/prove.md#p8)).
+([P8](#p8)).
+
+<!-- prova P8 -->
+<a id="p8"></a>
+<details>
+<summary><b>Prova P8. Code</b></summary>
+
+**Metodo.** Curtosi in eccesso dei rendimenti giornalieri e delle somme di 5, 10, 20 giorni non sovrapposte. Indice di Hill sul 5% più grande dei valori positivi di −r (coda sinistra) e di r (coda destra), almeno 10 osservazioni. Jarque-Bera. Le stesse misure sui residui standardizzati del GJR-GARCH. Obiettivo a 5 giorni dall'apertura: tutti i campioni con un prezzo, standardizzati con una sola media e una sola deviazione come nel training; quota con |z| > 1 e quota della somma dei z² portata dall'1% e dal 10% dei z² più grandi.
+
+| Misura | Mediana | 10° percentile | 90° percentile |
+|---|---|---|---|
+| Curtosi in eccesso, 1 giorno | 8,1 | 3,8 | 24,0 |
+| Curtosi in eccesso, 5 giorni | 5,1 | 2,6 | 20,9 |
+| Curtosi in eccesso, 10 giorni | 5,2 | 2,0 | 15,9 |
+| Curtosi in eccesso, 20 giorni | 3,0 | 0,6 | 13,8 |
+| Indice di Hill, coda sinistra | 3,18 | 2,53 | 3,81 |
+| Indice di Hill, coda destra | 3,10 | 2,33 | 3,69 |
+| Curtosi in eccesso dei residui GARCH | 5,9 | 2,2 | 24,9 |
+| Indice di Hill dei residui GARCH, coda sinistra | 3,59 | 3,02 | 4,18 |
+
+- Indice sinistro sotto 4: 94,9% dei titoli; sotto 3: 37,5%.
+- Jarque-Bera che rifiuta: 100,0%. Curtosi massima: 637.
+- Obiettivo a 5 giorni: curtosi in eccesso 44,4; |z| > 1 nel 19,2% dei campioni; l'1% dei z² più grandi fa il 32% della somma, il 10% il 70%.
+
+</details>
+<!-- fine prova P8 -->
 
 ### 4.7 Varianza: rotture o memoria lunga?
 
@@ -427,7 +614,45 @@ duri mesi.
 
 Con un tasso di cambio di 1/250 il BOCPD dell'incremento 10 si aspetta in media un cambio di
 regime all'anno, circa 18 in 18 anni, su una serie in cui il test robusto ne trova da uno a sei,
-a seconda della soglia ([P9](serie-storiche/prove.md#p9)).
+a seconda della soglia ([P9](#p9)).
+
+<!-- prova P9 -->
+<a id="p9"></a>
+<details>
+<summary><b>Prova P9. Varianza: rotture o memoria lunga?</b></summary>
+
+**Metodo.** Test κ₂ di Sansó, Aragó e Carrion sui rendimenti logaritmici giornalieri meno la loro media, con segmentazione binaria (segmenti di almeno 60 sedute, valore critico al 5% 1,405; poi con il valore asintotico 1,358, il 95° percentile del massimo in valore assoluto di un ponte browniano), e volatilità di ogni segmento. Volatilità annua mediana tra i titoli, anno per anno. Cambi attesi dal BOCPD: con un tasso di cambio costante di 1/250 a seduta, sedute / 250.
+
+- FTSE MIB, soglia 1,405: dal 2006-12-04 al 2016-07-12, volatilità 28,1%; dal 2016-07-13 al 2024-12-18, volatilità 20,4%.
+- FTSE MIB, soglia 1,358: dal 2006-12-04 al 2007-07-19, volatilità 12,1%; dal 2007-07-20 al 2008-01-14, volatilità 17,7%; dal 2008-01-15 al 2008-09-03, volatilità 22,6%; dal 2008-09-04 al 2008-12-08, volatilità 62,8%; dal 2008-12-09 al 2009-05-13, volatilità 39,6%; dal 2009-05-14 al 2016-07-12, volatilità 27,1%; dal 2016-07-13 al 2024-12-18, volatilità 20,4%.
+- Pesi uguali, soglia 1,405: dal 2006-12-04 al 2024-12-18, volatilità 20,3%.
+- Pesi uguali, soglia 1,358: dal 2006-12-04 al 2016-07-12, volatilità 22,3%; dal 2016-07-13 al 2024-12-18, volatilità 17,8%.
+- BOCPD: 4.585 sedute / 250 = 18,3 cambi attesi.
+
+| Anno | Volatilità mediana dei titoli |
+|---|---|
+| 2006 | 0,19 |
+| 2007 | 0,29 |
+| 2008 | 0,48 |
+| 2009 | 0,43 |
+| 2010 | 0,33 |
+| 2011 | 0,40 |
+| 2012 | 0,38 |
+| 2013 | 0,31 |
+| 2014 | 0,33 |
+| 2015 | 0,31 |
+| 2016 | 0,36 |
+| 2017 | 0,27 |
+| 2018 | 0,31 |
+| 2019 | 0,27 |
+| 2020 | 0,45 |
+| 2021 | 0,30 |
+| 2022 | 0,38 |
+| 2023 | 0,27 |
+| 2024 | 0,28 |
+
+</details>
+<!-- fine prova P9 -->
 
 ### 4.8 Memoria e differenze frazionarie
 
@@ -435,7 +660,30 @@ Il $d$ minimo che rende stazionario il log-prezzo per l'ADF (FFD, soglia dei pes
 0,15 per il titolo mediano (da 0 a 0,35), e la serie così ottenuta ha correlazione 0,97 con il
 log-prezzo. I rendimenti ($d=1$) buttano quasi tutta questa memoria. Per una classifica tra titoli
 la memoria lunga del prezzo arriva comunque nelle feature di tipo momentum; ma la finestra
-dell'LSTM (120 sedute) non copre i 12 mesi del momentum classico ([P10](serie-storiche/prove.md#p10)).
+dell'LSTM (120 sedute) non copre i 12 mesi del momentum classico ([P10](#p10)).
+
+<!-- prova P10 -->
+<a id="p10"></a>
+<details>
+<summary><b>Prova P10. Memoria e differenze frazionarie</b></summary>
+
+**Metodo.** Per ogni titolo, per d = 0; 0,05; ...; 1: pesi di (1 − L)^d tagliati sotto 10⁻⁴ (al massimo 3.000), serie differenziata a finestra fissa, ADF con costante e un ritardo; il d più piccolo con p < 0,05 (serie di almeno 500 valori), e la correlazione della serie così ottenuta con il log-prezzo.
+
+| d minimo | Titoli |
+|---|---|
+| 0,00 | 8 |
+| 0,05 | 21 |
+| 0,10 | 29 |
+| 0,15 | 40 |
+| 0,20 | 39 |
+| 0,25 | 25 |
+| 0,30 | 10 |
+| 0,35 | 4 |
+
+Mediana di d 0,15; correlazione con il log-prezzo: mediana 0,974, 10°-90° percentile 0,939 / 0,996.
+
+</details>
+<!-- fine prova P10 -->
 
 ### 4.9 Notte e giorno
 
@@ -452,7 +700,7 @@ Tutto il rendimento medio arriva di notte, tra la chiusura e l'apertura del gior
 giorno si perde. È un fatto documentato su molti mercati (Cliff, Cooper e Gulen, 2008; Lou, Polk e
 Skouras, 2019; Boyarchenko, Larsen e Whelan, 2023), ma qui è grande: va verificato con i prezzi
 d'asta ufficiali di Borsa Italiana per i titoli meno liquidi, dove le aperture Yahoo sono spesso
-uguali alla chiusura precedente. Sull'ETF, molto liquido, c'è comunque ([P11](serie-storiche/prove.md#p11)).
+uguali alla chiusura precedente. Sull'ETF, molto liquido, c'è comunque ([P11](#p11)).
 
 Conseguenze per l'obiettivo dell'incremento 36. A 5 giorni il rendimento medio dalla chiusura è
 +0,044%, quello dall'apertura -0,081%: comprando all'apertura si perde la prima notte (+0,125% in
@@ -468,7 +716,57 @@ media). Il backtest poi vende all'apertura dopo la fine dell'obiettivo, e incass
 L'inversione del movimento di giorno si consuma nella notte successiva (correlazione tra giorno di
 oggi e notte di domani -0,07 nel titolo mediano): per questo dall'apertura sparisce. Il salto
 all'apertura di oggi invece continua a invertirsi nei giorni dopo, ed è uno dei segnali più
-stabili che abbiamo; l'LSTM e il GRU non lo vedono, perché leggono solo le chiusure ([P11](serie-storiche/prove.md#p11), [P12](serie-storiche/prove.md#p12)).
+stabili che abbiamo; l'LSTM e il GRU non lo vedono, perché leggono solo le chiusure ([P11](#p11), [P12](#p12)).
+
+<!-- prova P11 -->
+<a id="p11"></a>
+<details>
+<summary><b>Prova P11. Notte e giorno</b></summary>
+
+**Metodo.** Notte = log(apertura aggiustata / chiusura aggiustata del giorno prima), con apertura aggiustata = apertura × chiusura aggiustata / chiusura; giorno = log(chiusura / apertura). Medie su tutte le coppie titolo-giorno acquistabili. ETF e FTSE MIB: media × 252, sui giorni con entrambe le parti. Obiettivo a 5 giorni: dall'apertura log(chiusura agg. tra 5 sedute / apertura agg. di domani), come `future_price` con `from_open`; dalla chiusura log(chiusura agg. tra 5 / di oggi); prima notte = notte di domani; notte dopo l'obiettivo = notte tra 6 sedute (quella che il backtest incassa vendendo all'apertura).
+
+| Anno | Notte | Giorno |
+|---|---|---|
+| 2009 | 0,263% | -0,149% |
+| 2010 | 0,097% | -0,110% |
+| 2011 | 0,060% | -0,222% |
+| 2012 | 0,144% | -0,115% |
+| 2013 | 0,105% | 0,018% |
+| 2014 | 0,094% | -0,122% |
+| 2015 | 0,094% | -0,029% |
+| 2016 | 0,097% | -0,141% |
+| 2017 | 0,102% | -0,030% |
+| 2018 | 0,116% | -0,206% |
+| 2019 | 0,142% | -0,046% |
+| 2020 | 0,202% | -0,239% |
+| 2021 | 0,150% | -0,045% |
+| 2022 | 0,083% | -0,174% |
+| 2023 | 0,145% | -0,102% |
+| 2024 | 0,114% | -0,112% |
+
+- 2009-2024: notte 0,125%, giorno -0,117% a seduta; notti positive in 16 anni su 16, giorni negativi in 15.
+- ETF CSMIB: notte 17,0%, giorno -11,4% l'anno. FTSE MIB: notte 12,2%, giorno -13,0%.
+- Obiettivo a 5 giorni, acquistabili: dall'apertura -0,081%, dalla chiusura 0,044%, prima notte 0,125%, notte dopo l'obiettivo 0,125%.
+- Correlazione tra il giorno di oggi e la notte di domani, titolo mediano: -0,069.
+
+</details>
+<!-- fine prova P11 -->
+
+<!-- prova P12 -->
+<a id="p12"></a>
+<details>
+<summary><b>Prova P12. Segnali dalla chiusura e dall'apertura</b></summary>
+
+**Metodo.** IC giornaliero (correlazione di rango tra i titoli acquistabili, almeno 5) dal 2009, con l'obiettivo a 5 giorni dalla chiusura e dall'apertura; t di Newey-West con 10 ritardi. Segnali come in [P19](#p19).
+
+| Segnale | IC dalla chiusura | IC dall'apertura | t dall'apertura | Anni positivi dall'apertura |
+|---|---|---|---|---|
+| Inversione del giorno | 0,027 | 0,010 | 3,9 | 14/16 |
+| Inversione della parte di giorno | 0,025 | 0,002 | 1,0 | 8/16 |
+| Inversione della notte di oggi | 0,003 | 0,016 | 7,1 | 15/16 |
+
+</details>
+<!-- fine prova P12 -->
 
 ### 4.10 Parte trasversale
 
@@ -484,35 +782,151 @@ stabili che abbiamo; l'LSTM e il GRU non lo vedono, perché leggono solo le chiu
 | 2024 | 110 | 0,20 | 22% | 3 | 4,9 |
 
 (Titoli acquistabili con dati in almeno il 97% dei giorni dell'anno; scommesse indipendenti =
-$N/(1+(N-1)\bar\rho)$; tutti gli anni dal 2009 in ([P13](serie-storiche/prove.md#p13)).)
+$N/(1+(N-1)\bar\rho)$; tutti gli anni dal 2009 in [P13](#p13).)
 
 - **Dipendenza fortissima.** Test CD di Pesaran: 1.196 (correlazione media 0,17 su 17.531 coppie;
   sotto l'ipotesi di indipendenza sarebbe una normale standard). L'R² mediano di un titolo sulla
-  media del giorno è 0,18 su base giornaliera e 0,24 su base settimanale ([P14](serie-storiche/prove.md#p14)).
+  media del giorno è 0,18 su base giornaliera e 0,24 su base settimanale ([P14](#p14)).
 - **Correlazioni che cambiano.** La correlazione media su 63 sedute va da 0,10 (marzo 2024) a 0,57
   (aprile 2020), mediana 0,28, con picchi nelle crisi del 2010-2011, 2015-2016, 2020 e 2022. Nei
   giorni in cui la media dei titoli scende di più di una deviazione è 0,30, nei giorni normali
   0,15, nei giorni in cui sale di più di una deviazione 0,14 (le correlazioni condizionate sono
-  gonfiate dalla volatilità, ma l'asimmetria tra ribassi e rialzi resta) ([P14](serie-storiche/prove.md#p14)).
+  gonfiate dalla volatilità, ma l'asimmetria tra ribassi e rialzi resta) ([P14](#p14)).
 - **Il fattore di mercato nell'obiettivo.** La varianza dell'obiettivo dei titoli acquistabili si
   divide tra la media del giorno (comune a tutti, irrilevante per la classifica) e lo scarto dalla
   media: la media del giorno pesa il 28% dei rendimenti giornalieri, il 31% dell'obiettivo a 5
   giorni dall'apertura e il 34% di quello a 10. Anno per anno, a 5 giorni, va dal 10% (2024) al
-  47% (2020): nelle crisi pesa di più ([P15](serie-storiche/prove.md#p15)).
+  47% (2020): nelle crisi pesa di più ([P15](#p15)).
 - **Tolta la media del giorno**, la stessa matrice ha correlazione media circa zero (-1/(N-1) per
   costruzione), primo autovalore al 7-16%, 3-7 autovalori oltre la banda di rumore (i settori). La
   formula delle scommesse indipendenti lì non vale (sezione 8); il numero effettivo di dimensioni
   $N^2/\sum\lambda^2$ passa da 4-17 a 23-50, contro 44-76 di altrettante serie indipendenti con gli
-  stessi giorni: decine di direzioni indipendenti invece di poche unità ([P13](serie-storiche/prove.md#p13)).
+  stessi giorni: decine di direzioni indipendenti invece di poche unità ([P13](#p13)).
 - **Dispersione.** La deviazione trasversale dell'obiettivo a 5 giorni va da 3,4% (2010) a 5,2%
-  (2009); nello stesso periodo la volatilità mediana dei titoli va da 27% a 45% l'anno ([P9](serie-storiche/prove.md#p9), [P16](serie-storiche/prove.md#p16)).
+  (2009); nello stesso periodo la volatilità mediana dei titoli va da 27% a 45% l'anno ([P9](#p9), [P16](#p16)).
+
+<!-- prova P13 -->
+<a id="p13"></a>
+<details>
+<summary><b>Prova P13. Struttura trasversale anno per anno</b></summary>
+
+**Metodo.** Per ogni anno, i titoli acquistabili con un rendimento in almeno il 97% dei giorni (i mancanti a zero). Matrice di correlazione: correlazione media fuori dalla diagonale ρ̄; quota del primo autovalore λ₁/N; autovalori oltre il bordo di Marchenko-Pastur (1 + √(N/T))²; scommesse indipendenti N / (1 + (N − 1) ρ̄); dimensioni effettive N² / Σλ². Poi la stessa matrice dopo aver tolto a ogni rendimento la media del giorno: lì ρ̄ è circa −1/(N − 1) per costruzione e la formula delle scommesse non vale, quindi si confrontano le dimensioni effettive con quelle di N serie indipendenti, circa N / (1 + N/T).
+
+| Anno | N | T | ρ̄ | λ₁/N | Oltre MP | Scommesse | Dimensioni | ρ̄ senza media | λ₁/N senza media | Oltre MP senza media | Dimensioni senza media | Dimensioni del rumore |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2009 | 57 | 254 | 0,31 | 35% | 2 | 3,1 | 7,5 | -0,013 | 11% | 3 | 30,6 | 46,6 |
+| 2010 | 62 | 256 | 0,41 | 44% | 1 | 2,4 | 4,9 | -0,015 | 12% | 3 | 29,7 | 49,9 |
+| 2011 | 62 | 256 | 0,45 | 47% | 2 | 2,2 | 4,4 | -0,013 | 12% | 4 | 26,8 | 49,9 |
+| 2012 | 56 | 253 | 0,35 | 39% | 2 | 2,7 | 6,1 | -0,012 | 15% | 3 | 23,1 | 45,9 |
+| 2013 | 53 | 252 | 0,25 | 29% | 2 | 3,8 | 10,1 | -0,015 | 13% | 3 | 27,6 | 43,8 |
+| 2014 | 66 | 252 | 0,30 | 33% | 2 | 3,2 | 8,2 | -0,012 | 10% | 3 | 34,6 | 52,3 |
+| 2015 | 77 | 255 | 0,36 | 38% | 1 | 2,7 | 6,4 | -0,010 | 9% | 4 | 39,4 | 59,1 |
+| 2016 | 69 | 256 | 0,38 | 40% | 2 | 2,6 | 5,8 | -0,008 | 16% | 3 | 23,7 | 54,4 |
+| 2017 | 73 | 254 | 0,19 | 22% | 3 | 5,0 | 16,6 | -0,010 | 8% | 4 | 40,9 | 56,7 |
+| 2018 | 94 | 252 | 0,26 | 29% | 3 | 3,7 | 10,9 | -0,007 | 7% | 4 | 47,3 | 68,5 |
+| 2019 | 91 | 252 | 0,20 | 23% | 3 | 4,8 | 15,4 | -0,007 | 10% | 4 | 39,1 | 66,9 |
+| 2020 | 95 | 255 | 0,44 | 46% | 3 | 2,3 | 4,6 | -0,010 | 10% | 7 | 36,2 | 69,2 |
+| 2021 | 101 | 256 | 0,24 | 27% | 3 | 4,0 | 12,2 | -0,007 | 8% | 4 | 45,3 | 72,4 |
+| 2022 | 109 | 256 | 0,37 | 40% | 3 | 2,7 | 6,0 | -0,006 | 10% | 5 | 37,7 | 76,4 |
+| 2023 | 100 | 254 | 0,25 | 28% | 3 | 3,8 | 11,5 | -0,007 | 8% | 5 | 42,5 | 71,8 |
+| 2024 | 110 | 248 | 0,20 | 22% | 3 | 4,9 | 17,1 | -0,004 | 7% | 5 | 49,9 | 76,2 |
+
+</details>
+<!-- fine prova P13 -->
+
+<!-- prova P14 -->
+<a id="p14"></a>
+<details>
+<summary><b>Prova P14. Dipendenza tra titoli e correlazioni che cambiano</b></summary>
+
+**Metodo.** CD di Pesaran = √(2 / (N(N − 1))) Σᵢ<ⱼ √Tᵢⱼ ρᵢⱼ sulle coppie con almeno 500 giorni in comune dal 2007 (correlazioni con media e deviazione di tutto il campione di ogni titolo); sotto l'indipendenza è una normale standard. R²: per i titoli con più di 500 giorni, quadrato della correlazione con la media di tutti i titoli, giornaliera e sulle somme settimanali. Correlazione mobile: finestre di 63 sedute ogni 21, titoli acquistabili senza buchi nella finestra, almeno 20. Correlazioni condizionate: giorni dal 2009 divisi per lo z della media dei titoli acquistabili (< −1, tra −1 e 1, > 1); correlazioni tra i titoli presenti in più del 95% di quei giorni.
+
+- CD = 1.196; correlazione media 0,174 su 17.531 coppie.
+- R² mediano: 0,18 giornaliero, 0,24 settimanale.
+- Correlazione mobile: minimo 0,102 (2024-03-21), massimo 0,571 (2020-04-09), mediana 0,280; grafico [correlazione.png](serie-storiche/correlazione.png).
+- Condizionate: giorni di ribasso 0,298, normali 0,146, di rialzo 0,136.
+
+</details>
+<!-- fine prova P14 -->
+
+<!-- prova P15 -->
+<a id="p15"></a>
+<details>
+<summary><b>Prova P15. Il fattore di mercato nell'obiettivo</b></summary>
+
+**Metodo.** Sulle coppie titolo-giorno acquistabili con un valore, la somma dei quadrati attorno alla media generale si divide esattamente in una parte tra i giorni, Σₜ nₜ (ȳₜ − ȳ)², e una dentro il giorno, Σ (yᵢₜ − ȳₜ)²; la quota è la prima sul totale. La prima è uguale per tutti i titoli di un giorno e non cambia la classifica.
+
+Rendimenti giornalieri 28%, obiettivo a 5 giorni dall'apertura 31%, a 10 giorni 34%.
+
+| Anno | Quota del mercato, 5 giorni |
+|---|---|
+| 2009 | 35% |
+| 2010 | 39% |
+| 2011 | 40% |
+| 2012 | 31% |
+| 2013 | 24% |
+| 2014 | 36% |
+| 2015 | 35% |
+| 2016 | 39% |
+| 2017 | 19% |
+| 2018 | 26% |
+| 2019 | 18% |
+| 2020 | 47% |
+| 2021 | 21% |
+| 2022 | 31% |
+| 2023 | 21% |
+| 2024 | 10% |
+
+</details>
+<!-- fine prova P15 -->
+
+<!-- prova P16 -->
+<a id="p16"></a>
+<details>
+<summary><b>Prova P16. Dispersione dell'obiettivo</b></summary>
+
+**Metodo.** Deviazione standard dell'obiettivo a 5 giorni dall'apertura tra i titoli acquistabili di ogni giorno, media dell'anno.
+
+| Anno | Dispersione |
+|---|---|
+| 2009 | 5,2% |
+| 2010 | 3,4% |
+| 2011 | 4,6% |
+| 2012 | 5,0% |
+| 2013 | 4,1% |
+| 2014 | 3,9% |
+| 2015 | 3,7% |
+| 2016 | 4,7% |
+| 2017 | 3,6% |
+| 2018 | 4,2% |
+| 2019 | 3,8% |
+| 2020 | 4,9% |
+| 2021 | 3,8% |
+| 2022 | 4,5% |
+| 2023 | 3,6% |
+| 2024 | 4,5% |
+
+</details>
+<!-- fine prova P16 -->
 
 ### 4.11 Scala ed eterogeneità tra titoli
 
 La volatilità annua dei titoli va da 26% (10° percentile) a 52% (90°). Con una sola media e una
 sola deviazione per tutti i campioni, come nella standardizzazione globale dell'LSTM, il 10% dei
 titoli più volatili fornisce il 10,5% dei campioni ma il 27% della somma dei quadrati
-dell'obiettivo: la perdita è guidata dai titoli e dai periodi più agitati ([P17](serie-storiche/prove.md#p17)).
+dell'obiettivo: la perdita è guidata dai titoli e dai periodi più agitati ([P17](#p17)).
+
+<!-- prova P17 -->
+<a id="p17"></a>
+<details>
+<summary><b>Prova P17. Scala tra titoli</b></summary>
+
+**Metodo.** Volatilità giornaliera × √252 di ogni titolo su tutta la sua storia (tutti i titoli); 10% dei titoli più volatili; quota dei campioni dell'obiettivo a 5 giorni (tutti i titoli con un prezzo) e della somma dei quadrati attorno alla media generale.
+
+10° percentile 26%, 90° 52%; il 10% più volatile ha il 10,5% dei campioni e il 26,7% della somma dei quadrati.
+
+</details>
+<!-- fine prova P17 -->
 
 ### 4.12 Ergodicità e perdita da volatilità
 
@@ -537,14 +951,37 @@ quintile quasi raddoppia (da 0,25 a 0,43 punti): circa il 40% è perdita da vola
 confronta ranghi, non distingue i due casi (il rango di un rendimento semplice è quello del suo
 logaritmo) e premia chi indovina la mediana; un portafoglio a pesi uguali incassa invece la media
 semplice dei titoli. Un modello addestrato sul rendimento logaritmico impara a preferire i titoli
-calmi anche quando il loro rendimento atteso semplice non è più alto ([P18](serie-storiche/prove.md#p18)).
+calmi anche quando il loro rendimento atteso semplice non è più alto ([P18](#p18)).
+
+<!-- prova P18 -->
+<a id="p18"></a>
+<details>
+<summary><b>Prova P18. Ergodicità e perdita da volatilità</b></summary>
+
+**Metodo.** Per ogni titolo: media semplice annua = media di (eʳ − 1) × 252; crescita logaritmica = media di r × 252. Quintili: ogni giorno i titoli acquistabili ordinati per deviazione degli ultimi 20 rendimenti; per quintile la volatilità media, la media del rendimento semplice a 5 giorni dall'apertura (e^y − 1), la media del logaritmico y e la mediana.
+
+- Titolo mediano: media semplice 8,3%, crescita 2,6% l'anno.
+- Media semplice positiva e crescita negativa: 18% dei titoli; crescita negativa: 40%.
+
+| Quintile | Volatilità annua | Media semplice | Media logaritmica | Mediana |
+|---|---|---|---|---|
+| 1 | 19% | 0,16% | 0,09% | 0,15% |
+| 2 | 25% | 0,12% | 0,02% | 0,07% |
+| 3 | 30% | 0,08% | -0,04% | 0,00% |
+| 4 | 36% | 0,03% | -0,12% | -0,11% |
+| 5 | 53% | -0,10% | -0,34% | -0,35% |
+
+Distanza tra il primo e l'ultimo quintile: 0,25 punti in media semplice, 0,43 in media logaritmica; la differenza è il 41% della distanza logaritmica.
+
+</details>
+<!-- fine prova P18 -->
 
 ### 4.13 Relazioni predittive che cambiano
 
 ![IC annuale con l'obiettivo dall'apertura a 5 giorni](serie-storiche/ic_annuale.png)
 
 IC con l'obiettivo a 5 giorni dall'apertura, titoli acquistabili, 2009-2024 (prima quasi nessun
-titolo è acquistabile: servono due anni di storia), errori di Newey-West con 10 ritardi ([P19](serie-storiche/prove.md#p19)):
+titolo è acquistabile: servono due anni di storia), errori di Newey-West con 10 ritardi ([P19](#p19)):
 
 | Segnale (nessuna rete) | IC medio | t | Anni positivi | Autocorrelazione dell'IC giornaliero | Correlazione dell'IC tra anni consecutivi |
 |------------------------|---------:|--:|--------------:|-------------------------------------:|------------------------------------------:|
@@ -564,6 +1001,55 @@ l'anno del crollo del momentum descritto da Daniel e Moskowitz (2016), ma resta 
 Expanding batte rolling per l'LSTM (0,062 contro 0,057): con rotture piccole rispetto al rumore la
 finestra lunga vince, come prevede Pesaran e Timmermann.
 
+<!-- prova P19 -->
+<a id="p19"></a>
+<details>
+<summary><b>Prova P19. Segnali semplici e relazioni che cambiano</b></summary>
+
+**Metodo.** Segnali calcolati con i soli prezzi fino a oggi. IC giornaliero come in [P12](#p12), dal 2009: prima quasi nessun titolo è acquistabile (servono due anni di storia; nel 2008 in media 5,2 titoli al giorno). t di Newey-West con 10 ritardi; autocorrelazione dell'IC giornaliero al ritardo 1; correlazione tra gli IC di anni consecutivi (15 coppie: è significativa al 5% sopra r = t/√(t² + 13) con t = 2,16, cioè 0,51).
+
+- `lowvol20`: Bassa volatilità: meno la deviazione degli ultimi 20 rendimenti
+- `mom_12_1`: Momentum 12-1 mesi: log(chiusura di 21 sedute fa / di 252 sedute fa)
+- `rev_night`: Inversione della notte di oggi: meno log(apertura / chiusura di ieri)
+- `rev5`: Inversione a 5 giorni: meno il rendimento delle ultime 5 sedute
+- `rev1`: Inversione del giorno: meno il rendimento di oggi
+- `rev20`: Inversione a 20 giorni: meno il rendimento delle ultime 20 sedute
+- `rev_day`: Inversione della parte di giorno: meno log(chiusura / apertura) di oggi
+
+| Segnale | IC medio | Giorni | t ingenuo | t di Newey-West | Anni positivi | Autocorr. IC | Corr. tra anni |
+|---|---|---|---|---|---|---|---|
+| lowvol20 | 0,0469 | 4.056 | 14,2 | 7,2 | 16/16 | 0,77 | -0,16 |
+| mom_12_1 | 0,0463 | 4.056 | 14,2 | 6,7 | 16/16 | 0,81 | -0,36 |
+| rev_night | 0,0160 | 4.056 | 7,5 | 7,1 | 15/16 | 0,02 | -0,17 |
+| rev5 | 0,0141 | 4.056 | 5,4 | 3,1 | 12/16 | 0,62 | -0,08 |
+| rev1 | 0,0103 | 4.055 | 4,2 | 3,9 | 14/16 | 0,07 | 0,34 |
+| rev20 | 0,0018 | 4.056 | 0,6 | 0,3 | 10/16 | 0,73 | 0,14 |
+| rev_day | 0,0024 | 4.055 | 1,0 | 1,0 | 8/16 | 0,07 | 0,42 |
+
+| Anno | lowvol20 | mom_12_1 | rev_night | rev5 | rev1 | rev20 | rev_day |
+|---|---|---|---|---|---|---|---|
+| 2009 | 0,022 | 0,010 | 0,012 | 0,025 | 0,002 | 0,010 | -0,005 |
+| 2010 | 0,028 | 0,076 | -0,005 | 0,004 | 0,000 | -0,017 | -0,002 |
+| 2011 | 0,081 | 0,029 | 0,027 | 0,022 | 0,009 | -0,019 | -0,005 |
+| 2012 | 0,018 | 0,039 | 0,011 | 0,006 | 0,010 | 0,001 | 0,005 |
+| 2013 | 0,019 | 0,068 | 0,006 | 0,012 | 0,012 | -0,011 | 0,012 |
+| 2014 | 0,068 | 0,021 | 0,019 | 0,039 | 0,027 | 0,019 | 0,017 |
+| 2015 | 0,060 | 0,071 | 0,026 | 0,035 | 0,030 | 0,003 | 0,016 |
+| 2016 | 0,037 | 0,018 | 0,012 | -0,010 | 0,005 | 0,025 | -0,002 |
+| 2017 | 0,038 | 0,056 | 0,022 | 0,020 | 0,024 | 0,005 | 0,009 |
+| 2018 | 0,057 | 0,030 | 0,010 | 0,022 | 0,014 | 0,005 | 0,012 |
+| 2019 | 0,050 | 0,056 | 0,021 | 0,018 | 0,006 | 0,042 | -0,005 |
+| 2020 | 0,054 | 0,075 | 0,026 | -0,004 | 0,007 | -0,006 | -0,000 |
+| 2021 | 0,041 | 0,021 | 0,025 | 0,038 | 0,012 | 0,028 | 0,004 |
+| 2022 | 0,060 | 0,013 | 0,007 | 0,017 | 0,013 | 0,023 | 0,008 |
+| 2023 | 0,048 | 0,062 | 0,015 | -0,011 | -0,004 | -0,049 | -0,011 |
+| 2024 | 0,071 | 0,099 | 0,024 | -0,007 | -0,002 | -0,033 | -0,013 |
+
+Grafico: [ic_annuale.png](serie-storiche/ic_annuale.png).
+
+</details>
+<!-- fine prova P19 -->
+
 ### 4.14 Cosa ha imparato l'LSTM
 
 | LSTM, 5 giorni dall'apertura, 2012-2024 | Expanding | Rolling |
@@ -578,7 +1064,7 @@ finestra lunga vince, come prevede Pesaran e Timmermann.
 | Correlazione di rango della previsione con se stessa dopo 5 sedute | 0,63 | |
 
 Per confronto, sugli stessi anni: momentum 0,048, bassa volatilità 0,048. La correlazione di rango
-dopo 5 sedute è 0,97 per il momentum e 0,87 per la bassa volatilità ([P20](serie-storiche/prove.md#p20)).
+dopo 5 sedute è 0,97 per il momentum e 0,87 per la bassa volatilità ([P20](#p20)).
 
 - L'IC dell'LSTM è reale: anche con l'errore corretto per la sovrapposizione il t è 9, e
   l'obiettivo sovrapposto dimezza il t ingenuo.
@@ -593,6 +1079,52 @@ dopo 5 sedute è 0,97 per il momentum e 0,87 per la bassa volatilità ([P20](ser
   segnale/rumore è quello di un IC di 0,06: un R² trasversale dell'ordine di 0,4% (sezione 8).
 - L'errore standard dell'IC medio di 3 anni (come nel tuning e nelle ablazioni) è circa 0,014;
   la deviazione dell'IC annuale è 0,021.
+
+<!-- prova P20 -->
+<a id="p20"></a>
+<details>
+<summary><b>Prova P20. Cosa ha imparato l'LSTM</b></summary>
+
+**Metodo.** Previsione salvata (un prezzo) → rendimento previsto previsione / chiusura agg. − 1; realizzato `future_price(panel, 5, "from_open")` / chiusura agg. − 1; titoli acquistabili con previsione; IC giornaliero come in [P12](#p12). Expanding: i fold che partono dal primo giorno di training; rolling: gli altri più il primo anno, che è in comune. Correlazione di rango con un segnale: correlazione di rango tra previsione e segnale, media dei giorni. IC senza i segnali: ogni giorno (almeno 20 titoli) regressione dei ranghi della previsione sui ranghi dei 5 segnali con una costante, e IC dei residui. Persistenza: correlazione di rango tra il segnale di oggi e quello di 5 sedute prima. Primi 10 cambiati: ogni 5 sedute i 10 titoli con il segnale più alto, quota che non c'era al ribilanciamento prima. Errore standard dell'IC = IC / t di Newey-West; su 3 anni = quello × √(giorni / (3 × 252)). Training: dai file json dei fold, epoca migliore e guadagno della perdita di validazione migliore sulla prima epoca.
+
+| LSTM, 5 giorni dall'apertura | Expanding | Rolling |
+|---|---|---|
+| IC medio | 0,0615 | 0,0566 |
+| Giorni | 3.290 | 3.290 |
+| t ingenuo | 18,2 | 17,7 |
+| t di Newey-West (10 ritardi) | 9,0 | 8,9 |
+| Autocorrelazione dell'IC, ritardo 1 | 0,76 | 0,75 |
+| Anni positivi | 13/13 | 13/13 |
+| Correlazione di rango con `lowvol20` | 0,34 | 0,31 |
+| Correlazione di rango con `mom_12_1` | 0,37 | 0,32 |
+| Correlazione di rango con `rev_night` | 0,07 | 0,08 |
+| Correlazione di rango con `rev5` | 0,19 | 0,27 |
+| Correlazione di rango con `rev1` | 0,12 | 0,20 |
+| Correlazione di rango con `rev20` | -0,03 | 0,03 |
+| Correlazione di rango con `rev_day` | 0,09 | 0,16 |
+| IC senza i 5 segnali (rev1, rev5, rev20, lowvol20, mom_12_1) | 0,0302 (t 6,6) | 0,0278 (t 6,6) |
+| IC 2012 | 0,037 | 0,037 |
+| IC 2013 | 0,053 | 0,056 |
+| IC 2014 | 0,039 | 0,055 |
+| IC 2015 | 0,074 | 0,092 |
+| IC 2016 | 0,042 | 0,041 |
+| IC 2017 | 0,063 | 0,061 |
+| IC 2018 | 0,076 | 0,068 |
+| IC 2019 | 0,056 | 0,046 |
+| IC 2020 | 0,088 | 0,067 |
+| IC 2021 | 0,074 | 0,063 |
+| IC 2022 | 0,028 | 0,015 |
+| IC 2023 | 0,075 | 0,065 |
+| IC 2024 | 0,097 | 0,073 |
+
+- Stessi giorni dell'expanding: bassa volatilità 0,0476, momentum 12-1 0,0482.
+- Persistenza a 5 sedute: LSTM 0,63, momentum 12-1 0,97, bassa volatilità 0,87, inversione a 5 giorni -0,02.
+- Primi 10 cambiati a ogni ribilanciamento di 5 sedute: LSTM 53%, momentum a 12 mesi dei backtest 13%, momentum 12-1 13%, bassa volatilità 32%; con 252/5 ribilanciamenti l'anno sono 27 e 6 portafogli interi cambiati l'anno.
+- Errore standard dell'IC expanding: 0,0068 su 3.290 giorni; su 3 anni 0,0143; deviazione dell'IC annuale 0,0211.
+- Training: 25 fold; epoca migliore 1 o 2 in 17; guadagno mediano sulla prima epoca 0,29%.
+
+</details>
+<!-- fine prova P20 -->
 
 ## 5. Confronto con la pipeline
 
@@ -628,7 +1160,7 @@ decisioni già confermate. Nessuna richiede reti addestrate nel cloud.
 
 **Cosa manca.** `forecast_metrics` riporta l'IC medio e la quota di giorni positivi, senza errore
 standard. Gli IC giornalieri sono autocorrelati (0,76 al primo ritardo per l'LSTM) perché gli
-obiettivi si sovrappongono: il t ingenuo è il doppio di quello vero ([P20](serie-storiche/prove.md#p20)). Nel tuning e nelle ablazioni
+obiettivi si sovrappongono: il t ingenuo è il doppio di quello vero ([P20](#p20)). Nel tuning e nelle ablazioni
 una variante vince se supera il riferimento di più della deviazione tra i semi; ma i semi misurano
 solo il caso dell'addestramento, non quello degli anni di validazione. L'errore standard di un IC
 medio su 3 anni è circa 0,014. Per due varianti misurate sugli stessi giorni conta l'errore della
@@ -649,8 +1181,8 @@ non si toglie).
 **Cosa manca.** Le reti imparano il rendimento assoluto di ogni titolo; la strategia e l'IC usano
 solo la classifica del giorno. Il 31% della varianza dell'obiettivo a 5 giorni è la media del
 giorno, comune a tutti i titoli, che non cambia la classifica, ed è concentrata nelle crisi:
-lì la perdita spende la capacità della rete ([P15](serie-storiche/prove.md#p15)). Tolta la media del giorno, le dimensioni
-effettive della matrice di correlazione passano da 4-17 a 23-50 ([P13](serie-storiche/prove.md#p13)). Anche l'arresto anticipato guarda la perdita, non
+lì la perdita spende la capacità della rete ([P15](#p15)). Tolta la media del giorno, le dimensioni
+effettive della matrice di correlazione passano da 4-17 a 23-50 ([P13](#p13)). Anche l'arresto anticipato guarda la perdita, non
 l'IC.
 
 **Proposta.** Un confronto con `compare_variant.py`: obiettivo meno la media del giorno (sui titoli
@@ -680,7 +1212,7 @@ prima notte; il backtest vende all'apertura dopo la fine dell'obiettivo e incass
 l'obiettivo non contiene. L'inversione del salto all'apertura (IC 0,016, t 7, positiva in 15 anni su 16) non
 entra negli ingressi di LSTM e GRU, che leggono solo chiusure; il filtro rapido delle feature
 dell'incremento 27 era misurato sull'obiettivo dalla chiusura, dove quel salto non conta (0,003)
-([P12](serie-storiche/prove.md#p12)).
+([P12](#p12)).
 Le aperture Yahoo dei titoli poco liquidi sono spesso uguali alla chiusura precedente.
 
 **Proposta.** (a) Verificare su un campione le aperture e le chiusure Yahoo contro i prezzi d'asta
@@ -891,8 +1423,9 @@ Inferenza e test multipli:
 
 ## 8. Prove delle formule e delle affermazioni sul codice
 
-I numeri sono provati in [prove.md](serie-storiche/prove.md), che lo script rigenera dai dati.
-Qui restano le formule usate nel testo e le affermazioni su come funziona forest.
+I numeri sono provati nei riquadri "Prova" in fondo a ogni sezione del capitolo 4, che lo script
+rigenera dai dati. Qui restano le formule usate nel testo e le affermazioni su come funziona
+forest.
 
 ### 8.1 Formule
 
@@ -922,7 +1455,7 @@ Qui restano le formule usate nel testo e le affermazioni su come funziona forest
   effettivo di dimensioni $N^2/\sum_i\lambda_i^2$: per una matrice di correlazione $\sum\lambda_i=N$,
   e se $k$ autovalori valgono $N/k$ e gli altri zero il rapporto vale esattamente $k$. Per $N$ serie
   indipendenti su $T$ giorni il secondo momento degli autovalori di Marchenko-Pastur è $1+N/T$,
-  quindi il rapporto vale circa $N/(1+N/T)$: è la colonna "dimensioni del rumore" di P13.
+  quindi il rapporto vale circa $N/(1+N/T)$: è la colonna "dimensioni del rumore" di [P13](#p13).
 - **Bordo di Marchenko-Pastur (3.11).** Per $N$ serie indipendenti su $T$ giorni, con $N/T$ fisso,
   gli autovalori della matrice di correlazione del campione cadono tra $(1\pm\sqrt{N/T})^2$
   (Marchenko e Pastur, 1967): gli autovalori sopra il bordo superiore sono struttura.
@@ -961,7 +1494,7 @@ Qui restano le formule usate nel testo e le affermazioni su come funziona forest
   $G_k=(C_k-\tfrac kT C_T)/\sqrt T$ e $\hat\omega$ la varianza di lungo periodo dei quadrati
   (Bartlett, $4(T/100)^{1/4}$ ritardi), $\kappa_2=\max_k|G_k|/\sqrt{\hat\omega}$; senza rotture tende
   al massimo in valore assoluto di un ponte browniano, che al 5% vale 1,358. Le prove usano 1,405,
-  più prudente, e riportano anche il risultato con 1,358 (P9).
+  più prudente, e riportano anche il risultato con 1,358 ([P9](#p9)).
 - **Omogeneità delle autocorrelazioni (4.4).** Se tutti i titoli avessero la stessa $\rho_1$,
   $\hat\rho_{1,i}\approx N(\rho_1,1/n_i)$, e con titoli indipendenti
   $Q=\sum_i n_i(\hat\rho_{1,i}-\bar\rho)^2\sim\chi^2_{N-1}$. I titoli non sono indipendenti, ma

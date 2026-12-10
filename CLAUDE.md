@@ -136,7 +136,7 @@ uv run python scripts/compare_variant.py --model neuralprophet --set "features=[
 uv run python scripts/run_regime_filter.py           # regimi BOCPD e filtro sul momentum
 uv run python scripts/run_combinations.py            # media, stacking e filtro BOCPD sulle previsioni salvate
 uv run python scripts/run_allocation.py              # capitale ripartito con Markowitz (--check: periodo di verifica)
-uv run python scripts/check_time_series.py --out docs/serie-storiche  # prove di docs/serie-storiche.md, senza reti
+uv run python scripts/check_time_series.py           # riscrive le prove in docs/serie-storiche.md, senza reti
 uv run python scripts/live.py replay --start 2022-01-03 --end 2024-12-18  # pipeline di trading simulata
 uv run python scripts/live.py check-directa          # conto Directa da Darwin, sola lettura (solo sul Mac)
 uv run pytest                                        # test

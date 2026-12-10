@@ -61,7 +61,7 @@ uv run python scripts/screen_features.py         # filtro rapido delle feature i
 uv run python scripts/compare_variant.py --model lstm --set "features=[volatility,momentum]"  # feature in ingresso
 uv run python scripts/compare_variant.py --model lstm --set input_scale=window  # scala per titolo
 uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"  # anche gli altri modelli
-uv run python scripts/check_time_series.py --out docs/serie-storiche  # prove del documento sulle serie storiche
+uv run python scripts/check_time_series.py      # riscrive le prove del documento sulle serie storiche
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
@@ -85,9 +85,8 @@ legge le feature in [docs/incremento-34-note.md](docs/incremento-34-note.md), co
 TFT in [docs/incremento-35-note.md](docs/incremento-35-note.md).
 Le proprietà statistiche dei nostri dati (stazionarietà, volatilità, code, notte e giorno,
 dipendenza tra titoli), il confronto con la pipeline e le lacune trovate sono in
-[docs/serie-storiche.md](docs/serie-storiche.md); ogni numero è ricalcolato da
-`scripts/check_time_series.py`, con il metodo e il risultato in
-[docs/serie-storiche/prove.md](docs/serie-storiche/prove.md).
+[docs/serie-storiche.md](docs/serie-storiche.md); ogni sezione finisce con le prove delle sue
+affermazioni, che `scripts/check_time_series.py` ricalcola dai dati.
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
