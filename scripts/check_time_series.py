@@ -4,15 +4,15 @@ No network is trained and the holdout is never read. Under a minute.
 
 Usage:
     uv run python scripts/check_time_series.py
-    uv run python scripts/check_time_series.py --out docs/serie-storiche   # as in the PR
 
 Reads data/processed/ through load_development and the LSTM predictions from the open at 5
 days, artifacts/models_from_open/lstm/<settings>/h5/ (--lstm when there is more than one).
-Writes to --out (default artifacts/reports/time_series/):
-- prove.md: each claim of the document with the method and the numbers that prove it;
-- per_titolo.csv: the tests of every stock, one row each;
-- risultati.json: every number, as computed;
-- acf.png, correlazione.png, notte_giorno.png, ic_annuale.png: the charts of the document.
+Writes:
+- in docs/serie-storiche.md, at the end of each section, the proof of its claims (method and
+  numbers), between the markers <!-- prova Pn --> and <!-- fine prova Pn -->;
+- in docs/serie-storiche/: per_titolo.csv (the tests of every stock, one row each),
+  risultati.json (every number, as computed) and the charts acf.png, correlazione.png,
+  notte_giorno.png, ic_annuale.png.
 """
 
 from __future__ import annotations
@@ -64,6 +64,7 @@ warnings.filterwarnings("ignore")  # KPSS p-values outside its table, GARCH star
 MIN_OBS = 1000  # returns needed for the tests of one stock
 NW_LAGS = 10  # Newey-West lags for daily ICs of 5-day targets: twice the overlap
 SIGNAL_START = "2009-01-01"  # before 2009 almost no stock is tradable (2 years of history)
+DOCS = Path(__file__).resolve().parents[1] / "docs"  # the repository's, even with FOREST_ROOT
 
 
 def log_returns(prices: pd.DataFrame) -> pd.DataFrame:
@@ -846,44 +847,25 @@ SIGNAL_NAMES = {
 }
 
 
-def proofs(R: dict) -> str:
+def proofs(R: dict) -> dict[int, str]:
+    """The proof of each group of claims (P1-P20), as a block for the document."""
     S, Q, rej = R["stocks"], R["stocks"]["quantiles"], R["stocks"]["reject_5pct"]
 
     def q3(col: str, d: int = 2) -> list[str]:
         return [num(Q[col]["median"], d), num(Q[col]["p10"], d), num(Q[col]["p90"], d)]
 
-    parts = [
-        "# Prove dei numeri di serie-storiche.md",
-        "File generato da `scripts/check_time_series.py --out docs/serie-storiche`: non va "
-        "modificato a mano. Dati di sviluppo dal "
-        f"{R['first_date']} al {R['last_date']} ({num(R['days'], 0)} sedute, "
-        f"{R['stocks_total']} titoli), letti con `load_development`; l'holdout non è letto. "
-        "Previsioni dell'LSTM: quelle già salvate in "
-        "`artifacts/models_from_open/lstm/<impostazioni>/h5/`; nessuna rete è addestrata.",
-        "Ogni sezione dice dove il documento usa i numeri, come sono calcolati e il risultato di "
-        'questa esecuzione. Rendimenti logaritmici della chiusura aggiustata; "acquistabili" sono '
-        "i titoli con `tradable` vero quel giorno; test al 5%. I risultati di ogni titolo sono in "
-        "[per_titolo.csv](per_titolo.csv), tutti i numeri in [risultati.json](risultati.json). "
-        "Le statistiche scritte a mano (indice di Hill, GPH, differenze frazionarie, Newey-West, "
-        "κ₂, quota del mercato, autovalori, persistenza dei ranghi) sono in "
-        "`src/forest/series_checks.py`, verificate su dati simulati in "
-        "`tests/test_series_checks.py`; gli altri test vengono da statsmodels e arch. Le "
-        "derivazioni delle formule e le affermazioni sul codice sono nella "
-        "[sezione 8](../serie-storiche.md#8-prove-delle-formule-e-delle-affermazioni-sul-codice) "
-        "del documento.",
-    ]
+    blocks: dict[int, str] = {}
 
-    def section(n: int, title: str, where: str, method: str, *body: str) -> None:
-        parts.append(
-            f'<a id="p{n}"></a>\n\n## P{n}. {title}\n\n*Nel documento: {where}.*\n\n'
-            f"**Metodo.** {method}\n\n" + "\n\n".join(body)
+    def section(n: int, title: str, method: str, *body: str) -> None:
+        blocks[n] = (
+            f'<a id="p{n}"></a>\n<details>\n<summary><b>Prova P{n}. {title}</b></summary>\n\n'
+            f"**Metodo.** {method}\n\n" + "\n\n".join(body) + "\n\n</details>"
         )
 
     years_all = sorted(R["stocks_with_data_by_year"])
     section(
         1,
         "Universo",
-        "sezioni 2 e 4.1",
         "Titoli con almeno un prezzo nell'anno; media giornaliera dei titoli acquistabili; data "
         f"del primo prezzo. I test titolo per titolo usano i titoli con almeno {num(MIN_OBS, 0)} "
         "rendimenti (un rendimento a cavallo di un buco nei dati è scartato).",
@@ -902,7 +884,6 @@ def proofs(R: dict) -> str:
     section(
         2,
         "Sopravvivenza",
-        "sezione 4.1 e lacuna 9",
         "Crescita composta annua = (ultimo / primo)^(365,25 / giorni) − 1. FTSE MIB: indice di "
         "prezzo (`benchmark.parquet`). CSMIB.MI: chiusura aggiustata dell'ETF, con i dividendi "
         "reinvestiti. Pesi uguali: media dei rendimenti semplici dei titoli acquistabili di ogni "
@@ -917,7 +898,6 @@ def proofs(R: dict) -> str:
     section(
         3,
         "Prezzi: radice unitaria",
-        "sezione 4.2",
         "Per ogni titolo, sul log-prezzo: ADF con costante e trend e ritardi scelti con l'AIC "
         "(`statsmodels` `adfuller`); KPSS attorno al trend con ritardi automatici (`kpss`). "
         "Zivot-Andrews con una rottura in costante e trend (`arch.unitroot.ZivotAndrews`) sul "
@@ -944,7 +924,6 @@ def proofs(R: dict) -> str:
     section(
         4,
         "Rendimenti: stazionarietà in media e in varianza",
-        "sezione 4.3",
         "ADF con costante (ritardi con l'AIC) sui rendimenti; KPSS attorno a una costante sui "
         "rendimenti, sui loro quadrati e su log|r| (senza i rendimenti nulli). Volatilità annua "
         "= deviazione × √252; media annua = media × 252.",
@@ -971,7 +950,6 @@ def proofs(R: dict) -> str:
     section(
         5,
         "Dipendenza lineare",
-        "sezione 4.4, prima tabella",
         "Autocorrelazione (`statsmodels` `acf`); significativa se fuori da ±2/√n. Ljung-Box a "
         "10 ritardi. Rapporto di varianza robusto all'eteroschedasticità di Lo e MacKinlay "
         "(`arch.unitroot.VarianceRatio`, `robust=True`) sul log-prezzo; per gli indici sul "
@@ -1014,7 +992,6 @@ def proofs(R: dict) -> str:
     section(
         6,
         "Liquidità ed eterogeneità",
-        "sezione 4.4, seconda tabella, e lacuna 5",
         "Terzili dei titoli per controvalore giornaliero mediano; in ogni terzile la mediana "
         "di: autocorrelazione al ritardo 1, quota di giorni a rendimento zero, quota di giorni "
         "acquistabili, quota della varianza dovuta alla notte Var(notte) / Var(notte + giorno), "
@@ -1071,7 +1048,6 @@ def proofs(R: dict) -> str:
     section(
         7,
         "Volatilità",
-        "sezione 4.5",
         "Autocorrelazione dei valori assoluti. ARCH-LM a 5 ritardi (`het_arch`). GJR-GARCH(1,1) "
         "con media costante e innovazioni t di Student su 100 × r (`arch_model(..., p=1, o=1, "
         'q=1, dist="t")`). Persistenza α + β + γ/2: con innovazioni simmetriche lo shock '
@@ -1094,7 +1070,6 @@ def proofs(R: dict) -> str:
     section(
         8,
         "Code",
-        "sezione 4.6 e lacuna 6",
         "Curtosi in eccesso dei rendimenti giornalieri e delle somme di 5, 10, 20 giorni non "
         "sovrapposte. Indice di Hill sul 5% più grande dei valori positivi di −r (coda sinistra) "
         "e di r (coda destra), almeno 10 osservazioni. Jarque-Bera. Le stesse misure sui residui "
@@ -1133,7 +1108,6 @@ def proofs(R: dict) -> str:
     section(
         9,
         "Varianza: rotture o memoria lunga?",
-        "sezione 4.7 e lacuna 10",
         "Test κ₂ di Sansó, Aragó e Carrion sui rendimenti logaritmici giornalieri meno la loro "
         "media, con segmentazione binaria (segmenti di almeno 60 sedute, valore critico al 5% "
         "1,405; poi con il valore asintotico 1,358, il 95° percentile del massimo in valore "
@@ -1150,7 +1124,6 @@ def proofs(R: dict) -> str:
     section(
         10,
         "Memoria e differenze frazionarie",
-        "sezione 4.8 e lacuna 8",
         "Per ogni titolo, per d = 0; 0,05; ...; 1: pesi di (1 − L)^d tagliati sotto 10⁻⁴ "
         "(al massimo 3.000), serie differenziata a finestra fissa, ADF con costante e un ritardo; "
         "il d più piccolo con p < 0,05 (serie di almeno 500 valori), e la correlazione della "
@@ -1167,7 +1140,6 @@ def proofs(R: dict) -> str:
     section(
         11,
         "Notte e giorno",
-        "sezione 4.9 e lacuna 4",
         "Notte = log(apertura aggiustata / chiusura aggiustata del giorno prima), con apertura "
         "aggiustata = apertura × chiusura aggiustata / chiusura; giorno = log(chiusura / "
         "apertura). Medie su tutte le coppie titolo-giorno acquistabili. ETF e FTSE MIB: media "
@@ -1199,10 +1171,9 @@ def proofs(R: dict) -> str:
     section(
         12,
         "Segnali dalla chiusura e dall'apertura",
-        "sezione 4.9, ultima tabella, e lacuna 4",
         f"IC giornaliero (correlazione di rango tra i titoli acquistabili, almeno 5) dal "
         f"{SIGNAL_START[:4]}, con l'obiettivo a 5 giorni dalla chiusura e dall'apertura; t di "
-        f"Newey-West con {NW_LAGS} ritardi. Segnali come in P19.",
+        f"Newey-West con {NW_LAGS} ritardi. Segnali come in [P19](#p19).",
         table(
             [
                 "Segnale",
@@ -1227,7 +1198,6 @@ def proofs(R: dict) -> str:
     section(
         13,
         "Struttura trasversale anno per anno",
-        "sezione 4.10, tabella, e lacuna 2",
         "Per ogni anno, i titoli acquistabili con un rendimento in almeno il 97% dei giorni (i "
         "mancanti a zero). Matrice di correlazione: correlazione media fuori dalla diagonale "
         "ρ̄; quota del primo autovalore λ₁/N; autovalori oltre il bordo di Marchenko-Pastur "
@@ -1276,7 +1246,6 @@ def proofs(R: dict) -> str:
     section(
         14,
         "Dipendenza tra titoli e correlazioni che cambiano",
-        "sezione 4.10, elenco",
         "CD di Pesaran = √(2 / (N(N − 1))) Σᵢ<ⱼ √Tᵢⱼ ρᵢⱼ sulle coppie con almeno 500 giorni in "
         "comune dal 2007 (correlazioni con media e deviazione di tutto il campione di ogni "
         "titolo); sotto l'indipendenza è una normale standard. R²: per i titoli con più di 500 "
@@ -1291,7 +1260,7 @@ def proofs(R: dict) -> str:
         "settimanale.\n"
         f"- Correlazione mobile: minimo {num(rc['min'], 3)} ({rc['min_date']}), massimo "
         f"{num(rc['max'], 3)} ({rc['max_date']}), mediana {num(rc['median'], 3)}; grafico "
-        "[correlazione.png](correlazione.png).\n"
+        "[correlazione.png](serie-storiche/correlazione.png).\n"
         f"- Condizionate: giorni di ribasso {num(cc['down'], 3)}, normali {num(cc['normal'], 3)}, "
         f"di rialzo {num(cc['up'], 3)}.",
     )
@@ -1299,7 +1268,6 @@ def proofs(R: dict) -> str:
     section(
         15,
         "Il fattore di mercato nell'obiettivo",
-        "sezione 4.10 e lacuna 2",
         "Sulle coppie titolo-giorno acquistabili con un valore, la somma dei quadrati attorno "
         "alla media generale si divide esattamente in una parte tra i giorni, Σₜ nₜ (ȳₜ − ȳ)², "
         "e una dentro il giorno, Σ (yᵢₜ − ȳₜ)²; la quota è la prima sul totale. La prima è "
@@ -1314,7 +1282,6 @@ def proofs(R: dict) -> str:
     section(
         16,
         "Dispersione dell'obiettivo",
-        "sezione 4.10, elenco",
         "Deviazione standard dell'obiettivo a 5 giorni dall'apertura tra i titoli acquistabili "
         "di ogni giorno, media dell'anno.",
         table(
@@ -1325,7 +1292,6 @@ def proofs(R: dict) -> str:
     section(
         17,
         "Scala tra titoli",
-        "sezione 4.11 e lacuna 6",
         "Volatilità giornaliera × √252 di ogni titolo su tutta la sua storia (tutti i titoli); "
         "10% dei titoli più volatili; quota dei campioni dell'obiettivo a 5 giorni (tutti i "
         "titoli con un prezzo) e della somma dei quadrati attorno alla media generale.",
@@ -1339,7 +1305,6 @@ def proofs(R: dict) -> str:
     section(
         18,
         "Ergodicità e perdita da volatilità",
-        "sezione 4.12 e lacuna 7",
         "Per ogni titolo: media semplice annua = media di (eʳ − 1) × 252; crescita "
         "logaritmica = media di r × 252. Quintili: ogni giorno i titoli acquistabili ordinati "
         "per deviazione degli ultimi 20 rendimenti; per quintile la volatilità media, la media "
@@ -1372,8 +1337,7 @@ def proofs(R: dict) -> str:
     section(
         19,
         "Segnali semplici e relazioni che cambiano",
-        "sezione 4.13 e lacune 3 e 8",
-        f"Segnali calcolati con i soli prezzi fino a oggi. IC giornaliero come in P12, dal "
+        f"Segnali calcolati con i soli prezzi fino a oggi. IC giornaliero come in [P12](#p12), dal "
         f"{SIGNAL_START[:4]}: prima quasi nessun titolo è acquistabile (servono due anni di "
         f"storia; nel 2008 in media {num(R['tradable_mean_by_year'][2008], 1)} titoli al "
         f"giorno). t di Newey-West con {NW_LAGS} ritardi; autocorrelazione dell'IC giornaliero "
@@ -1409,7 +1373,7 @@ def proofs(R: dict) -> str:
         table(
             ["Anno", *sig], [[y, *(num(sig[k]["by_year"][y], 3) for k in sig)] for y in sig_years]
         ),
-        "Grafico: [ic_annuale.png](ic_annuale.png).",
+        "Grafico: [ic_annuale.png](serie-storiche/ic_annuale.png).",
     )
     lx, lr = R["lstm_h5"]["expanding"], R["lstm_h5"]["rolling"]
     rows = [
@@ -1456,19 +1420,19 @@ def proofs(R: dict) -> str:
     section(
         20,
         "Cosa ha imparato l'LSTM",
-        "sezioni 1, 4.14 e lacune 1 e 3",
         "Previsione salvata (un prezzo) → rendimento previsto previsione / chiusura agg. − 1; "
         'realizzato `future_price(panel, 5, "from_open")` / chiusura agg. − 1; titoli '
-        "acquistabili con previsione; IC giornaliero come in P12. Expanding: i fold che partono "
-        "dal primo giorno di training; rolling: gli altri più il primo anno, che è in comune. "
-        "Correlazione di rango con un segnale: correlazione di rango tra previsione e segnale, "
-        "media dei giorni. IC senza i segnali: ogni giorno (almeno 20 titoli) regressione dei "
-        "ranghi della previsione sui ranghi dei 5 segnali con una costante, e IC dei residui. "
-        "Persistenza: correlazione di rango tra il segnale di oggi e quello di 5 sedute prima. "
-        "Primi 10 cambiati: ogni 5 sedute i 10 titoli con il segnale più alto, quota che non "
-        "c'era al ribilanciamento prima. Errore standard dell'IC = IC / t di Newey-West; su 3 "
-        "anni = quello × √(giorni / (3 × 252)). Training: dai file json dei fold, epoca migliore "
-        "e guadagno della perdita di validazione migliore sulla prima epoca.",
+        "acquistabili con previsione; IC giornaliero come in [P12](#p12). Expanding: i fold che"
+        " partono dal primo giorno di training; rolling: gli altri più il primo anno, che è in "
+        "comune. Correlazione di rango con un segnale: correlazione di rango tra previsione e "
+        "segnale, media dei giorni. IC senza i segnali: ogni giorno (almeno 20 titoli) "
+        "regressione dei ranghi della previsione sui ranghi dei 5 segnali con una costante, e "
+        "IC dei residui. Persistenza: correlazione di rango tra il segnale di oggi e quello di "
+        "5 sedute prima. Primi 10 cambiati: ogni 5 sedute i 10 titoli con il segnale più alto, "
+        "quota che non c'era al ribilanciamento prima. Errore standard dell'IC = IC / t di "
+        "Newey-West; su 3 anni = quello × √(giorni / (3 × 252)). Training: dai file json dei "
+        "fold, epoca migliore e guadagno della perdita di validazione migliore sulla prima "
+        "epoca.",
         table(["LSTM, 5 giorni dall'apertura", "Expanding", "Rolling"], rows),
         f"- Stessi giorni dell'expanding: bassa volatilità {num(same['lowvol20'], 4)}, momentum "
         f"12-1 {num(same['mom_12_1'], 4)}.\n"
@@ -1486,12 +1450,20 @@ def proofs(R: dict) -> str:
         f"- Training: {tr['folds']} fold; epoca migliore 1 o 2 in {tr['best_epoch_1_or_2']}; "
         f"guadagno mediano sulla prima epoca {num(tr['median_gain_pct'], 2)}%.",
     )
-    return "\n\n".join(parts) + "\n"
+    return blocks
+
+
+def fill_proofs(doc: str, blocks: dict[int, str]) -> str:
+    """Put each proof between its markers in the document, replacing the one already there."""
+    for n, text in blocks.items():
+        start, end = f"<!-- prova P{n} -->", f"<!-- fine prova P{n} -->"
+        i, j = doc.index(start) + len(start), doc.index(end)
+        doc = f"{doc[:i]}\n{text}\n{doc[j:]}"
+    return doc
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=ARTIFACTS_DIR / "reports" / "time_series")
     parser.add_argument(
         "--lstm", type=Path, help="folder of the LSTM predictions from the open, h5"
     )
@@ -1508,13 +1480,15 @@ def main() -> None:
     etf = load_development_etfs(PROCESSED_DIR, HOLDOUT_DIR)
     R, ps = compute(build_panel(dev, bench), bench, etf, lstm, lambda s: print(s, flush=True))
 
-    args.out.mkdir(parents=True, exist_ok=True)
-    charts(R, args.out)
-    ps.round(6).to_csv(args.out / "per_titolo.csv", index=False)
+    out = DOCS / "serie-storiche"
+    out.mkdir(exist_ok=True)
+    charts(R, out)
+    ps.round(6).to_csv(out / "per_titolo.csv", index=False)
     kept = {k: v for k, v in R.items() if not k.startswith("_")}
-    (args.out / "risultati.json").write_text(json.dumps(kept, indent=1, default=float) + "\n")
-    (args.out / "prove.md").write_text(proofs(R))
-    print(f"written to {args.out}")
+    (out / "risultati.json").write_text(json.dumps(kept, indent=1, default=float) + "\n")
+    doc = DOCS / "serie-storiche.md"
+    doc.write_text(fill_proofs(doc.read_text(), proofs(R)))
+    print(f"written to {doc} and {out}")
 
 
 if __name__ == "__main__":
