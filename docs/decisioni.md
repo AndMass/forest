@@ -512,3 +512,16 @@ con tutti i modelli uno dopo l'altro; il criterio per fermarsi si decide dopo i 
 | Previsioni salvate | In `artifacts/models_from_open/`, separate da quelle dalla chiusura in `artifacts/models/`: le une non si leggono mai al posto delle altre | da confermare |
 | Allocazione | Decide la previsione a 5 giorni, quella a 10 è misurata per informazione (`allocation.info_horizon_days: 10`) | da confermare |
 | Criterio per fermarsi | Da decidere dopo i primi risultati | da confermare |
+
+## Basi delle serie storiche (incremento 37)
+
+Intervista del 10 dicembre 2026, risposte dell'utente lo stesso giorno. Il documento è
+[serie-storiche.md](serie-storiche.md).
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Forma | Un documento nel repository con teoria, confronto con i dati e lacune ordinate per importanza, con una PR | confermata |
+| Livello | Tecnico e completo: definizioni precise, formule dove servono, nessuna semplificazione non necessaria | confermata |
+| Verifiche | Test statistici leggeri sui dati di sviluppo del Mac (mai l'holdout) e sulle previsioni già salvate, nessuna rete addestrata | confermata |
+| Ambito | Anche la parte trasversale: titoli insieme, correlazioni che cambiano nel tempo | confermata |
+| Esito | Solo diagnosi: per ogni lacuna una proposta di incremento, nessun cambio al codice; le proposte le decide l'utente | confermata |

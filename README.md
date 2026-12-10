@@ -81,6 +81,9 @@ ablazioni da lanciare, in [docs/incremento-29-note.md](docs/incremento-29-note.m
 propria di NeuralProphet in [docs/incremento-33-note.md](docs/incremento-33-note.md); come DeepAR
 legge le feature in [docs/incremento-34-note.md](docs/incremento-34-note.md), come le legge il
 TFT in [docs/incremento-35-note.md](docs/incremento-35-note.md).
+Le proprietà statistiche dei nostri dati (stazionarietà, volatilità, code, notte e giorno,
+dipendenza tra titoli), il confronto con la pipeline e le lacune trovate sono in
+[docs/serie-storiche.md](docs/serie-storiche.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
@@ -195,5 +198,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 34 | Feature in ingresso: selezione propria di DeepAR | completato: DeepAR legge anche il rendimento del FTSE MIB |
 | 35 | Feature in ingresso: selezione propria del TFT, con le feature nell'encoder e la scala per finestra | completato: nessuna feature vince, il TFT legge solo i rendimenti |
 | 36 | Obiettivo dei modelli dall'apertura di domani, orizzonti 5 e 10: prima LSTM e GRU, poi DeepAR, TFT e NeuralProphet | in revisione |
+| 37 | Basi delle serie storiche: teoria, verifiche sui dati di sviluppo, confronto con la pipeline e lacune | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
