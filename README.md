@@ -201,6 +201,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 34 | Feature in ingresso: selezione propria di DeepAR | completato: DeepAR legge anche il rendimento del FTSE MIB |
 | 35 | Feature in ingresso: selezione propria del TFT, con le feature nell'encoder e la scala per finestra | completato: nessuna feature vince, il TFT legge solo i rendimenti |
 | 36 | Obiettivo dei modelli dall'apertura di domani, orizzonti 5 e 10: prima LSTM e GRU, poi DeepAR, TFT e NeuralProphet | in revisione |
-| 37 | Basi delle serie storiche: teoria, verifiche sui dati di sviluppo, confronto con la pipeline e lacune | in revisione |
+| 37 | Basi delle serie storiche: teoria, verifiche sui dati di sviluppo, confronto con la pipeline e lacune | completato |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
