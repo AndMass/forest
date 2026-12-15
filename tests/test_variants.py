@@ -43,6 +43,7 @@ def cfg():
         ("features", ("volumes",)),
         ("features", ("momentum", "momentum")),
         ("input_scale", "stock"),
+        ("split_return", "yes"),
     ],
 )
 def test_bad_variant_settings_are_rejected(cfg, model, field, value):
@@ -58,12 +59,21 @@ def test_bidirectional_and_residual_together_are_rejected(cfg, model):
         validate(replace(cfg, models=replace(cfg.models, **{model: params})))
 
 
+@pytest.mark.parametrize("model", ["lstm", "gru"])
+def test_split_return_with_the_window_scale_is_rejected(cfg, model):
+    """The window scale divides the first channel, the whole return, by its deviation."""
+    params = replace(getattr(cfg.models, model), split_return=True, input_scale="window")
+    with pytest.raises(ConfigError, match="split_return needs input_scale global"):
+        validate(replace(cfg, models=replace(cfg.models, **{model: params})))
+
+
 def test_variants_switched_off_keep_the_cache_keys_of_before(cfg):
     """Caches of run_model.py and tuning studies made before increment 20 stay valid."""
     base = cfg.models.lstm
     variants = (
         *("device", "readout", "joint_horizons", "head_hidden", "residual", "bidirectional"),
         *("features", "input_scale"),  # increment 29
+        "split_return",  # increment 39
     )
     before = {k: v for k, v in asdict(base).items() if k not in variants}
     assert result_settings(base) == before
@@ -80,6 +90,7 @@ def test_variants_switched_off_keep_the_cache_keys_of_before(cfg):
         dict(bidirectional=True),
         dict(features=("volatility",)),
         dict(input_scale="window"),
+        dict(split_return=True),
     )
     for change in changes:
         variant = replace(base, **change)

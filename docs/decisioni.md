@@ -526,3 +526,27 @@ Intervista del 10 dicembre 2026, risposte dell'utente lo stesso giorno. Il docum
 | Ambito | Anche la parte trasversale: titoli insieme, correlazioni che cambiano nel tempo | confermata |
 | Esito | Solo diagnosi: per ogni lacuna una proposta di incremento, nessun cambio al codice; le proposte le decide l'utente | confermata |
 | Prove | Richiesta dell'utente dopo la PR #76: ogni affermazione del documento va provata. Le prove stanno dentro `serie-storiche.md`: in fondo a ogni sezione del capitolo 4 un riquadro apribile con metodo e risultati, scritto da `scripts/check_time_series.py`, che le ricalcola dai dati (richiesta dell'utente del 10 dicembre, testo modificato dopo la PR #77); formule e affermazioni sul codice nella sezione 8. Lo script e il modulo `forest.series_checks` (con test) sono nel repository; nuovo gruppo di dipendenze `analysis` (statsmodels, arch). La pipeline dei modelli non cambia | confermata |
+
+## Apertura e chiusura negli ingressi (incremento 39)
+
+Con l'obiettivo dall'apertura di domani i modelli leggono ancora solo i rendimenti da chiusura a
+chiusura. L'utente ha chiesto, il 15 dicembre 2026, di dare ai modelli anche l'apertura: il
+rendimento del giorno si divide nel gap della notte e nell'intraday. Intervista e risultati in
+[incremento-39-note.md](incremento-39-note.md).
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Perimetro | Solo l'LSTM, orizzonte 5, dati di sviluppo, con `compare_variant.py` contro l'LSTM attuale con l'obiettivo dall'apertura; il riferimento si riaddestra perché in cache c'è solo quello con l'obiettivo dalla chiusura. Il GRU si prova solo se l'LSTM vince (utente, 15 dicembre 2026) | confermata |
+| Come entra l'apertura | Il rendimento del giorno è sostituito dalle sue due parti, gap della notte e intraday: stessa informazione, divisa tra notte e giorno. Scartate per scelta dell'utente: le due parti accanto al rendimento, e le due parti meno la media dei titoli del giorno | confermata |
+| Regola "i modelli usano solo la chiusura" | Cambia per l'LSTM solo se la variante vince; allora si aggiornano le righe "Dati usati dai modelli" ed "Esecuzione". Il modello del gap (incremento 32) resta separato: lì il gap è da prevedere, qui è un ingresso | confermata |
+| Qualità delle aperture | I dati non si toccano. I conteggi stanno nella nota dell'incremento e `scripts/check_open_quality.py` li rifà: errori evidenti rari, circa 3-4 giorni acquistabili su 100 con l'apertura copiata dalla chiusura di ieri, di più sui titoli poco liquidi | confermata |
+| Criterio | La variante vince se supera l'IC attuale di più della deviazione tra i semi, come nell'incremento 29. Se vince, prima di accenderla un `run_model.py` completo per vedere se il decile più alto dall'apertura si avvicina al costo di andata e ritorno (0,58%); se perde, l'incremento si chiude con l'esito | confermata |
+
+### Scelte di dettaglio dell'incremento 39
+
+| Decisione | Valore | Stato |
+|-----------|--------|-------|
+| Interruttore | `split_return` in `models.lstm` e `models.gru`, `false` di default. Spento resta fuori dalle chiavi dei risultati, quindi reti, risultati e ricerche già salvati restano validi. Non entra nello spazio del tuning | da confermare |
+| Formule | Quelle di `gap` e `intraday` del catalogo (incremento 27): gap = log(apertura × chiusura aggiustata / chiusura, tutto di oggi, / chiusura aggiustata di ieri), così un dividendo non sembra un calo; intraday = log(chiusura / apertura). La loro somma è esattamente il rendimento del giorno | da confermare |
+| Feature in ingresso | Restano come sono, dopo i due canali: per l'LSTM il rendimento relativo, che resta calcolato sulla chiusura | da confermare |
+| Scala | `split_return` solo con `input_scale: global`: la scala per finestra divide il canale del rendimento per la sua deviazione, e con due canali non c'è un rendimento da dividere | da confermare |

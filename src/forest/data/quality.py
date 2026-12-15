@@ -2,11 +2,13 @@
 
 The checks only describe the data (coverage, gaps, anomalies); they never use
 returns to judge anything, so running them on the full history leaks nothing to
-the models.
+the models. The checks of the open (increment 39) look at the cleaned development
+table only.
 """
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 JUMP_THRESHOLD = 0.40  # |daily return| above 40% is suspicious (bad split, wrong data)
@@ -80,3 +82,53 @@ def issues_for(m: dict) -> list[str]:
     if m["years"] < 1:
         issues.append("short_history")
     return issues
+
+
+def open_flags(dev: pd.DataFrame) -> pd.DataFrame:
+    """Checks of the open, which no cleaning rule looks at (they all work on the adjusted
+    close), for every valid row of the cleaned development table (increment 39). Columns:
+    date, ticker, tradable and
+    - missing: no positive open;
+    - outside_range: the open below the day's low or above its high;
+    - zero_volume: a day without trades, which Yahoo fills with yesterday's close;
+    - open_is_prev_close, close_is_prev_close, open_is_close: equal prices on a day with trades;
+    - spike: an open more than 10% from yesterday's close while the close is within 3% of it;
+    - gap_ticks, close_ticks: the move from yesterday's close to the open and to the close in
+      ticks, rounded. The tick of a stock in a year is estimated as the 1st percentile of its
+      positive moves (close to close, close to open, open to close).
+    With smooth moves an open equal to yesterday's close is about as frequent as a gap of one
+    or two ticks; many more zeros mean opens copied from yesterday's close."""
+    d = dev[dev["valid"] & dev["close"].notna()].sort_values(["ticker", "date"])
+    o, h, lo, c, adj = (d[k] for k in ("open", "high", "low", "close", "adj_close"))
+    prev = d.groupby("ticker")["close"].shift()
+    prev_adj = d.groupby("ticker")["adj_close"].shift()
+    traded = d["volume"].fillna(0).gt(0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        gap = np.log(o * adj / c / prev_adj)  # on the adjusted scale, as forest.features
+        ret = np.log(adj / prev_adj)
+    moves = {k: v.abs().round(6) for k, v in {"gap": o - prev, "close": c - prev}.items()}
+    day = (c - o).abs().round(6)
+    positive = pd.concat([m[m > 0] for m in (*moves.values(), day)])
+    year = d["date"].dt.year
+    tick = positive.groupby([d["ticker"].loc[positive.index], year.loc[positive.index]]).quantile(
+        0.01
+    )
+    row_tick = pd.Series(
+        tick.reindex(pd.MultiIndex.from_arrays([d["ticker"], year])).to_numpy(), index=d.index
+    )
+    return pd.DataFrame(
+        {
+            "date": d["date"],
+            "ticker": d["ticker"],
+            "tradable": d["tradable"].eq(True),
+            "missing": ~(o > 0),
+            "outside_range": (o > h * (1 + 1e-6)) | (o < lo * (1 - 1e-6)),
+            "zero_volume": ~traded,
+            "open_is_prev_close": traded & o.eq(prev),
+            "close_is_prev_close": traded & c.eq(prev),
+            "open_is_close": traded & o.eq(c),
+            "spike": (gap.abs() > 0.10) & (ret.abs() < 0.03),
+            "gap_ticks": (moves["gap"] / row_tick).round(),
+            "close_ticks": (moves["close"] / row_tick).round(),
+        }
+    )

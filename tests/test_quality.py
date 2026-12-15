@@ -7,6 +7,7 @@ from forest.data.quality import (
     SUSPENSION_RUN_DAYS,
     _longest_true_run,
     issues_for,
+    open_flags,
     quality_report,
     ticker_quality,
 )
@@ -153,3 +154,34 @@ def test_quality_report_empty_input():
     report = quality_report(empty, CALENDAR)
     assert report.empty
     assert list(report.columns) == ["ticker"]
+
+
+def test_open_flags_on_the_cleaned_table():
+    """Increment 39: the checks of the open, on prices with a tick of 0.01."""
+    close = np.array([10.00, 10.02, 10.01, 10.05, 10.03, 10.04, 10.06])
+    dev = pd.DataFrame(
+        {
+            "date": CALENDAR[:7],
+            "ticker": "A.MI",
+            "open": [10.00, 10.01, 10.02, 10.03, 11.60, 10.04, 10.06],
+            "high": close + 0.05,
+            "low": close - 0.05,
+            "close": close,
+            "adj_close": close / 2,  # an adjustment does not change the checks
+            "volume": [100.0, 100, 100, 100, 100, 0, 100],
+            "valid": [True] * 6 + [False],
+            "tradable": [True, True, True, True, True, None, True],
+        }
+    )
+    f = open_flags(dev)
+    assert len(f) == 6  # the invalid row is left out
+    assert f["tradable"].tolist() == [True] * 5 + [False]
+    assert not f["missing"].any()
+    assert f["open_is_prev_close"].tolist() == [False, False, True, False, False, False]
+    assert f["close_is_prev_close"].sum() == 0
+    assert f["open_is_close"].tolist() == [True, False, False, False, False, False]
+    assert f["zero_volume"].tolist() == [False] * 5 + [True]
+    assert f["outside_range"].tolist() == [False] * 4 + [True, False]
+    assert f["spike"].tolist() == [False] * 4 + [True, False]  # +15% at the open, back at close
+    np.testing.assert_array_equal(f["gap_ticks"], [np.nan, 1, 0, 2, 155, 1])
+    np.testing.assert_array_equal(f["close_ticks"], [np.nan, 2, 1, 4, 2, 1])
