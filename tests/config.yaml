@@ -59,6 +59,7 @@ models:
     bidirectional: false
     features: []
     input_scale: global
+    split_return: false
     device: null
   gru:
     lookback_days: 60
@@ -77,6 +78,7 @@ models:
     bidirectional: false
     features: []
     input_scale: global
+    split_return: false
     device: null
   tft:
     lookback_days: 60

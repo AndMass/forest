@@ -41,7 +41,8 @@ KNOWN_INPUT_SCALES = {"global", "window"}
 # Architecture variants of LSTM and GRU (increments 20-22) and the value that switches them off,
 # then the DeepAR and TFT settings added for the tuning, with the value they had before
 # (increment 19), then the input features of LSTM and GRU (increment 29), NeuralProphet
-# (increment 33), DeepAR (increment 34) and TFT (increment 35).
+# (increment 33), DeepAR (increment 34) and TFT (increment 35), and the daily return of LSTM
+# and GRU split into night and day (increment 39).
 # Switched off they are left out of result_settings, so the results cached and the tuning
 # studies started before a variant existed stay valid.
 VARIANTS_OFF = {
@@ -55,6 +56,7 @@ VARIANTS_OFF = {
     "lstm_layers": 1,
     "features": (),
     "input_scale": "global",
+    "split_return": False,
 }
 
 
@@ -126,6 +128,7 @@ class RecurrentConfig:
     bidirectional: bool  # each layer also reads the window backwards
     features: tuple[str, ...]  # input features next to the returns (forest.features.NAMES)
     input_scale: str  # "global": one scale for all stocks; "window": each window by its own std
+    split_return: bool  # the daily return replaced by its two parts: overnight gap, intraday
     device: str | None = None  # None: use compute.device
 
 
@@ -346,6 +349,7 @@ def _recurrent(raw: dict[str, Any]) -> RecurrentConfig:
         bidirectional=raw["bidirectional"],
         features=tuple(raw["features"] or ()),
         input_scale=raw["input_scale"],
+        split_return=raw["split_return"],
         device=raw.get("device"),
     )
 
@@ -668,6 +672,10 @@ def _recurrent_errors(name: str, rnn: RecurrentConfig) -> list[str]:
     errors += _features_list_errors(name, rnn.features)
     if rnn.input_scale not in KNOWN_INPUT_SCALES:
         errors.append(f"models.{name}.input_scale must be one of {sorted(KNOWN_INPUT_SCALES)}")
+    if not isinstance(rnn.split_return, bool):
+        errors.append(f"models.{name}.split_return must be true or false")
+    elif rnn.split_return and rnn.input_scale == "window":
+        errors.append(f"models.{name}: split_return needs input_scale global")
     return errors
 
 

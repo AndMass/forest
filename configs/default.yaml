@@ -69,6 +69,9 @@ models:
                                 # rendimento relativo ha vinto l'ablazione (5 dicembre 2026)
     input_scale: global         # incremento 29: global = una scala per tutti i titoli; window =
                                 # ogni finestra divisa per la deviazione dei suoi rendimenti
+    split_return: false         # incremento 39: true = al posto del rendimento del giorno le sue
+                                # due parti, il gap della notte (dalla chiusura di ieri all'apertura)
+                                # e l'intraday (dall'apertura alla chiusura); solo con scala global
     device: mps                # null = compute.device; misura con scripts/benchmark_device.py
   gru:                          # incremento 6: i valori di partenza dell'LSTM; il tuning non li
                                 # ha cambiati (5 dicembre 2026)
@@ -89,6 +92,7 @@ models:
     features: [relative_return] # incremento 29: come l'LSTM (5 dicembre 2026); sul GRU vinceva
                                 # anche index_return, lasciato spento per scelta dell'utente
     input_scale: global         # come l'LSTM
+    split_return: false         # come l'LSTM
     device: mps                # in PyTorch il GRU non ha un kernel MPS dedicato come l'LSTM:
                                 # scegli cpu o mps con scripts/benchmark_device.py --cells gru
   tft:                          # incremento 7, Temporal Fusion Transformer di pytorch-forecasting

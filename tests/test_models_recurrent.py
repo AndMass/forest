@@ -10,10 +10,10 @@ from forest.backtest.folds import Fold  # noqa: E402
 from forest.backtest.forecasters import check_no_lookahead  # noqa: E402
 from forest.backtest.panel import Panel  # noqa: E402
 from forest.config import load_config  # noqa: E402
-from forest.features import NAMES  # noqa: E402
+from forest.features import NAMES, feature  # noqa: E402
 from forest.models import recurrent  # noqa: E402
 from forest.models.recurrent import RecurrentForecaster, RecurrentNet  # noqa: E402
-from forest.models.sequences import gather_windows  # noqa: E402
+from forest.models.sequences import gather_windows, log_returns  # noqa: E402
 
 
 @pytest.fixture(params=["lstm", "gru"])
@@ -356,18 +356,46 @@ def test_input_feature_carries_its_signal(params, fold, fe, cell):
     )
     test = dates >= fold.test_start
 
-    def corr(features):
-        trained = replace(params, features=features, max_epochs=20, patience=20, batch_size=64)
+    def corr(features, split_return=False):
+        trained = replace(
+            params,
+            features=features,
+            split_return=split_return,
+            max_epochs=20,
+            patience=20,
+            batch_size=64,
+        )
         model = fitted(trained, p, fold, cell=cell, features=fe)
         pred = np.log(model.predict(p, dates[test], 1) / close.loc[test])
         return np.corrcoef(pred.to_numpy().ravel(), move[test].ravel())[0, 1]
 
     assert corr(("intraday",)) > 0.9
+    assert corr((), split_return=True) > 0.9  # increment 39: the return split into its parts
     assert abs(corr(())) < 0.2
 
 
 def test_no_lookahead_with_input_features(params, full, fold, fe, cell):
     params = replace(params, features=NAMES, input_scale="window")
+    model = fitted(params, full, fold, horizon=5, cell=cell, features=fe)
+    check_no_lookahead(model, full, full.dates[[-200, -100, -1]], 5, rtol=1e-5)
+
+
+def test_split_return_reads_gap_and_intraday_instead_of_the_return(params, full, fold, fe, cell):
+    """Increment 39: two channels in place of the return, whose sum is the return, then the
+    input features."""
+    params = replace(params, split_return=True, features=("relative_return",))
+    model = fitted(params, full, fold, cell=cell, features=fe)
+    assert model.net.rnn.input_size == len(model.scalers[0].x_mean) == 3
+    gap, intraday, relative = model._channels(full)
+    np.testing.assert_allclose(intraday, np.log(full.close / full.open).to_numpy())
+    np.testing.assert_allclose(gap + intraday, log_returns(full.adj_close), atol=1e-12)
+    np.testing.assert_allclose(relative, feature(full, "relative_return", fe).to_numpy())
+    test = full.dates[full.dates >= fold.test_start]
+    assert model.predict(full, test, 1).notna().all().all()
+
+
+def test_no_lookahead_with_split_return(params, full, fold, fe, cell):
+    params = replace(params, split_return=True, features=NAMES)
     model = fitted(params, full, fold, horizon=5, cell=cell, features=fe)
     check_no_lookahead(model, full, full.dates[[-200, -100, -1]], 5, rtol=1e-5)
 

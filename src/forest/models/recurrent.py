@@ -15,6 +15,10 @@ With `features` (increment 29) every day of the window also carries the input fe
 (forest.features), one channel each, after the returns. With `input_scale: window` the
 returns of each window and its target are divided by the deviation of those returns, as in
 DeepAR, and the log of that deviation is a last channel; the prediction is scaled back.
+
+With `split_return` (increment 39) the daily return is replaced by its two parts, the
+overnight gap (yesterday's close to today's open) and the intraday return (today's open to
+close), as computed by forest.features: two channels whose sum is the daily return.
 """
 
 from __future__ import annotations
@@ -57,7 +61,8 @@ class RecurrentNet(nn.Module):
     `bidirectional` (increment 24) every layer also reads the window backwards: the state of
     a day holds both directions, and the last state is the forward state of the last day next
     to the backward state of the first day, the two complete readings of the window. The
-    first layer reads `input_size` numbers a day: the return, then the input features."""
+    first layer reads `input_size` numbers a day: the return (or its two parts, gap and
+    intraday), then the input features."""
 
     def __init__(
         self,
@@ -158,13 +163,19 @@ class RecurrentForecaster:
 
     # -- inputs ---------------------------------------------------------------------------
     def _channels(self, history: Panel) -> list[np.ndarray]:
-        """The daily returns, then each input feature: dates x tickers."""
-        returns = log_returns(history.adj_close)
+        """The daily returns, or with split_return the gap and the intraday return, then each
+        input feature: dates x tickers."""
+        if self.params.split_return:
+            parts = ("gap", "intraday")  # their formulas do not read the feature settings
+            returns = [feature(history, name, self.features).to_numpy(float) for name in parts]
+        else:
+            returns = [log_returns(history.adj_close)]
         values = [feature(history, name, self.features) for name in self.params.features]
-        return [returns, *(v.to_numpy(float) for v in values)]
+        return [*returns, *(v.to_numpy(float) for v in values)]
 
     def _input_size(self) -> int:
-        return 1 + len(self.params.features) + (self.params.input_scale == "window")
+        p = self.params
+        return 1 + p.split_return + len(p.features) + (p.input_scale == "window")
 
     def _windows(self, channels: list[np.ndarray], mask: np.ndarray, targets=None):
         """Windows (samples, lookback, channels) of the samples dated where `mask` is True whose

@@ -62,6 +62,8 @@ uv run python scripts/compare_variant.py --model lstm --set "features=[volatilit
 uv run python scripts/compare_variant.py --model lstm --set input_scale=window  # scala per titolo
 uv run python scripts/compare_variant.py --model neuralprophet --set "features=[gap]"  # anche gli altri modelli
 uv run python scripts/check_time_series.py      # riscrive le prove del documento sulle serie storiche
+uv run python scripts/check_open_quality.py     # qualità delle aperture di Yahoo, gap e intraday
+uv run python scripts/compare_variant.py --model lstm --set split_return=true  # notte e giorno al posto del rendimento
 ```
 
 L'addestramento dei modelli si fa sul Mac: istruzioni in
@@ -87,6 +89,8 @@ Le proprietà statistiche dei nostri dati (stazionarietà, volatilità, code, no
 dipendenza tra titoli), il confronto con la pipeline e le lacune trovate sono in
 [docs/serie-storiche.md](docs/serie-storiche.md); ogni sezione finisce con le prove delle sue
 affermazioni, che `scripts/check_time_series.py` ricalcola dai dati.
+La qualità delle aperture di Yahoo e la prova dell'LSTM con il rendimento diviso tra notte (gap)
+e giorno (intraday) sono in [docs/incremento-39-note.md](docs/incremento-39-note.md).
 
 Le previsioni di ogni anno restano in `artifacts/models/`, così un'esecuzione interrotta riparte
 da dove si era fermata. I risultati vanno in `artifacts/backtests/<modello>/`. Ogni file di
@@ -202,5 +206,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 35 | Feature in ingresso: selezione propria del TFT, con le feature nell'encoder e la scala per finestra | completato: nessuna feature vince, il TFT legge solo i rendimenti |
 | 36 | Obiettivo dei modelli dall'apertura di domani, orizzonti 5 e 10: prima LSTM e GRU, poi DeepAR, TFT e NeuralProphet | in revisione |
 | 37 | Basi delle serie storiche: teoria, verifiche sui dati di sviluppo, confronto con la pipeline e lacune | completato |
+| 39 | Apertura negli ingressi: l'LSTM legge il gap della notte e l'intraday al posto del rendimento del giorno, con il controllo delle aperture di Yahoo | in revisione |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
