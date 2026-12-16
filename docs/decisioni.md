@@ -541,12 +541,13 @@ rendimento del giorno si divide nel gap della notte e nell'intraday. Intervista 
 | Regola "i modelli usano solo la chiusura" | Cambia per l'LSTM solo se la variante vince; allora si aggiornano le righe "Dati usati dai modelli" ed "Esecuzione". Il modello del gap (incremento 32) resta separato: lì il gap è da prevedere, qui è un ingresso | confermata |
 | Qualità delle aperture | I dati non si toccano. I conteggi stanno nella nota dell'incremento e `scripts/check_open_quality.py` li rifà: errori evidenti rari, circa 3-4 giorni acquistabili su 100 con l'apertura copiata dalla chiusura di ieri, di più sui titoli poco liquidi | confermata |
 | Criterio | La variante vince se supera l'IC attuale di più della deviazione tra i semi, come nell'incremento 29. Se vince, prima di accenderla un `run_model.py` completo per vedere se il decile più alto dall'apertura si avvicina al costo di andata e ritorno (0,58%); se perde, l'incremento si chiude con l'esito | confermata |
+| Esito | Confronto sul Mac del 16 dicembre 2026 (anni di validazione 2014, 2018, 2021, rolling, orizzonte 5 dall'apertura, semi 42-44; IC medio e, tra parentesi, deviazione tra i semi): attuale 0,0730 (0,0026), `split_return` 0,0725 (0,0010), −0,0005: pari. La variante perde nel 2014 (0,0756 contro 0,0820) e nel 2018 (0,0709 contro 0,0728), vince nel 2021 (0,0710 contro 0,0643). Non vince: niente backtest completo, niente GRU. L'LSTM resta com'è (`split_return: false`) e la regola "i modelli usano solo la chiusura" non cambia; l'interruttore resta nel codice, spento. Chiuso così dall'utente il 16 dicembre 2026 | confermata |
 
 ### Scelte di dettaglio dell'incremento 39
 
 | Decisione | Valore | Stato |
 |-----------|--------|-------|
-| Interruttore | `split_return` in `models.lstm` e `models.gru`, `false` di default. Spento resta fuori dalle chiavi dei risultati, quindi reti, risultati e ricerche già salvati restano validi. Non entra nello spazio del tuning | da confermare |
-| Formule | Quelle di `gap` e `intraday` del catalogo (incremento 27): gap = log(apertura × chiusura aggiustata / chiusura, tutto di oggi, / chiusura aggiustata di ieri), così un dividendo non sembra un calo; intraday = log(chiusura / apertura). La loro somma è esattamente il rendimento del giorno | da confermare |
-| Feature in ingresso | Restano come sono, dopo i due canali: per l'LSTM il rendimento relativo, che resta calcolato sulla chiusura | da confermare |
-| Scala | `split_return` solo con `input_scale: global`: la scala per finestra divide il canale del rendimento per la sua deviazione, e con due canali non c'è un rendimento da dividere | da confermare |
+| Interruttore | `split_return` in `models.lstm` e `models.gru`, `false` di default. Spento resta fuori dalle chiavi dei risultati, quindi reti, risultati e ricerche già salvati restano validi. Non entra nello spazio del tuning | confermata |
+| Formule | Quelle di `gap` e `intraday` del catalogo (incremento 27): gap = log(apertura × chiusura aggiustata / chiusura, tutto di oggi, / chiusura aggiustata di ieri), così un dividendo non sembra un calo; intraday = log(chiusura / apertura). La loro somma è esattamente il rendimento del giorno | confermata |
+| Feature in ingresso | Restano come sono, dopo i due canali: per l'LSTM il rendimento relativo, che resta calcolato sulla chiusura | confermata |
+| Scala | `split_return` solo con `input_scale: global`: la scala per finestra divide il canale del rendimento per la sua deviazione, e con due canali non c'è un rendimento da dividere | confermata |

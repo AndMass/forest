@@ -108,3 +108,24 @@ comando interrotto riprende da dove era arrivato. La tabella finale è in
   la variante, per vedere se il decile più alto, misurato dall'apertura di domani, si avvicina al
   costo di andata e ritorno (0,58%). Il GRU si prova solo dopo.
 - Se perde o pareggia, l'incremento si chiude con l'esito e l'LSTM resta com'è.
+
+## Esito
+
+Confronto sul Mac del 16 dicembre 2026 (IC medio a 5 giorni dall'apertura di domani, anni di
+validazione 2014, 2018 e 2021, rolling, semi 42, 43 e 44; tra parentesi la deviazione tra i semi):
+
+| Variante | IC | 2014 | 2018 | 2021 | Guadagno | Esito |
+|----------|----|-----:|-----:|-----:|---------:|-------|
+| attuale: rendimento e relativo | 0,0730 (0,0026) | 0,0820 | 0,0728 | 0,0643 | | |
+| `split_return`: gap, intraday e relativo | 0,0725 (0,0010) | 0,0756 | 0,0709 | 0,0710 | −0,0005 | pari |
+
+Dividere il rendimento tra notte e giorno non migliora l'LSTM: la differenza è un decimo della
+deviazione tra i semi. La variante perde nel 2014 e un po' nel 2018 e vince nel 2021; varia meno
+tra i semi, ma non basta. Come per il gruppo "giorno" dell'incremento 29, l'apertura non aggiunge
+nulla che l'LSTM non ricavi già dal rendimento e dal rendimento relativo: il piccolo segnale del gap
+visto nel filtro rapido non passa nella rete. Per il criterio confermato non serve il backtest
+completo e il GRU non si prova. L'LSTM resta com'è (`split_return: false`), la regola "i modelli
+usano solo la chiusura" non cambia, e l'interruttore resta nel codice, spento.
+
+L'IC dell'LSTM attuale qui (0,0730) non si confronta con quello delle varianti di prima (0,0757
+nell'incremento 19): l'obiettivo è un altro, dall'apertura invece che dalla chiusura.
