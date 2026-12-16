@@ -206,6 +206,6 @@ artifacts/             modelli addestrati e risultati, non versionati
 | 35 | Feature in ingresso: selezione propria del TFT, con le feature nell'encoder e la scala per finestra | completato: nessuna feature vince, il TFT legge solo i rendimenti |
 | 36 | Obiettivo dei modelli dall'apertura di domani, orizzonti 5 e 10: prima LSTM e GRU, poi DeepAR, TFT e NeuralProphet | in revisione |
 | 37 | Basi delle serie storiche: teoria, verifiche sui dati di sviluppo, confronto con la pipeline e lacune | completato |
-| 39 | Apertura negli ingressi: l'LSTM legge il gap della notte e l'intraday al posto del rendimento del giorno, con il controllo delle aperture di Yahoo | in revisione |
+| 39 | Apertura negli ingressi: l'LSTM legge il gap della notte e l'intraday al posto del rendimento del giorno, con il controllo delle aperture di Yahoo | completato: non adottata, pareggia con l'LSTM attuale |
 
 La versione precedente del prototipo resta consultabile nella storia git (commit `85c653e`).
